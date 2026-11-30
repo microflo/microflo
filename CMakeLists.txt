@@ -112,9 +112,9 @@ endif()
 # FBP 2.0 runtime process for native interop testing (§9): a second process
 # drives the wire over UDP loopback, mirroring Dacar's interop pattern.
 if(MICROFLO_BUILD_TESTS)
-    add_executable(fbp_runtime_process test/test_fbpinterop/runtime_process.cpp)
+    add_executable(fbp_runtime_process test/interop/runtime_process.cpp)
     target_link_libraries(fbp_runtime_process PRIVATE MicroFlo)
-    add_executable(test_fbpinterop test/test_fbpinterop/interop_udp_test.cpp)
+    add_executable(test_fbpinterop test/interop/interop_udp_test.cpp)
     target_link_libraries(test_fbpinterop PRIVATE MicroFlo)
     target_compile_definitions(test_fbpinterop PRIVATE
         MICROFLO_RUNTIME_BINARY="$<TARGET_FILE:fbp_runtime_process>")
