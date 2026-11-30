@@ -392,6 +392,9 @@ void Network::resolveMessageSubgraph(Message &msg, const Component *sender)
 #ifdef MICROFLO_ENABLE_SUBGRAPHS
     // Note: Assumes msg is target referred
     Component *target = nodes[msg.node];
+    if (!target) {
+        return; // node removed or never existed: nothing to resolve through
+    }
     MicroFlo::PortId targetPort = msg.port;
     const bool senderIsChild = sender && sender->parentNodeId >= Network::firstNodeId;
     if (senderIsChild) {
