@@ -1,5 +1,5 @@
 /* MicroFlo - Flow-Based Programming for microcontrollers
- * Copyright (c) 2013 Jon Nordby <jononor@gmail.com>
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
  * Component model 2.0 (doc/modernization.md §6.3):
@@ -62,12 +62,6 @@ bool componentIdEquals(const char *a, const char *b);
 int componentIdLength(const char *id);
 
 } // namespace MicroFlo
-
-// Per-component port bound. Volvelle set maximum is under 10 ports;
-// overridable for component extensions.
-#ifndef MICROFLO_MAX_PORTS_PER_COMPONENT
-#define MICROFLO_MAX_PORTS_PER_COMPONENT 16
-#endif
 
 // Bounded component registry: the compiled-in set of available components
 #ifndef MICROFLO_MAX_COMPONENTS
@@ -158,9 +152,18 @@ public:
         if (isLatchPort(port)) {
             latches_[port] = in;
             latched_[port] = true;
+            onLatched(port, in);
             return;
         }
         onTrigger(in, port);
+    }
+
+    // Called after a latch inport stored a value. Default: nothing.
+    // Components with a re-evaluation clause (logic/And, logic/Or per the
+    // shared contract) override this to emit from the updated state.
+    virtual void onLatched(MicroFlo::PortId port, Packet in) {
+        (void)port;
+        (void)in;
     }
 
     // The latched value of a control port; defaultVal when never latched

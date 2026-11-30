@@ -1,5 +1,6 @@
 /* MicroFlo - Flow-Based Programming for microcontrollers
- * Copyright (c) 2013 Jon Nordby <jononor@gmail.com>
+ * Copyright (c) 2013-2018 Jon Nordby <jononor@gmail.com>
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  */
 
@@ -29,6 +30,9 @@ void Component::setNetwork(Network *net, int n, IO *i) {
     network = net;
     nodeId = n;
     io = i;
+    for (int p = 0; p < MICROFLO_MAX_PORTS_PER_COMPONENT; p++) {
+        subscribed_[p] = false;
+    }
 }
 
 Network::Network(IO *io, MessageQueue *m, ComponentRegistry *registry)
@@ -74,16 +78,8 @@ void Network::processMessages() {
             continue;
         }
 
-        // Notify once per send when any edge from this port is subscribed
-        bool notify = false;
-        for (int i = edges_.findFrom(msg.node, msg.port); i >= 0;
-             i = edges_.findFrom(msg.node, msg.port, i + 1)) {
-            if (edges_.at(i).subscribed) {
-                notify = true;
-                break;
-            }
-        }
-        if (notify && notificationHandler) {
+        // Notify once per send when the outport is subscribed
+        if (sender->isSubscribed(msg.port) && notificationHandler) {
             notificationHandler->packetSent(msg, sender, msg.port);
         }
 
@@ -282,11 +278,7 @@ MicroFlo::Error Network::subscribeToPort(MicroFlo::NodeId nodeId, MicroFlo::Port
     MICROFLO_RETURN_VAL_IF_FAIL(portId >= 0 && portId < c->outPorts(),
                             MicroFlo::ErrorInvalidPort);
 
-    // Subscription is a property of the wires from this outport
-    for (int i = edges_.findFrom(nodeId, portId); i >= 0;
-         i = edges_.findFrom(nodeId, portId, i + 1)) {
-        edges_.at(i).subscribed = enable;
-    }
+    c->setSubscribed(portId, enable);
     return MicroFlo::ErrorOk;
 }
 

@@ -1,5 +1,6 @@
 /* MicroFlo - Flow-Based Programming for microcontrollers
- * Copyright (c) 2013 Jon Nordby <jononor@gmail.com>
+ * Copyright (c) 2013-2018 Jon Nordby <jononor@gmail.com>
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  */
 
@@ -313,7 +314,11 @@ class Component {
 public:
     // @outPorts: number of outports the component exposes. Edge
     // connections themselves live in the network's global edge table.
-    Component(int outPorts) : nPorts(outPorts) {}
+    Component(int outPorts) : nPorts(outPorts) {
+        for (int p = 0; p < MICROFLO_MAX_PORTS_PER_COMPONENT; p++) {
+            subscribed_[p] = false;
+        }
+    }
     virtual ~Component() {}
     virtual void process(Packet in, MicroFlo::PortId port) = 0;
 
@@ -324,6 +329,17 @@ public:
     MicroFlo::NodeId id() const { return nodeId; }
     int outPorts() const { return nPorts; }
 
+    // Outport subscription state (telemetry/listening), independent of
+    // whether the outport has connected edges
+    void setSubscribed(MicroFlo::PortId port, bool enable) {
+        if (port >= 0 && port < MICROFLO_MAX_PORTS_PER_COMPONENT) {
+            subscribed_[port] = enable;
+        }
+    }
+    bool isSubscribed(MicroFlo::PortId port) const {
+        return port >= 0 && port < MICROFLO_MAX_PORTS_PER_COMPONENT && subscribed_[port];
+    }
+
 protected:
     IO *io;
     Network *network;
@@ -333,6 +349,7 @@ private:
     void setNetwork(Network *net, int n, IO *io);
 private:
     MicroFlo::PortId nPorts;
+    bool subscribed_[MICROFLO_MAX_PORTS_PER_COMPONENT];
 
     MicroFlo::NodeId nodeId; // identifier in the network
 };

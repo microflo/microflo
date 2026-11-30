@@ -1,5 +1,5 @@
 /* MicroFlo - Flow-Based Programming for microcontrollers
- * Copyright (c) 2013 Jon Nordby <jononor@gmail.com>
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
  * Bounded global edge table (doc/modernization.md §6.2). Connections are
@@ -39,6 +39,12 @@ const int MICROFLO_MAX_EDGES = 128;
 #define MICROFLO_MAX_EXPORTS 16
 #endif
 
+// Per-component port bound. Volvelle set maximum is under 10 ports;
+// overridable for component extensions.
+#ifndef MICROFLO_MAX_PORTS_PER_COMPONENT
+#define MICROFLO_MAX_PORTS_PER_COMPONENT 16
+#endif
+
 namespace MicroFlo {
 
 // One wire in the graph: an outport of one node feeding an inport of another
@@ -47,7 +53,6 @@ struct Connection {
     PortId sourcePort;
     NodeId target;
     PortId targetPort;
-    bool subscribed;
 };
 
 } // namespace MicroFlo
@@ -74,7 +79,6 @@ public:
         c.sourcePort = sourcePort;
         c.target = target;
         c.targetPort = targetPort;
-        c.subscribed = false;
         return count_++;
     }
 
