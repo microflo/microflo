@@ -1,0 +1,59 @@
+# MicroFlo 2.0 — CI.
+#
+# Native: CMake build + Unity test suites (ctest).
+# Embedded: PlatformIO compile checks for the supported board tiers
+# (doc/modernization.md §5, §9). Workflow kept close to microReticulum's
+# and Dacar's CI so the three projects read alike.
+
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: CMake native build + Unity tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -S .
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  embedded:
+    name: PlatformIO compile check (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        env: [esp32s3, nrf52840-dk-adafruit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+
+      - name: Build Targets
+        run: pio run --environment ${{ matrix.env }}
