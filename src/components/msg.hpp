@@ -2,9 +2,9 @@
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
- * MsgPack record codecs (volvelle components.md §3, msg/*).
- * Records are MsgPack maps carried in Bytes packets; only msg/* (and the
- * mailbox/* set in the volvelle repo) encode or decode them. Errors use
+ * MsgPack record codecs (volvelle components.md §3, the msg group).
+ * Records are MsgPack maps carried in Bytes packets; only the msg group (and the
+ * mailbox group in the volvelle repo) encode or decode them. Errors use
  * the standard error envelope (code 2 ERR_BAD_INPUT, code 4 ERR_LIMIT).
  */
 

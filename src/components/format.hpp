@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
- * Display formatting (volvelle components.md §4, format/*): schema-driven
+ * Display formatting (volvelle components.md §4, the format group): schema-driven
  * rendering of MsgPack records into display strings for the 256-glyph
  * renderer. Field types: s (sanitized string), i (plain decimal), si
  * (3 significant digits, SI prefixes k/M/G), t (unix-seconds age cue

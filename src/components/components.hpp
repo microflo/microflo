@@ -3,7 +3,7 @@
  * MicroFlo may be freely distributed under the MIT license
  *
  * Built-in pure component set registration (doc/modernization.md §8.1):
- * flow/*, logic/*, math/*, msg/*, format/*, io/*. Components are declared
+ * flow, logic, math, msg, format and io groups. Components are declared
  * in their group headers; this unit is the compiled-in static table.
  */
 

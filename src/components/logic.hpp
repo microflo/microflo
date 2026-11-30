@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
- * Boolean logic components (volvelle components.md §2, logic/*).
+ * Boolean logic components (volvelle components.md §2, the logic group).
  * And/Or re-evaluate when the latched b changes after a has fired once.
  */
 

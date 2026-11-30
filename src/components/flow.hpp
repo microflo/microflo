@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
- * Routing & gating components (volvelle components.md §2, flow/*).
+ * Routing & gating components (volvelle components.md §2, the flow group).
  * Latch inports store control values; trigger inports fire the action.
  */
 

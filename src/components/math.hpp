@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
- * Comparison & threshold components (volvelle components.md §2, math/*).
+ * Comparison & threshold components (volvelle components.md §2, the math group).
  * All arithmetic is signed Int (32-bit), explicitly saturating.
  */
 
