@@ -2,15 +2,17 @@
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
- * Bounded MsgPack subset codec (header-only, no heap, no recursion).
- * Covers exactly the value-model vocabulary the engine carries in
- * Bytes packets: nil, bool, integers, strings, binary, arrays, maps.
- * Floats are outside the value model and never encoded/decoded.
+ * Bounded MsgPack subset codec (header-only, no heap, bounded recursion).
+ * Covers the value-model vocabulary the engine carries in Bytes packets:
+ * nil, bool, integers, strings, binary, arrays, maps — plus float32/64
+ * INSIDE record payloads (e.g. format/* si fields); floats are never
+ * port-level packet values.
  *
  * Wire formats handled:
  *   nil 0xC0, false 0xC2, true 0xC3
  *   positive fixint 0x00-0x7F, negative fixint 0xE0-0xFF
- *   uint8 0xCC, uint16 0xCD, int8 0xD0, int16 0xD1, int32 0xD2
+ *   uint8 0xCC, uint16 0xCD, uint32 0xCE, int8 0xD0, int16 0xD1, int32 0xD2
+ *   float32 0xCA, float64 0xCB
  *   fixstr 0xA0-0xBF, str8 0xD9, str16 0xDA
  *   bin8 0xC4, bin16 0xC5
  *   fixarray 0x90-0x9F, array16 0xDC
@@ -30,12 +32,20 @@ enum class Type : uint8_t {
     Nil,
     Bool,
     Int,
+    Float,
     Str,
     Bin,
     Array,
     Map,
-    Invalid // unsupported (floats, ext, over-long) or malformed
+    Invalid // unsupported (ext, over-long) or malformed
 };
+
+inline uint32_t swap32(uint32_t v) {
+    return ((v & 0xFF) << 24) | ((v & 0xFF00) << 8) | ((v >> 8) & 0xFF00) | ((v >> 24) & 0xFF);
+}
+inline uint64_t swap64(uint64_t v) {
+    return ((uint64_t)swap32((uint32_t)v) << 32) | swap32((uint32_t)(v >> 32));
+}
 
 // ---------------------------------------------------------------------------
 // Writer: appends into a caller-owned fixed buffer
@@ -134,6 +144,12 @@ public:
     // Escapes an inner payload (e.g. a sub-encode) into this writer
     bool putRaw(const uint8_t *d, size_t len) { return raw(d, len); }
 
+    bool putFloat(double v) {
+        uint64_t bits = 0;
+        memcpy(&bits, &v, sizeof(bits));
+        return byte(0xCB) && byte64(swap64(bits));
+    }
+
 private:
     bool byte(uint8_t b) {
         if (!ok_ || pos_ + 1 > cap_) {
@@ -148,6 +164,9 @@ private:
     bool byte32(uint32_t v) {
         return byte((uint8_t)(v >> 24)) && byte((uint8_t)(v >> 16))
             && byte((uint8_t)(v >> 8)) && byte((uint8_t)v);
+    }
+    bool byte64(uint64_t v) {
+        return byte32((uint32_t)(v >> 32)) && byte32((uint32_t)v);
     }
     bool raw(const uint8_t *d, size_t len) {
         if (!ok_ || pos_ + len > cap_) {
@@ -193,7 +212,8 @@ public:
         switch (b) {
         case 0xC0: return Type::Nil;
         case 0xC2: case 0xC3: return Type::Bool;
-        case 0xCC: case 0xCD: case 0xD0: case 0xD1: case 0xD2: return Type::Int;
+        case 0xCC: case 0xCD: case 0xCE: case 0xD0: case 0xD1: case 0xD2: return Type::Int;
+        case 0xCA: case 0xCB: return Type::Float;
         case 0xC4: case 0xC5: return Type::Bin;
         case 0xD9: case 0xDA: return Type::Str;
         case 0xDC: return Type::Array;
@@ -289,6 +309,32 @@ public:
         }
     }
 
+    // Floats live inside record payloads (e.g. format/* si fields); they
+    // are never port-level packet values.
+    bool readFloat(double &v) {
+        if (!ok_ || pos_ >= len_) {
+            return fail();
+        }
+        const uint8_t b = buf_[pos_++];
+        if (b == 0xCA) { // float32
+            uint32_t u = 0;
+            if (!readU32(u)) return fail();
+            u = swap32(u);
+            float f = 0.0f;
+            memcpy(&f, &u, sizeof(f));
+            v = (double)f;
+            return true;
+        }
+        if (b == 0xCB) { // float64
+            uint64_t u = 0;
+            if (!readU64(u)) return fail();
+            u = swap64(u);
+            memcpy(&v, &u, sizeof(v));
+            return true;
+        }
+        return fail();
+    }
+
     bool readStr(const char *&s, size_t &len) {
         if (peek() != Type::Str) {
             return fail();
@@ -381,6 +427,7 @@ public:
         case Type::Nil: return readNil();
         case Type::Bool: { bool b; return readBool(b); }
         case Type::Int: { int32_t i; return readInt(i); }
+        case Type::Float: { double d; return readFloat(d); }
         case Type::Str: { const char *s; size_t l; return readStr(s, l); }
         case Type::Bin: { const uint8_t *d; size_t l; return readBin(d, l); }
         case Type::Array: {
@@ -420,6 +467,12 @@ private:
         uint32_t a = 0, b = 0, c = 0, d = 0;
         if (!readU8(a) || !readU8(b) || !readU8(c) || !readU8(d)) return fail();
         v = (a << 24) | (b << 16) | (c << 8) | d;
+        return true;
+    }
+    bool readU64(uint64_t &v) {
+        uint32_t hi = 0, lo = 0;
+        if (!readU32(hi) || !readU32(lo)) return fail();
+        v = ((uint64_t)hi << 32) | lo;
         return true;
     }
     bool fail() {

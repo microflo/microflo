@@ -9,7 +9,8 @@
 #include "logic.hpp"
 #include "math.hpp"
 #include "msg.hpp"
-// format.hpp and io.hpp land with their commits
+#include "format.hpp"
+// io.hpp lands with the embedded I/O work
 
 bool registerPureComponents(ComponentRegistry &registry)
 {
@@ -50,6 +51,10 @@ bool registerPureComponents(ComponentRegistry &registry)
     ok &= registry.add(&GetBytesMeta, []() -> Component * { return new GetBytes(); });
     ok &= registry.add(&SetFieldMeta, []() -> Component * { return new SetField(); });
     ok &= registry.add(&PackListMeta, []() -> Component * { return new PackList(); });
+
+    // format/*
+    ok &= registry.add(&RecordMeta, []() -> Component * { return new Record(); });
+    ok &= registry.add(&TableMeta, []() -> Component * { return new Table(); });
 
     return ok;
 }
