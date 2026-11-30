@@ -20,8 +20,9 @@ endif()
 option(MICROFLO_BUILD_TESTS "Build Unity test suites under test/" ON)
 
 # Dependency pins (doc/modernization.md §5): kept in lockstep with the
-# Dacar C++ / microReticulum stack. ArduinoJson is used by the FBP JSON
-# graph loader; the microReticulum stack arrives with the FBP 2.0 runtime (M4).
+# Dacar C++ / microReticulum stack. ArduinoJson serves the FBP JSON graph
+# loader; Crypto serves the runtime's SHA-256 (epochs, sig hashes). The
+# microReticulum stack arrives with the transport work.
 include(FetchContent)
 
 FetchContent_Declare(arduinojson
@@ -29,6 +30,26 @@ FetchContent_Declare(arduinojson
     GIT_TAG        v7.4.2
 )
 FetchContent_MakeAvailable(arduinojson)
+
+# Same revision the PlatformIO pin resolves to (Crypto 0.4.0+sha.984dc89).
+# The Crypto repo is an Arduino-style source library without its own CMake
+# build; the runtime only needs the SHA-256 subset, compiled directly.
+FetchContent_Declare(crypto
+    GIT_REPOSITORY https://github.com/attermann/Crypto.git
+    GIT_TAG        984dc891330986c302a86c4e312d4f5abcc28359
+)
+FetchContent_MakeAvailable(crypto)
+
+add_library(MicroFloCrypto STATIC
+    "${crypto_SOURCE_DIR}/Crypto.cpp"
+    "${crypto_SOURCE_DIR}/Hash.cpp"
+    "${crypto_SOURCE_DIR}/RNG.cpp"
+    "${crypto_SOURCE_DIR}/SHA256.cpp"
+)
+target_include_directories(MicroFloCrypto PUBLIC "${crypto_SOURCE_DIR}")
+if(TARGET MicroFlo)
+    target_link_libraries(MicroFlo PUBLIC MicroFloCrypto)
+endif()
 
 # -----------------------------------------------------------------------------
 # MicroFlo library
@@ -42,7 +63,7 @@ target_include_directories(MicroFlo PUBLIC
     "${PROJECT_SOURCE_DIR}/src/microflo"
 )
 
-target_link_libraries(MicroFlo PUBLIC ArduinoJson)
+target_link_libraries(MicroFlo PUBLIC ArduinoJson MicroFloCrypto)
 
 target_compile_options(MicroFlo PRIVATE
     -Wall

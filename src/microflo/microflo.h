@@ -250,6 +250,7 @@ class IO {
 protected:
     DebugHandler *debug;
 public:
+    IO() : debug(0) {}
     virtual ~IO() {}
 
     // Testing

@@ -200,6 +200,10 @@ public:
     // Byte offset of the next unread byte (for raw value re-encoding:
     // capture before/after skip())
     size_t position() const { return pos_; }
+    // The underlying buffer (value-span copies need contiguous bytes)
+    const uint8_t *base() const { return buf_; }
+    // Reposition within the buffer (frames are walked in passes)
+    void seekTo(size_t pos) { pos_ = pos; }
 
     Type peek() {
         if (!ok_ || pos_ >= len_) {
