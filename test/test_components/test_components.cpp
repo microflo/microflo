@@ -335,6 +335,7 @@ void testMathCompareInRangeStrEqual(void) {
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(cmp, 1, true)); // equal
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(cmp, 2, true)); // above
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(range, 0, true)); // inside
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(range, 1, true)); // outside
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(seq, 0, true)); // match
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(seq, 1, true)); // yes
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(seq, 2, true)); // no
@@ -344,17 +345,24 @@ void testMathCompareInRangeStrEqual(void) {
 
     h.in(cmp, 0, Packet::makeInt(10));
     h.in(cmp, 1, Packet::makeInt(5));
-    TEST_ASSERT_TRUE(cCmp.at(0, 0) == Packet::makeBool(true)); // below
+    TEST_ASSERT_TRUE(cCmp.at(0, 0) == Packet::makeBool(true));  // below
+    TEST_ASSERT_TRUE(cCmp.at(1, 0) == Packet::makeBool(false)); // equal
+    TEST_ASSERT_TRUE(cCmp.at(2, 0) == Packet::makeBool(false)); // above
     h.in(cmp, 1, Packet::makeInt(10));
-    TEST_ASSERT_TRUE(cCmp.at(1, 0) == Packet::makeBool(true)); // equal
+    TEST_ASSERT_TRUE(cCmp.at(0, 1) == Packet::makeBool(false));
+    TEST_ASSERT_TRUE(cCmp.at(1, 1) == Packet::makeBool(true));
+    TEST_ASSERT_TRUE(cCmp.at(2, 1) == Packet::makeBool(false));
     h.in(cmp, 1, Packet::makeInt(11));
-    TEST_ASSERT_TRUE(cCmp.at(2, 0) == Packet::makeBool(true)); // above
+    TEST_ASSERT_TRUE(cCmp.at(0, 2) == Packet::makeBool(false));
+    TEST_ASSERT_TRUE(cCmp.at(1, 2) == Packet::makeBool(false));
+    TEST_ASSERT_TRUE(cCmp.at(2, 2) == Packet::makeBool(true));
 
     h.network.setNotificationHandler(&cRange);
     h.in(range, 0, Packet::makeInt(0));
     h.in(range, 1, Packet::makeInt(3));
     h.in(range, 2, Packet::makeInt(3)); // inclusive
     TEST_ASSERT_TRUE(cRange.at(0, 0) == Packet::makeBool(true));
+    TEST_ASSERT_TRUE(cRange.at(1, 0) == Packet::makeBool(false));
 
     h.network.setNotificationHandler(&cSeq);
     h.in(seq, 0, Packet::makeStr("go"));

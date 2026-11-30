@@ -1,11 +1,14 @@
 /*
  * MicroFlo 2.0 — Network unit tests.
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Smoke coverage of the legacy engine core: node lifecycle, connections,
  * message delivery, run-state gating, and the message queue. These are
  * written against the 0.6.x API and are the base the 2.0 engine suites
  * (doc/modernization.md M2: edge table, limits 64/128/128) build on.
  */
+
+
 
 #include <unity.h>
 

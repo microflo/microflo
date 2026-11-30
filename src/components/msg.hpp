@@ -36,6 +36,51 @@ class MsgGetBase : public TriggeredComponent<2> {
 protected:
     MsgGetBase(const ComponentMeta &meta) : TriggeredComponent<2>(meta) {}
 
+    // Bytes extraction carries the field's raw MsgPack encoding whatever
+    // its type (the decoded-value graph-port representation)
+    void runRaw(const Packet &keyPacket, const Packet &record)
+    {
+        const char *key = keyPacket.isStr() ? keyPacket.asStr() : "";
+        const size_t keyLen = keyPacket.isStr() ? keyPacket.strLength() : 0;
+        const MicroFlo::PortId valuePort = outPortIndex("value");
+        const MicroFlo::PortId missingPort = outPortIndex("missing");
+        const MicroFlo::PortId errorPort = outPortIndex("error");
+        const char *name = metaTable().name;
+
+        if (!record.isBytes()) {
+            send(Packet::makeError(ErrorCode::ERR_BAD_INPUT, name, "record is not a Bytes packet"), errorPort);
+            return;
+        }
+        MsgPack::Reader r(record.asBytes(), record.bytesLength());
+        size_t pairs = 0;
+        if (!r.readMapHeader(pairs)) {
+            send(Packet::makeError(ErrorCode::ERR_BAD_INPUT, name, "record is not a MsgPack map"), errorPort);
+            return;
+        }
+        for (size_t i = 0; i < pairs; i++) {
+            const char *k = 0;
+            size_t klen = 0;
+            if (!r.readStr(k, klen)) {
+                send(Packet::makeError(ErrorCode::ERR_BAD_INPUT, name, "record key is not a string"), errorPort);
+                return;
+            }
+            if (klen == keyLen && (keyLen == 0 || memcmp(k, key, klen) == 0)) {
+                const size_t start = r.position();
+                if (!r.skip()) {
+                    send(Packet::makeError(ErrorCode::ERR_PARSE, name, "malformed record value"), errorPort);
+                    return;
+                }
+                send(Packet::makeBytes(record.asBytes() + start, r.position() - start), valuePort);
+                return;
+            }
+            if (!r.skip()) {
+                send(Packet::makeError(ErrorCode::ERR_PARSE, name, "malformed record value"), errorPort);
+                return;
+            }
+        }
+        send(Packet::bang(), missingPort);
+    }
+
     void run(const Packet &keyPacket, const Packet &record, msg_detail::WantKind want)
     {
         const char *key = keyPacket.isStr() ? keyPacket.asStr() : "";
@@ -194,7 +239,7 @@ public:
     GetBytes() : MsgGetBase(GetBytesMeta) {}
     virtual void onTrigger(Packet in, MicroFlo::PortId port) {
         (void)port;
-        run(latched(0, Packet()), in, msg_detail::WantKind::Bytes);
+        runRaw(latched(0, Packet()), in);
     }
 };
 
@@ -203,7 +248,7 @@ const PortMeta SetFieldPorts[] = {
     { "record",    WireType::Bytes, PortDisposition::Latch },
     { "key",       WireType::Str,   PortDisposition::Latch },
     { "value",     WireType::Any,   PortDisposition::Trigger },
-    { "recordOut", WireType::Bytes, PortDisposition::Trigger },
+    { "record",  WireType::Bytes, PortDisposition::Trigger },
     { "error",     WireType::Bytes, PortDisposition::Trigger },
 };
 const ComponentMeta SetFieldMeta = {
@@ -238,9 +283,18 @@ public:
         case Packet::Type::Str:
             wv.putStr(in.asStr(), in.strLength());
             break;
-        case Packet::Type::Bytes:
-            wv.putBin(in.asBytes(), in.bytesLength());
+        case Packet::Type::Bytes: {
+            // Graph-port Bytes carry decoded MsgPack values: re-emit the
+            // payload's own encoding when it parses as a complete value,
+            // wrapping genuinely opaque binary as a bin.
+            MsgPack::Reader probe(in.asBytes(), in.bytesLength());
+            if (probe.peek() != MsgPack::Type::Invalid && probe.skip() && probe.done()) {
+                wv.putRaw(in.asBytes(), in.bytesLength());
+            } else {
+                wv.putBin(in.asBytes(), in.bytesLength());
+            }
             break;
+        }
         default:
             emitError(ErrorCode::ERR_BAD_INPUT, "value type not supported");
             return;
@@ -311,7 +365,7 @@ public:
             emitError(ErrorCode::ERR_LIMIT, "record exceeds the packet limit");
             return;
         }
-        send(Packet::makeBytes(outBuf_, w.size()), outPortIndex("recordOut"));
+        send(Packet::makeBytes(outBuf_, w.size()), outPortIndex("record"));
     }
 
 private:

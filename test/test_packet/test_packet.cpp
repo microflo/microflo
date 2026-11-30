@@ -1,11 +1,14 @@
 /*
  * MicroFlo 2.0 — Packet unit tests.
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Exercises the 2.0 value model (doc/modernization.md §6.1): the five
  * wire-safe payload types (bang, bool, int, str, bytes), bracket framing,
  * and the standard error envelope ([u8 code, str source, str message] as
  * a bounded MsgPack Bytes packet).
  */
+
+
 
 #include <unity.h>
 

@@ -1,10 +1,13 @@
 /*
  * MicroFlo 2.0 — component registry tests.
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Covers the string-id component model (doc/modernization.md §6.3):
  * case-sensitive "group/Name" ids, metadata tables as the single source
  * of truth, bounded registration, and node creation through the registry.
  */
+
+
 
 #include <unity.h>
 #include <stdio.h>

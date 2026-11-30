@@ -22,6 +22,9 @@ foreach(test_dir IN LISTS MICROFLO_TEST_DIRS)
     if(NOT IS_DIRECTORY "${abs_dir}")
         continue()
     endif()
+    if(test_dir STREQUAL "test_fbpspec")
+        continue() # built separately below with the suite directory argument
+    endif()
 
     file(GLOB suite_sources CONFIGURE_DEPENDS "${abs_dir}/*.cpp")
     if(NOT suite_sources)
@@ -36,3 +39,14 @@ foreach(test_dir IN LISTS MICROFLO_TEST_DIRS)
 
     add_test(NAME ${test_dir} COMMAND ${test_dir})
 endforeach()
+
+# The in-process fbp-spec runner (doc/modernization.md §8.2). Runs the
+# shared volvelle suites from a sibling checkout when available; CTest
+# passes the suite dir so both layouts work.
+if(IS_DIRECTORY "${PROJECT_SOURCE_DIR}/../volvelle/platform/web/noflo/spec")
+    add_executable(test_fbpspec test_fbpspec/test_fbpspec.cpp)
+    target_include_directories(test_fbpspec PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test_fbpspec")
+    target_link_libraries(test_fbpspec PRIVATE MicroFlo)
+    add_test(NAME test_fbpspec
+             COMMAND test_fbpspec "${PROJECT_SOURCE_DIR}/../volvelle/platform/web/noflo/spec")
+endif()

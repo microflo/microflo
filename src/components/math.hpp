@@ -55,13 +55,9 @@ public:
         const Packet threshold = latched(0, Packet::makeInt(0));
         const int32_t v = in.asInt();
         const int32_t t = threshold.asInt();
-        if (v < t) {
-            send(Packet::makeBool(true), outPortIndex("below"));
-        } else if (v == t) {
-            send(Packet::makeBool(true), outPortIndex("equal"));
-        } else {
-            send(Packet::makeBool(true), outPortIndex("above"));
-        }
+        send(Packet::makeBool(v < t), outPortIndex("below"));
+        send(Packet::makeBool(v == t), outPortIndex("equal"));
+        send(Packet::makeBool(v > t), outPortIndex("above"));
     }
 };
 
@@ -87,6 +83,7 @@ public:
         const int32_t v = in.asInt();
         const bool inside = (v >= mn.asInt() && v <= mx.asInt());
         send(Packet::makeBool(inside), outPortIndex("inside"));
+        send(Packet::makeBool(!inside), outPortIndex("outside"));
     }
 };
 

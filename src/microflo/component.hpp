@@ -114,11 +114,16 @@ public:
     // Inport index by name, or -1. Outports index from inPortCount.
     MicroFlo::PortId portIndex(const char *name) const;
 
-    // Outport index for send() (0-based among outports), or -1
+    // Outport index for send() (0-based among outports), or -1.
+    // Searches only the outport range: inports and outports may share names
+    // (e.g. msg/SetField's record latch and record outport).
     MicroFlo::PortId outPortIndex(const char *name) const {
-        const MicroFlo::PortId global = portIndex(name);
-        return global < meta_->inPortCount ? (MicroFlo::PortId)-1
-                                           : (MicroFlo::PortId)(global - meta_->inPortCount);
+        for (int i = 0; i < meta_->outPortCount; i++) {
+            if (MicroFlo::componentIdEquals(meta_->ports[meta_->inPortCount + i].name, name)) {
+                return (MicroFlo::PortId)i;
+            }
+        }
+        return -1;
     }
 
     bool isLatchPort(MicroFlo::PortId port) const {

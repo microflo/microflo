@@ -1,10 +1,13 @@
 /*
  * MicroFlo 2.0 — FBP JSON graph loader tests.
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Covers runtime graph loading (doc/modernization.md §6.4): valid graphs
  * build and run, and every structural failure is reported as an error
  * envelope, never a crash.
  */
+
+
 
 #include <unity.h>
 

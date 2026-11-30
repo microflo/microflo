@@ -179,7 +179,9 @@ void testGetBytesExtractsField(void) {
     h.in(get, 0, Packet::makeStr("blob"));
     h.in(get, 1, Packet::makeBytes(map, w.size()));
     TEST_ASSERT_EQUAL_INT(1, c.count(0));
-    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::makeBytes(bin, sizeof(bin)));
+    // The extracted value is the field's full MsgPack encoding
+    const uint8_t encoded[] = { 0xC4, (uint8_t)sizeof(bin), 0x00, 0xFF };
+    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::makeBytes(encoded, sizeof(encoded)));
 }
 
 void testSetFieldAddsAndReplaces(void) {
