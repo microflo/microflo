@@ -65,14 +65,13 @@ Clients (noflo-ui, `@noflo/fbp-client`, future FBP 2.0 IDEs) connect over Reticu
 
 ### 6.1 Value model
 
-The `Packet` type moves from the 0.6.x union (bool/byte/long/float/pointer/error) to the volvelle platform's six wire-safe types plus framing:
+The `Packet` type moves from the 0.6.x union (bool/byte/long/float/pointer/error) to five wire-safe payload types — a strict subset of the FBP Protocol 2.0 core datatype vocabulary (`bang`, `boolean`, `int`, `string`, `buffer`; see `fbp-protocol/schemas/catalog-std.json`) — plus framing:
 
 | Type | C++ representation | Notes |
 | --- | --- | --- |
 | Bang | tag only | stateless pulse |
 | Bool | `bool` | |
-| Int | `int32_t` | fixes the `long` parity bug (64-bit on Linux hosts) |
-| Byte | `uint8_t` | enum-ish small value |
+| Int | `int32_t` | fixes the `long` parity bug (64-bit on Linux hosts); the former volvelle `Byte` type is dropped — bounded numeric ports are Int with an explicit range in the port contract (FBP Protocol's `guard` vocabulary: `min`/`max`, e.g. 0..255), checked as ERR_BAD_INPUT |
 | Str | fixed inline buffer, ≤ 64 bytes | static C++ slot, no allocation |
 | Bytes | fixed inline buffer, ≤ 512 bytes on the wire | components may hold up to 2048-byte slots at the mailbox boundary |
 | Brackets | start/end tags | retained for stream framing; the volvelle component set does not use them |
@@ -108,7 +107,7 @@ A new C++ module (in-tree, `src/fbpruntime/`) implements the runtime side of the
 
 ### 7.1 Value model declaration
 
-`0x02 CMD_AUTH_RESPONSE`'s `runtime_metadata` declares `value_model` as the six-type volvelle profile (bang, bool, int, byte, str, bytes, plus bracket framing). The exact profile name is pinned in the cross-document alignment work (§11). Payloads outside the declared model are rejected with `0x17`/`REASON.PAYLOAD_UNSUPPORTED`, never crash the runtime — this is the protocol's explicit constrained-runtime contract.
+`0x02 CMD_AUTH_RESPONSE`'s `runtime_metadata` declares `value_model` as the five-type volvelle profile (bang, bool, int, str, bytes, plus bracket framing) — a declared subset of the FBP-Protocol core datatypes, with `float`, `number`, `object`, `array`, `color`, `date`, `function` explicitly unsupported. The exact profile name is pinned in the cross-document alignment work (§11). Payloads outside the declared model are rejected with `0x17`/`REASON.PAYLOAD_UNSUPPORTED`, never crash the runtime — this is the protocol's explicit constrained-runtime contract.
 
 ### 7.2 Transport and identity
 
@@ -197,9 +196,10 @@ Removed: `lib/*.coffee` (the JS host: runtime, protocol, serial, mqtt, simulator
 
 Three documents must not drift; the alignment lands as one coordinated change set early (see M0):
 
-1. FBP 2.0 SPEC §8's example MicroFlo value model (`bang, boolean, int, float, buffer, bracket`) is updated to the actual six-type volvelle profile (`bang, bool, int, byte, str, bytes` + brackets), and the profile's declared `value_model` name is pinned in all three places. Change goes through the noflo rngit board's FBP protocol work document, since that document owns the spec.
-2. `../volvelle/docs/components.md` remains normative for component semantics; MicroFlo implementation notes (Str/Bytes slot sizes, edge table, rebuild-on-op) that are device-specific details are recorded here, not by editing the volvelle spec.
-3. Capability-mask ↔ Dacar mapping and the `io/*` component conventions are recorded in the volvelle docs by the firmware work, with pointers from here.
+1. FBP 2.0 SPEC §8's example MicroFlo value model (`bang, boolean, int, float, buffer, bracket`) is updated to the actual five-type volvelle profile (`bang, bool, int, str, bytes` + brackets), and the profile's declared `value_model` name is pinned in all three places. Change goes through the noflo rngit board's FBP protocol work document, since that document owns the spec.
+2. The volvelle component set drops its `Byte` wire type: ports previously typed Byte are `Int` with an explicit 0..N range in the port contract (FBP Protocol `guard` vocabulary), which makes every volvelle wire type a native FBP-Protocol datatype. This lands as a `docs/components.md` (and `docs/utility.md`) edit in the volvelle repo, together with the NoFlo variant's port descriptions; the NoFlo implementations already fold Byte to `int`, so no behavioral change is involved.
+3. `../volvelle/docs/components.md` remains normative for component semantics; MicroFlo implementation notes (Str/Bytes slot sizes, edge table, rebuild-on-op) that are device-specific details are recorded here, not by editing the volvelle spec.
+4. Capability-mask ↔ Dacar mapping and the `io/*` component conventions are recorded in the volvelle docs by the firmware work, with pointers from here.
 
 ## 12. Versioning, release, maintenance
 
@@ -212,7 +212,7 @@ Three documents must not drift; the alignment lands as one coordinated change se
 
 Each milestone is a coherent, reviewable slice; verification is part of the definition of done.
 
-**M0 — Spec alignment.** FBP 2.0 SPEC §8 value-model example updated to the volvelle profile (via the noflo protocol work document); profile name pinned; this document updated with the outcome. Done when all three documents state the same value model.
+**M0 — Spec alignment.** The volvelle repo drops the `Byte` wire type (done: `docs/components.md`, `docs/utility.md`, and the NoFlo port descriptions now type those ports as Int with explicit ranges). FBP 2.0 SPEC §8's value-model example updated to the five-type volvelle profile (via the noflo protocol work document); profile name pinned. Done when all three documents state the same value model.
 
 **M1 — Repo skeleton, host removal.** New layout per §10, library.json/platformio.ini/CMakeLists, Unity scaffolding, old files removed. CI green on native (engine smoke tests with the legacy core still in place) and ESP32-S3 compile. Done when `pio run` + CMake tests pass and the repo contains no CoffeeScript.
 
