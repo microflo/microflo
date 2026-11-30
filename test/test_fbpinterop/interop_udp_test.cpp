@@ -24,6 +24,12 @@
 #include <vector>
 #include <signal.h>
 
+#ifndef MICROFLO_RUNTIME_BINARY
+// PIO builds the test without the companion runtime process target; the
+// two-process interop runs through CTest (the CMake native path)
+#define MICROFLO_RUNTIME_BINARY "./fbp_runtime_process"
+#endif
+
 namespace {
 
 const char *RUNTIME_BIN = MICROFLO_RUNTIME_BINARY;
