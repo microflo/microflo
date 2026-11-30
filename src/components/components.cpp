@@ -10,7 +10,7 @@
 #include "math.hpp"
 #include "msg.hpp"
 #include "format.hpp"
-// io.hpp lands with the embedded I/O work
+#include "io.hpp"
 
 bool registerPureComponents(ComponentRegistry &registry)
 {
@@ -55,6 +55,13 @@ bool registerPureComponents(ComponentRegistry &registry)
     // format/*
     ok &= registry.add(&RecordMeta, []() -> Component * { return new Record(); });
     ok &= registry.add(&TableMeta, []() -> Component * { return new Table(); });
+
+    // io/* (retained from microflo-core for standalone use)
+    ok &= registry.add(&DigitalReadMeta, []() -> Component * { return new DigitalRead(); });
+    ok &= registry.add(&DigitalWriteMeta, []() -> Component * { return new DigitalWrite(); });
+    ok &= registry.add(&AnalogReadMeta, []() -> Component * { return new AnalogRead(); });
+    ok &= registry.add(&PwmWriteMeta, []() -> Component * { return new PwmWrite(); });
+    ok &= registry.add(&TimerMeta, []() -> Component * { return new Timer(); });
 
     return ok;
 }
