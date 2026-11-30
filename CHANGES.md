@@ -11,8 +11,10 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
 Additions
 
 * PlatformIO library manifest and board environments (native, ESP32-S3 Tier 1, nRF52840 Tier 2), kept in lockstep with the Dacar C++/microReticulum dependency stack.
-* CMake native build with Unity test suites under `test/test_*`, plus engine smoke tests for Packet and Network.
-* GitHub Actions CI: CMake native build + tests, PlatformIO compile checks for Tier 1/Tier 2 boards.
+* CMake native build with Unity test suites under `test/test_*`, plus engine suites for Packet, Network, Component, MsgPack, components, msg, format, io, GraphLoader and the in-process fbp-spec runner.
+* Engine 2.0: value model (bang/bool/int32/str/bytes + bracket framing, bounded error envelope), global edge table (64 nodes / 128 edges / 128 messages), string-id component registry with in-header port metadata tables and latch/trigger base classes, runtime FBP JSON graph loader with exported ports.
+* Pure component set per the volvelle platform contract: flow/*, logic/*, math/* (saturating Int32), msg/* (MsgPack record codecs), format/* (schema-driven display formatting), io/* (poll-driven embedded I/O). All 102 shared volvelle fbp-spec conformance cases pass unmodified via the in-process runner.
+* GitHub Actions CI: CMake native build + tests, PlatformIO native tests, PlatformIO compile checks for Tier 1/Tier 2 boards; SHA-pinned actions, least privilege, dependency caching, job timeouts.
 
 # MicroFlo 0.6.4
 Released: 25.02.2018
