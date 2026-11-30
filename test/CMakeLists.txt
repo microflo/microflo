@@ -22,8 +22,8 @@ foreach(test_dir IN LISTS MICROFLO_TEST_DIRS)
     if(NOT IS_DIRECTORY "${abs_dir}")
         continue()
     endif()
-    if(test_dir STREQUAL "test_fbpspec")
-        continue() # built separately below with the suite directory argument
+    if(test_dir STREQUAL "test_fbpspec" OR test_dir STREQUAL "test_fbpinterop")
+        continue() # built separately (fbpspec takes the suite dir; fbpinterop is two-process)
     endif()
 
     file(GLOB suite_sources CONFIGURE_DEPENDS "${abs_dir}/*.cpp")

@@ -189,7 +189,14 @@ class FbpRuntime : public NetworkNotificationHandler {
 public:
     FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &registry,
                FbpTransport &transport, CapabilityEvaluator &capabilities);
+    // Two-phase construction: attach the transport after building the
+    // runtime (the transport references the runtime back)
+    FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &registry);
     ~FbpRuntime();
+    void attachTransport(FbpTransport &transport, CapabilityEvaluator &capabilities) {
+        transport_ = &transport;
+        capabilities_ = &capabilities;
+    }
 
     // Transport callbacks
     void onLinkEstablished(uintptr_t peer, const PeerIdentity &identity);
@@ -243,6 +250,8 @@ private:
                       uint8_t reason, const char *message);
     void sendHandshake(Peer &peer);
     void broadcastFrame(const uint8_t *data, size_t len, uintptr_t exceptPeer);
+    bool transportReady() const { return transport_ != 0; }
+    void initCommon();
 
     Plane *mainPlane();
     Plane *resolvePlane(const char *planeId, bool materialize, uint8_t &reason);
@@ -277,8 +286,8 @@ private:
     IO *io_;
     MessageQueue &mainQueue_;
     ComponentRegistry &registry_;
-    FbpTransport &transport_;
-    CapabilityEvaluator &capabilities_;
+    FbpTransport *transport_;
+    CapabilityEvaluator *capabilities_;
 
     char nodeName_[MICROFLO_MAX_NODE_NAME + 1];
     Peer peers_[MICROFLO_MAX_PEERS];

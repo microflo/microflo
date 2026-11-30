@@ -170,8 +170,8 @@ FbpRuntime::FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &regis
     : io_(io)
     , mainQueue_(mainQueue)
     , registry_(registry)
-    , transport_(transport)
-    , capabilities_(capabilities)
+    , transport_(&transport)
+    , capabilities_(&capabilities)
     , planes_(0)
     , planeCount_(0)
     , lastFlushMs_(0)
@@ -214,6 +214,63 @@ FbpRuntime::FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &regis
     planes_[0].used = true;
     planes_[0].model = new GraphModel(registry_);
     planes_[0].network = new Network(io, &mainQueue, &registry_);
+    planes_[0].network->setNotificationHandler(this);
+    refreshEpoch(planes_[0]);
+}
+
+FbpRuntime::FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &registry)
+    : io_(io)
+    , mainQueue_(mainQueue)
+    , registry_(registry)
+    , transport_(0)
+    , capabilities_(0)
+    , planes_(0)
+    , planeCount_(0)
+    , lastFlushMs_(0)
+{
+    initCommon();
+}
+
+void FbpRuntime::initCommon()
+{
+    impl_ = new Impl();
+    impl_->eventCount = 0;
+    impl_->activePlane = 0;
+    impl_->bootMs = io_->TimerCurrentMs();
+    impl_->lastFrameLen = 0;
+    nodeName_[0] = '\0';
+    for (int i = 0; i < MICROFLO_MAX_PEERS; i++) {
+        peers_[i].used = false;
+        peers_[i].id = 0;
+        peers_[i].grantedMask = 0;
+        peers_[i].limitationCode = 0;
+    }
+    for (int i = 0; i < MICROFLO_MAX_SUBSCRIPTIONS; i++) {
+        subs_[i].used = false;
+        subs_[i].subId = 0;
+        subs_[i].peer = 0;
+        subs_[i].flushIntervalMs = 0;
+    }
+
+    planeCount_ = 1 + MICROFLO_MAX_EPHEMERAL_PLANES;
+    planes_ = new Plane[planeCount_];
+    for (int i = 0; i < planeCount_; i++) {
+        planes_[i].used = false;
+        planes_[i].ephemeral = i > 0;
+        planes_[i].id[0] = '\0';
+        planes_[i].model = 0;
+        planes_[i].network = 0;
+        planes_[i].queue = 0;
+        planes_[i].running = false;
+        planes_[i].epoch[0] = '\0';
+        for (int n = 0; n < MICROFLO_MAX_NODES; n++) {
+            planes_[i].nodeIds[n][0] = '\0';
+        }
+    }
+    // The main plane always exists
+    planes_[0].used = true;
+    planes_[0].model = new GraphModel(registry_);
+    planes_[0].network = new Network(io_, &mainQueue_, &registry_);
     planes_[0].network->setNotificationHandler(this);
     refreshEpoch(planes_[0]);
 }
@@ -329,7 +386,12 @@ void FbpRuntime::onLinkEstablished(uintptr_t peerId, const PeerIdentity &identit
     peer->used = true;
     peer->id = peerId;
     peer->identity = identity;
-    capabilities_.evaluate(identity, peer->grantedMask, peer->limitationCode);
+    if (capabilities_) {
+        capabilities_->evaluate(identity, peer->grantedMask, peer->limitationCode);
+    } else {
+        peer->grantedMask = 0;
+        peer->limitationCode = Limitation::PERMISSION_DENIED;
+    }
     sendHandshake(*peer);
 }
 
@@ -375,8 +437,8 @@ void FbpRuntime::sendHandshake(Peer &peer)
     w.putStr("source", 6);
     w.putBool(false);
     w.putInt(advertised);
-    if (w.ok()) {
-        transport_.sendFrame(peer.id, buf, w.size());
+    if (w.ok() && transportReady()) {
+        transport_->sendFrame(peer.id, buf, w.size());
     }
 }
 
@@ -401,16 +463,19 @@ void FbpRuntime::sendRejected(uintptr_t peer, uint8_t rejectedCmd, const char *p
         w.putStr("message", 7);
         w.putStr(message, strlen(message));
     }
-    if (w.ok()) {
-        transport_.sendFrame(peer, buf, w.size());
+    if (w.ok() && transportReady()) {
+        transport_->sendFrame(peer, buf, w.size());
     }
 }
 
 void FbpRuntime::broadcastFrame(const uint8_t *data, size_t len, uintptr_t exceptPeer)
 {
+    if (!transportReady()) {
+        return;
+    }
     for (int i = 0; i < MICROFLO_MAX_PEERS; i++) {
         if (peers_[i].used && peers_[i].id != exceptPeer) {
-            transport_.sendFrame(peers_[i].id, data, len);
+            transport_->sendFrame(peers_[i].id, data, len);
         }
     }
 }
@@ -715,7 +780,7 @@ void FbpRuntime::handleSyncReq(Peer &peer, MsgPack::Reader &args)
         }
         w.putStr(plane->epoch, 64);
         if (w.ok()) {
-            transport_.sendFrame(peer.id, buf, w.size());
+            transport_->sendFrame(peer.id, buf, w.size());
         }
         return;
     }
@@ -758,10 +823,10 @@ void FbpRuntime::handleSyncReq(Peer &peer, MsgPack::Reader &args)
         w.putStr(resourceHash, 64);
     }
     if (w.ok()) {
-        transport_.sendFrame(peer.id, buf, w.size());
+        transport_->sendFrame(peer.id, buf, w.size());
     }
     if (!plane->ephemeral) {
-        transport_.sendResource(peer.id, resourceHash, baseline, baselineLen);
+        transport_->sendResource(peer.id, resourceHash, baseline, baselineLen);
     }
 }
 
@@ -1074,7 +1139,7 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
         w.putStr("reason", 6);
         w.putInt(reason);
         if (w.ok()) {
-            transport_.sendFrame(peer.id, buf, w.size());
+            transport_->sendFrame(peer.id, buf, w.size());
         }
         return;
     }
@@ -1137,7 +1202,7 @@ void FbpRuntime::handlePlaneDrop(Peer &peer, MsgPack::Reader &args)
     w.putInt(Cmd::PLANE_DROP);
     w.putStr(planeId, strlen(planeId));
     if (w.ok()) {
-        transport_.sendFrame(peer.id, buf, w.size());
+        transport_->sendFrame(peer.id, buf, w.size());
     }
 }
 
@@ -1177,7 +1242,7 @@ void FbpRuntime::handlePlaneList(Peer &peer)
         w.putNil(); // name
     }
     if (w.ok()) {
-        transport_.sendFrame(peer.id, buf, w.size());
+        transport_->sendFrame(peer.id, buf, w.size());
     }
 }
 
@@ -1340,7 +1405,7 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
         w.putArrayHeader(1);
         w.putInt(Cmd::COMP_UP_TO_DATE);
         if (w.ok()) {
-            transport_.sendFrame(peer.id, buf, w.size());
+            transport_->sendFrame(peer.id, buf, w.size());
         }
         return;
     }
@@ -1364,7 +1429,7 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
         w.putStr(kindOf(*meta), strlen(kindOf(*meta)));
     }
     if (w.ok()) {
-        transport_.sendFrame(peer.id, buf, w.size());
+        transport_->sendFrame(peer.id, buf, w.size());
     }
 }
 
@@ -1440,7 +1505,7 @@ void FbpRuntime::handleCompDetailReq(Peer &peer, MsgPack::Reader &args)
         }
     }
     if (w.ok()) {
-        transport_.sendFrame(peer.id, buf, w.size());
+        transport_->sendFrame(peer.id, buf, w.size());
     }
 }
 
@@ -1658,7 +1723,7 @@ void FbpRuntime::handleGetStatus(Peer &peer)
     w.putInt((int32_t)(io_->TimerCurrentMs() - impl_->bootMs));
     w.putInt(advertised);
     if (w.ok()) {
-        transport_.sendFrame(peer.id, buf, w.size());
+        transport_->sendFrame(peer.id, buf, w.size());
     }
 }
 
@@ -1784,7 +1849,7 @@ void FbpRuntime::flushTelemetry()
             }
         }
         if (w.ok()) {
-            transport_.sendFrame(subs_[s].peer, buf, w.size());
+            transport_->sendFrame(subs_[s].peer, buf, w.size());
         }
     }
     impl_->eventCount = 0;

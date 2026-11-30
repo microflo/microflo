@@ -47,6 +47,26 @@ add_library(MicroFloCrypto STATIC
     "${crypto_SOURCE_DIR}/SHA256.cpp"
 )
 target_include_directories(MicroFloCrypto PUBLIC "${crypto_SOURCE_DIR}")
+
+# microReticulum: the FBP runtime's RNS transport (announces, links,
+# resources) rides on it. Consumed via its own CMakeLists like Dacar does,
+# with its own suites/examples/interop disabled; pins in lockstep with the
+# PlatformIO manifest and ../dacar/cpp.
+set(RNS_BUILD_TESTS   OFF CACHE BOOL "" FORCE)
+set(RNS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(RNS_BUILD_INTEROP OFF CACHE BOOL "" FORCE)
+set(RNS_USE_FS OFF CACHE BOOL "" FORCE)
+set(RNS_PERSIST_PATHS OFF CACHE BOOL "" FORCE)
+set(RNS_PERSIST_KNOWN_DESTINATIONS OFF CACHE BOOL "" FORCE)
+set(RNS_PERSIST_HASHLIST OFF CACHE BOOL "" FORCE)
+set(RNS_USE_PROVISIONING OFF CACHE BOOL "" FORCE)
+set(RNS_ARDUINOJSON_SOURCE_DIR "${arduinojson_SOURCE_DIR}" CACHE PATH "" FORCE)
+set(RNS_CRYPTO_SOURCE_DIR "${crypto_SOURCE_DIR}" CACHE PATH "" FORCE)
+FetchContent_Declare(microreticulum
+    GIT_REPOSITORY https://github.com/attermann/microReticulum.git
+    GIT_TAG        40fa628809d57140180c1c833559ab96fec992c1
+)
+FetchContent_MakeAvailable(microreticulum)
 if(TARGET MicroFlo)
     target_link_libraries(MicroFlo PUBLIC MicroFloCrypto)
 endif()
@@ -63,7 +83,7 @@ target_include_directories(MicroFlo PUBLIC
     "${PROJECT_SOURCE_DIR}/src/microflo"
 )
 
-target_link_libraries(MicroFlo PUBLIC ArduinoJson MicroFloCrypto)
+target_link_libraries(MicroFlo PUBLIC ArduinoJson MicroFloCrypto microReticulum)
 
 target_compile_options(MicroFlo PRIVATE
     -Wall
@@ -87,4 +107,16 @@ option(MICROFLO_BUILD_EXAMPLES "Build the native examples" ON)
 if(MICROFLO_BUILD_EXAMPLES AND MICROFLO_BUILD_TESTS)
     add_executable(example_embedding examples/embedding.cpp)
     target_link_libraries(example_embedding PRIVATE MicroFlo)
+endif()
+
+# FBP 2.0 runtime process for native interop testing (§9): a second process
+# drives the wire over UDP loopback, mirroring Dacar's interop pattern.
+if(MICROFLO_BUILD_TESTS)
+    add_executable(fbp_runtime_process test/test_fbpinterop/runtime_process.cpp)
+    target_link_libraries(fbp_runtime_process PRIVATE MicroFlo)
+    add_executable(test_fbpinterop test/test_fbpinterop/interop_udp_test.cpp)
+    target_link_libraries(test_fbpinterop PRIVATE MicroFlo)
+    target_compile_definitions(test_fbpinterop PRIVATE
+        MICROFLO_RUNTIME_BINARY="$<TARGET_FILE:fbp_runtime_process>")
+    add_test(NAME test_fbpinterop COMMAND test_fbpinterop)
 endif()
