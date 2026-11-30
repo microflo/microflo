@@ -29,7 +29,7 @@ None of this matches how the target users build today. Volvelle needs a firmware
 - Backwards compatibility with the 0.6.x command-stream protocol, the FBP 1.x host, the `microflo generate` code generator, or the CoffeeScript tooling. All are removed.
 - Support for 8-bit targets (AVR8), ESP8266, mbed-era boards. Cut; see §5.
 - Uxn/Varvara firmware, the ROM-facing File device, launcher, and bundle installation: volvelle-repo work, outside the MicroFlo boundary. MicroFlo 2.0 defines the integration surface (adapters, boot contract, spool directory contract) they plug into.
-- LXMF store-and-forward telemetry (FBP 2.0 §9), ephemeral planes, subgraph planes, breakpoints, the schema layer, and component source write/read: FBP 2.0 features deliberately deferred past 2.0.0 (see §7.4).
+- LXMF store-and-forward telemetry (FBP 2.0 §9), subgraph planes, breakpoints, the schema layer, and component source write/read: FBP 2.0 features deliberately deferred past 2.0.0 (see §7.4). Ephemeral planes were originally deferred too, but are promoted into 2.0.0 scope (§7.7): they are the remote fbp-spec runner's fixture mechanism, so device-level conformance suites depend on them.
 
 ## 4. Target architecture
 
@@ -135,14 +135,14 @@ Implemented in 2.0.0:
 
 | Block | Opcodes | Notes |
 | --- | --- | --- |
-| Handshake | `0x02` | auth response with masks, `runtime_metadata` (`planes: "main"`, `source: false`, value model) |
-| CRDT graph sync | `0x10`, `0x11`, `0x12`, `0x14`, `0x17` | main plane only; epoch id = SHA-256 of canonical graph state; baseline snapshot served as a Reticulum Resource (graph JSON); client-minted plane ids rejected `UNSUPPORTED` |
+| Handshake | `0x02` | auth response with masks, `runtime_metadata` (`planes: "ephemeral"`, `source: false`, value model) |
+| CRDT graph sync | `0x10`, `0x11`, `0x12`, `0x14`, `0x15`, `0x16`, `0x17` | main plane + ephemeral fixture planes (§7.7); `sg/` plane ids rejected `UNSUPPORTED`; epoch id = SHA-256 of canonical graph state; main-plane baseline served as a Reticulum Resource (graph JSON), ephemeral baselines use the `"ephemeral"` sentinel |
 | Component registry | `0x20`, `0x21`, `0x22`, `0x23`, `0x24` | two-step cache over the compiled-in registry; `sig_hash` = SHA-256 of the canonical signature JSON, computed at boot (SHA-256 via the Crypto dependency); `source: false` |
 | Telemetry | `0x30`, `0x32` | pub/sub with runtime-chosen flush cadence; DATA/ERROR/LIFECYCLE events; edge/connection/activation events additive later |
 | Execution control | `0x40`, `0x48` | pause/resume/start/stop, status |
 | Packet injection | `0x47` | send a packet into a running network's exported inport |
 
-Deferred (answer `0x17 UNSUPPORTED`): ephemeral and subgraph planes (`0x15`/`0x16`), component write/read (`0x25`–`0x27`), schema layer (`0x28`–`0x2a`), breakpoints (`0x41`/`0x42`), process control/listing (`0x43`–`0x45`), HWM set (`0x46`), streams (`0x49`/`0x4a`), LXMF drops, tracefile. The opcode registry is additive, so these land later without a version bump.
+Deferred (answer `0x17 UNSUPPORTED`): subgraph planes (client-minted `sg/`-prefixed plane ids, and any command addressed to a runtime-minted subgraph plane), component write/read (`0x25`–`0x27`), schema layer (`0x28`–`0x2a`), breakpoints (`0x41`/`0x42`), process control/listing (`0x43`–`0x45`), HWM set (`0x46`), streams (`0x49`/`0x4a`), LXMF drops, tracefile. Ephemeral planes are not in this list — they are served, see §7.7. The opcode registry is additive, so these land later without a version bump.
 
 ### 7.5 Graph mutation semantics
 
@@ -151,6 +151,12 @@ Deferred (answer `0x17 UNSUPPORTED`): ephemeral and subgraph planes (`0x15`/`0x1
 ### 7.6 Messaging codec
 
 All frames are flat positional MsgPack arrays. Encoding/decoding uses the hideakitai/MsgPack dependency with a bounded, defensive decoder: malformed frames are answered `0x17 MALFORMED`, never speculatively decoded past the value boundary, and never crash. Frame size limits are enforced before allocation.
+
+### 7.7 Ephemeral planes (fbp-spec fixtures)
+
+MicroFlo 2.0 advertises `planes: "ephemeral"` (FBP 2.0 §4) and serves client-minted ephemeral planes alongside the main graph — they are the remote fbp-spec runner's fixture mechanism, and the reason this surface is in 2.0.0 scope rather than deferred. Mechanics per FBP 2.0 §5: a client-minted plane id (never `sg/`-prefixed — that namespace is reserved for the deferred subgraph planes and answered `0x17`) materializes a fresh graph model on the first `0x14` op addressed to it; `0x15` stops the plane's network and discards its state wholesale (fixture teardown, requires `LIFECYCLE_CTRL`); `0x16` lists main + ephemera. Run control (`0x40`) with a plane id starts/stops an ephemeral plane's network; `0x47` injects case inputs into the plane's fixture inports; expectations observe the plane's exported outports through the telemetry stream (`0x30`/`0x32` DATA events). A stale-epoch reply for an op-built plane carries the `"ephemeral"` sentinel resource hash (§5 `0x12`), so clients re-sync from their op log instead of fetching a baseline.
+
+Implementation shape: an ephemeral plane is a second, independent Network built from the same compiled-in component registry, rebuilt on op like the main plane (§7.5). Concurrency is bounded by `MICROFLO_MAX_EPHEMERAL_PLANES` (compile-time, default 1 — the fbp-spec runner holds one suite plane at a time; raise for other uses). Ephemeral planes live only in RAM: never persisted, dropped on restart.
 
 ## 8. Component set and conformance
 
@@ -162,7 +168,7 @@ All frames are flat positional MsgPack arrays. Encoding/decoding uses the hideak
 
 ### 8.2 Conformance
 
-The fbp-spec suites in `../volvelle/platform/web/noflo/spec/` are the shared conformance contract (volvelle components.md §10). MicroFlo 2.0 ships a native, in-process fbp-spec runner: it loads the same JSON suite files (YAML-subset form), instantiates components directly, posts inputs in port order with single-activation semantics, and evaluates the same expectation expressions (`equals`, `subset`, `[]`, `envelope` with code+source). Suite files are not copied; the volvelle suites are run as-is against the MicroFlo components from CI. Device-level suites later run over the protocol's ephemeral-plane mechanism when it lands.
+The fbp-spec suites in `../volvelle/platform/web/noflo/spec/` are the shared conformance contract (volvelle components.md §10). MicroFlo 2.0 ships a native, in-process fbp-spec runner: it loads the same JSON suite files (YAML-subset form), instantiates components directly, posts inputs in port order with single-activation semantics, and evaluates the same expectation expressions (`equals`, `subset`, `[]`, `envelope` with code+source). Suite files are not copied; the volvelle suites are run as-is against the MicroFlo components from CI. Device-level suites run over the protocol's ephemeral-plane mechanism (§7.7): one plane per suite, sequenced case inputs via `0x47`, expectations on telemetry DATA events, teardown via `0x15`. The runner-side driver is host-ecosystem tooling; MicroFlo's contribution is the served ephemeral-plane surface and the in-process suites that exercise it.
 
 ## 9. Testing and CI
 
@@ -220,7 +226,7 @@ Each milestone is a coherent, reviewable slice; verification is part of the defi
 
 **M3 — Pure component set.** flow/logic/math/msg/format per the volvelle tables, io/* components; shared volvelle fbp-spec suites green through the native runner. Done when every pure suite passes unmodified against the MicroFlo components.
 
-**M4 — FBP 2.0 runtime.** Announce + handshake + capability evaluation interface (§7.3), registry two-step cache, CRDT main-plane sync + ops with rebuild semantics, run control, `0x47`, telemetry subset; interop tests against `@noflo/fbp-client`. Done when the interop suite passes from both a native runtime and an ESP32-S3 build, and the volvelle demo spool graph is inspectable/editable from a JS client over Reticulum.
+**M4 — FBP 2.0 runtime.** Announce + handshake + capability evaluation interface (§7.3), registry two-step cache, CRDT sync + ops with rebuild semantics for the main plane and ephemeral fixture planes (§7.7), run control, `0x47`, telemetry subset; interop tests against `@noflo/fbp-client`. Done when the interop suite passes from both a native runtime and an ESP32-S3 build, device-level fbp-spec suites run over ephemeral planes against the native runtime, and the volvelle demo spool graph is inspectable/editable from a JS client over Reticulum.
 
 **M5 — Volvelle bring-up (volvelle repo, EUPL).** Firmware skeleton wiring MicroFlo + microReticulum + Dacar + the hosted component set with adapters; per-bundle `graphs/device.json` boot; spool ping/pong parity with the PWA; then storage, clock, format, blobs, RRCP sync — the full platform per volvelle docs. Done when the T-Deck Max runs volvelle bundles as specced (§14).
 
@@ -231,13 +237,13 @@ The modernization is successful when the volvelle T-Deck Max firmware is a fully
 - Bundles (ROM + graphs) install and run without a reflash; per-app/device graphs load into MicroFlo at runtime and behave identically to the NoFlo variant (same component ids, port types, and shared fbp-spec suites passing on both).
 - The spool round trip (mailbox drain → reply), durable KV storage, clock, formatting, and blob handling work on-device as on the PWA.
 - Reticulum networking (announce, paths, links, packets, resources), RRCP sync with a companion node, Dacar-gated access, and Factotum operations work on-device through MicroFlo graphs.
-- The device is introspectable and live-programmable from FBP 2.0 clients (noflo-ui / fbp-client) over the mesh, within its declared capability surface.
+- The device is introspectable and live-programmable from FBP 2.0 clients (noflo-ui / fbp-client) over the mesh, within its declared capability surface — including device-level fbp-spec suites running as ephemeral-plane fixtures.
 
 ## 15. Risks and open questions
 
 - **Protocol draft churn**: FBP Protocol 2.0 is a draft; wire details may move before freeze. Mitigation: the interop suite pins behavior against the reference implementation, and the runtime isolates codecs per opcode so changes are local.
 - **Dependency churn**: microReticulum moves fast (Dacar pins a specific commit). Mitigation: pin as Dacar does, and re-pin deliberately; keep the engine core free of these dependencies so a microReticulum bump never touches the engine.
-- **Memory budget on Tier 2**: 128 × ~530 B messages plus component state is ESP32-S3-class; Tier 2 boards compile with reduced limits. Mitigation: sizes stay compile-time constants; CI compiles a reduced-limit variant.
+- **Memory budget on Tier 2**: 128 × ~530 B messages plus component state is ESP32-S3-class; Tier 2 boards compile with reduced limits. Mitigation: sizes stay compile-time constants; CI compiles a reduced-limit variant. Ephemeral planes (§7.7) add a second concurrent graph and message queue; they are bounded by `MICROFLO_MAX_EPHEMERAL_PLANES` (default 1) so the budget stays flat.
 - **Value-model naming and profile registry**: the declared `value_model` name must be coordinated (M0) so clients can rely on it.
 - **Subgraph removal**: recorded as a deliberate 2.0.0 deviation; revisit with subgraph-plane work.
 - **Single-library packaging**: FBP runtime lives in-tree behind a build guard rather than as a second PlatformIO library, so plain embedded users still pull microReticulum as a dependency. If that proves annoying in practice, splitting `MicroFloFbpRuntime` out is a packaging-only change.
