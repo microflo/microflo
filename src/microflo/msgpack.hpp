@@ -5,7 +5,7 @@
  * Bounded MsgPack subset codec (header-only, no heap, bounded recursion).
  * Covers the value-model vocabulary the engine carries in Bytes packets:
  * nil, bool, integers, strings, binary, arrays, maps — plus float32/64
- * INSIDE record payloads (e.g. format/* si fields); floats are never
+ * INSIDE record payloads (e.g. the format si fields); floats are never
  * port-level packet values.
  *
  * Wire formats handled:

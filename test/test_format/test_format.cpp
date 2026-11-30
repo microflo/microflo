@@ -201,12 +201,6 @@ void testRecordSiPrefixes(void) {
         .add("d", -9.8)
         .build());
 
-    if (c.count(0) == 0 && c.count(1) > 0) {
-        uint8_t dbgCode = 0;
-        char dbgS[32], dbgM[64];
-        Packet::errorEnvelope(c.at(1, 0), dbgCode, dbgS, sizeof(dbgS), dbgM, sizeof(dbgM));
-        fprintf(stderr, "SI ERR: code=%d msg=%s\n", dbgCode, dbgM);
-    }
     TEST_ASSERT_EQUAL_INT(1, c.count(0));
     char value[32];
     TEST_ASSERT_TRUE(lookupStr(c.at(0, 0), "a", value, sizeof(value)));
