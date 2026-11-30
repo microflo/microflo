@@ -1,5 +1,5 @@
 /* MicroFlo - Flow-Based Programming for microcontrollers
- * Copyright (c) 2013 Jon Nordby <jononor@gmail.com>
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
  * Bounded MsgPack subset codec (header-only, no heap, no recursion).
@@ -177,6 +177,10 @@ public:
 
     bool ok() const { return ok_; }
     bool done() const { return !ok_ || pos_ >= len_; }
+
+    // Byte offset of the next unread byte (for raw value re-encoding:
+    // capture before/after skip())
+    size_t position() const { return pos_; }
 
     Type peek() {
         if (!ok_ || pos_ >= len_) {

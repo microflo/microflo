@@ -8,7 +8,8 @@
 #include "flow.hpp"
 #include "logic.hpp"
 #include "math.hpp"
-// msg.hpp and format.hpp land with their commits; io.hpp with the embedded I/O work
+#include "msg.hpp"
+// format.hpp and io.hpp land with their commits
 
 bool registerPureComponents(ComponentRegistry &registry)
 {
@@ -41,6 +42,14 @@ bool registerPureComponents(ComponentRegistry &registry)
     ok &= registry.add(&SubMeta, []() -> Component * { return new Sub(); });
     ok &= registry.add(&ClampMeta, []() -> Component * { return new Clamp(); });
     ok &= registry.add(&CountMeta, []() -> Component * { return new Count(); });
+
+    // msg/*
+    ok &= registry.add(&GetIntMeta, []() -> Component * { return new GetInt(); });
+    ok &= registry.add(&GetStrMeta, []() -> Component * { return new GetStr(); });
+    ok &= registry.add(&GetBoolMeta, []() -> Component * { return new GetBool(); });
+    ok &= registry.add(&GetBytesMeta, []() -> Component * { return new GetBytes(); });
+    ok &= registry.add(&SetFieldMeta, []() -> Component * { return new SetField(); });
+    ok &= registry.add(&PackListMeta, []() -> Component * { return new PackList(); });
 
     return ok;
 }
