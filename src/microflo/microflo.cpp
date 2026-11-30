@@ -7,6 +7,7 @@
 #define MICROFLO_CPP
 
 #include "microflo.h"
+#include "component.hpp"
 
 #ifdef HOST_BUILD
 #include <cstring>
@@ -30,8 +31,9 @@ void Component::setNetwork(Network *net, int n, IO *i) {
     io = i;
 }
 
-Network::Network(IO *io, MessageQueue *m)
+Network::Network(IO *io, MessageQueue *m, ComponentRegistry *registry)
     : lastAddedNodeIndex(Network::firstNodeId)
+    , registry_(registry)
     , messageQueue(m)
     , notificationHandler(0)
     , io(io)
@@ -206,6 +208,27 @@ MicroFlo::Error Network::addNode(Component *node, MicroFlo::NodeId *out_id) {
         *out_id = nodeId;
     }
     return MicroFlo::ErrorOk;
+}
+
+MicroFlo::Error Network::addNode(const char *componentName, MicroFlo::NodeId *out_id) {
+    MICROFLO_RETURN_VAL_IF_FAIL(registry_, MicroFlo::ErrorUnknownComponent);
+    const MicroFlo::ComponentMeta *meta = registry_->find(componentName);
+    MICROFLO_RETURN_VAL_IF_FAIL(meta, MicroFlo::ErrorUnknownComponent);
+    ComponentFactory factory = 0;
+    for (int i = 0; i < registry_->count(); i++) {
+        if (registry_->at(i) == meta) {
+            factory = registry_->factoryAt(i);
+            break;
+        }
+    }
+    MICROFLO_RETURN_VAL_IF_FAIL(factory, MicroFlo::ErrorUnknownComponent);
+    Component *node = factory();
+    MICROFLO_RETURN_VAL_IF_FAIL(node, MicroFlo::ErrorUnknownComponent);
+    const MicroFlo::Error err = addNode(node, out_id);
+    if (err != MicroFlo::ErrorOk) {
+        delete node;
+    }
+    return err;
 }
 
 MicroFlo::Error Network::removeNode(MicroFlo::NodeId nodeId) {

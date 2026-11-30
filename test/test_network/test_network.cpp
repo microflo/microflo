@@ -10,6 +10,8 @@
 #include <unity.h>
 
 #include "microflo/microflo.h"
+#include "microflo/component.hpp"
+#include "microflo/component.hpp"
 #include "microflo/io.hpp"
 
 void setUp(void) {}
@@ -48,10 +50,11 @@ public:
 struct TestHarness {
     NullIO io;
     FixedMessageQueue queue;
+    ComponentRegistry registry;
     Network network;
 
     TestHarness()
-        : network(&io, &queue)
+        : network(&io, &queue, &registry)
     {}
 
     CaptureSink *addSink() {

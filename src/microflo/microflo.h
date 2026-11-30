@@ -12,6 +12,8 @@
 #include "packet.hpp"
 #include "graph.hpp"
 
+class ComponentRegistry;
+
 namespace MicroFlo {
     // NodeId/PortId/PinId typedefs and node/edge limits come from graph.hpp
 
@@ -106,15 +108,21 @@ public:
         Running
     };
 public:
-    Network(IO *io, MessageQueue *m);
+    Network(IO *io, MessageQueue *m, ComponentRegistry *registry);
 
     State currentState() { return state; }
     MicroFlo::Error start();
     MicroFlo::Error stop();
 
     MicroFlo::Error clearNodes();
+    // Programmatic node creation (the embedding API): caller owns the instance
     MicroFlo::Error addNode(Component *node, MicroFlo::NodeId *out_id);
+    // Node creation through the component registry (graph loading):
+    // instantiates by case-sensitive string component id
+    MicroFlo::Error addNode(const char *componentName, MicroFlo::NodeId *out_id);
     MicroFlo::Error removeNode(MicroFlo::NodeId nodeId);
+
+    const ComponentRegistry *registry() const { return registry_; }
 
     // Connect an outport of one node, to the inport of another node
     MicroFlo::Error connect(Component *src, MicroFlo::PortId srcPort,
@@ -146,6 +154,7 @@ private:
     Component *nodes[MICROFLO_MAX_NODES];
     MicroFlo::NodeId lastAddedNodeIndex;
 
+    ComponentRegistry *registry_;
     EdgeTable edges_;
     MessageQueue *messageQueue;
     NetworkNotificationHandler *notificationHandler;
