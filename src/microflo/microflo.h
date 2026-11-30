@@ -9,46 +9,38 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "debug.h"
+#include "packet.hpp"
 
-// The packet type vocabulary of the legacy 0.6.x value model.
-// TEMPORARY: replaced by the 2.0 value model (doc/modernization.md §6.1)
-// in the next engine commit; kept here only while the command stream is
-// being removed.
-enum Msg {
-    MsgInvalid = 0,
-    MsgTick = 2,
-    MsgVoid = 3,
-    MsgByte = 4,
-    MsgBoolean = 6,
-    MsgInteger = 7,
-    MsgFloat = 8,
-    MsgBracketStart = 9,
-    MsgBracketEnd = 10,
-    MsgError = 11,
-    MsgPointerFirst = 12,
-    MsgMaxDefined
-};
+namespace MicroFlo {
+    typedef uint8_t NodeId;
+    typedef int8_t PortId;
+    typedef int8_t PinId;
 
-// Legacy API error codes. TEMPORARY: superseded by the 2.0 Error enum.
-enum Error {
-    ErrorOk = 0,
-    ErrorUnsupportedType = 2
-};
+    // API-level error codes. Error envelopes traveling as packets use the
+    // shared ErrorCode:: constants (see packet.hpp).
+    enum Error : int8_t {
+        ErrorOk = 0,
+        ErrorInvalidNode,
+        ErrorUnknownComponent,
+        ErrorInvalidArgument,
+        ErrorLimitExceeded,
+        ErrorInvalidPort,
+        ErrorBadPacket,
+        ErrorGraphLoadFailed,
+    };
+}
 
-const int MICROFLO_MAX_PORTS = 127;
-
-// Warning: may need to also adjust NodeId type
+// Network limits (doc/modernization.md §6.2, volvelle components.md §1)
 #ifdef MICROFLO_NODE_LIMIT
 const int MICROFLO_MAX_NODES = MICROFLO_NODE_LIMIT;
 #else
-const int MICROFLO_MAX_NODES = 50;
+const int MICROFLO_MAX_NODES = 64;
 #endif
 
-// Warning: may need to also adjust MessageId type
 #ifdef MICROFLO_MESSAGE_LIMIT
 const int MICROFLO_MAX_MESSAGES = MICROFLO_MESSAGE_LIMIT;
 #else
-const int MICROFLO_MAX_MESSAGES = 50;
+const int MICROFLO_MAX_MESSAGES = 128;
 #endif
 
 #ifdef MICROFLO_DISABLE_DEBUG
@@ -85,87 +77,10 @@ do { \
     } \
 } while(0)
 
-namespace MicroFlo {
-    typedef uint8_t NodeId;
-    typedef int8_t PortId;
-    typedef int8_t PinId;
-    typedef int8_t PointerType;
-    typedef int8_t Error;
-
-    // This must match the ID in "microflo/components.json"
-    typedef uint8_t ComponentId;
-    const ComponentId IdSubGraph = 100;
-}
-
-static const MicroFlo::Error MICROFLO_OK = 0;
-
-static MicroFlo::PointerType microfloPointerTypeLast = 0;
-
-// Assigns and returns a unique PointerType
-#define MICROFLO_DEFINE_POINTER_TYPE(name) (microfloPointerTypeLast++)
-
-// Packet
-// XXX: should setup & ticks really be IPs??
-class Packet {
-
-public:
-    Packet(): msg(MsgVoid) {}
-    Packet(bool b): msg(MsgBoolean) { data.boolean = b; }
-    Packet(unsigned char by): msg(MsgByte) { data.byte = by; }
-    Packet(long l): msg(MsgInteger) { data.lng = l; }
-    Packet(float f): msg(MsgFloat) { data.flt = f; }
-    Packet(MicroFlo::PointerType type, void *ptr): msg((Msg)(MsgPointerFirst+type)) { data.ptr = ptr; }
-    Packet(Error error): msg(MsgError) { data.err = error; }
-    Packet(Msg m): msg(m) {}
-
-    Msg type() const { return msg; }
-    bool isValid() const { return msg > MsgInvalid && msg < MsgMaxDefined; }
-
-    bool isTick() const { return msg == MsgTick; }
-    bool isSpecial() const { return isTick(); }
-
-    bool isVoid() const { return msg == MsgVoid; }
-    bool isStartBracket() const { return msg == MsgBracketStart; }
-    bool isEndBracket() const { return msg == MsgBracketEnd; }
-
-    bool isData() const { return isValid() && !isSpecial(); }
-    bool isBool() const { return msg == MsgBoolean; }
-    bool isByte() const { return msg == MsgByte; }
-    bool isInteger() const { return msg == MsgInteger; }
-    bool isFloat() const { return msg == MsgFloat; }
-    bool isNumber() const { return isInteger() || isFloat(); }
-    bool isError() const { return msg == MsgError; }
-
-    bool asBool() const ;
-    float asFloat() const ;
-    long asInteger() const ;
-    unsigned char asByte() const ;
-    void *asPointer(MicroFlo::PointerType type) const;
-    Error asError() const { return data.err; }
-
-    bool operator==(const Packet& rhs) const;
-
-    operator long () { return data.lng; }
-    operator bool () { return data.boolean; }
-
-private:
-    union PacketData {
-        bool boolean;
-        unsigned char byte;
-        long lng;
-        float flt;
-        void *ptr;
-        Error err;
-    } data;
-    enum Msg msg;
-};
-
-
 // Network
 
 class Component;
 
-// We only store payload and sender info, then look up target on delivery from Connection
 struct Message {
     Packet pkg;
     MicroFlo::NodeId node;
@@ -276,7 +191,7 @@ public:
 };
 
 // Simple statically allocated, fixed size queue
-// Configure size using MICROFLO_MESSAGE_LIMIT
+// Configure size using MICROFLO_MAX_MESSAGES
 class FixedMessageQueue : public MessageQueue {
     typedef uint8_t MessageId;
 
@@ -378,7 +293,6 @@ public:
 };
 
 // Component
-// PERFORMANCE: allow to disable nodeId,componentId, io and network pointers to minimize usage per node
 class Component {
     friend class Network;
     friend class DummyComponent;
@@ -388,8 +302,6 @@ public:
     virtual void process(Packet in, MicroFlo::PortId port) = 0;
 
     MicroFlo::NodeId id() const { return nodeId; }
-    MicroFlo::ComponentId component() const { return componentId; }
-    void setComponentId(MicroFlo::ComponentId id); // not really public API..
 
 protected:
     IO *io;
@@ -402,15 +314,12 @@ private:
     void disconnect(MicroFlo::PortId outPort, // Used by Network.disconnect()
                  Component *target, MicroFlo::PortId targetPort);
 
-    void setParent(int parentId) { parentNodeId = parentId; }
     void setNetwork(Network *net, int n, IO *io);
 private:
     Connection *connections; // one per output port
     MicroFlo::PortId nPorts;
 
     MicroFlo::NodeId nodeId; // identifier in the network
-    MicroFlo::ComponentId componentId; // what type of component this is
-    MicroFlo::NodeId parentNodeId; // if <0, a top-level component, else subcomponent
 };
 
 class DummyComponent : public Component {
@@ -428,36 +337,6 @@ public:
     SingleOutputComponent() : Component(connections, 1) {}
 private:
     Connection connections[1];
-};
-
-// Convenience class for components whos output is purely
-// a function of the current input values
-template <typename FUNC, typename T0, typename T1>
-class PureFunctionComponent2 : public Component {
-public:
-    PureFunctionComponent2()
-    : Component(connections, 1)
-    {
-    }
-
-    virtual void process(Packet in, MicroFlo::PortId port) {
-        if (in.isData()) {
-            if (port == 0) {
-                input0 = in;
-            } else if (port == 1) {
-                input1 = in;
-            }
-            const Packet ret = function(input0, input1);
-            if (ret.isValid()) {
-                send(ret);
-            }
-        }
-    }
-private:
-    Connection connections[1];
-    FUNC function;
-    T0 input0;
-    T1 input1;
 };
 
 #endif // MICROFLO_H

@@ -90,11 +90,11 @@ void testConnectDeliversData(void) {
     TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, sink->id(), 0));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet((long)42)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(42)));
     h.network.runTick();
 
     TEST_ASSERT_EQUAL_INT(1, sink->count);
-    TEST_ASSERT_EQUAL_INT(42, sink->last.asInteger());
+    TEST_ASSERT_EQUAL_INT(42, sink->last.asInt());
 }
 
 void testMessageDeliveredOncePerSend(void) {
@@ -104,7 +104,7 @@ void testMessageDeliveredOncePerSend(void) {
     TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, sink->id(), 0));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet((long)1)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(1)));
     h.network.runTick();
     h.network.runTick();
     h.network.runTick();
@@ -121,7 +121,7 @@ void testUnconnectedOutportDropsMessage(void) {
     // No connection made
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet((long)99)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(99)));
     h.network.runTick();
 
     TEST_ASSERT_EQUAL_INT(0, sink->count);
@@ -133,7 +133,7 @@ void testSendMessageToTargetsNodeInport(void) {
     TEST_ASSERT_EQUAL(0, h.network.start());
 
     // IIP-style: no connection, direct node+port addressing
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageTo(sink->id(), 0, Packet(true)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageTo(sink->id(), 0, Packet::makeBool(true)));
     h.network.runTick();
 
     TEST_ASSERT_EQUAL_INT(1, sink->count);
@@ -146,7 +146,7 @@ void testRunStateGatesDelivery(void) {
     CaptureSink *sink = h.addSink();
     TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, sink->id(), 0));
 
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet((long)5)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(5)));
 
     // Fresh network has not started: nothing is delivered
     TEST_ASSERT_NOT_EQUAL(Network::Running, h.network.currentState());
@@ -161,13 +161,13 @@ void testRunStateGatesDelivery(void) {
 
     // Stopping gates delivery again
     TEST_ASSERT_EQUAL(0, h.network.stop());
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet((long)6)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(6)));
     h.network.runTick();
     TEST_ASSERT_EQUAL_INT(1, sink->count);
     TEST_ASSERT_EQUAL(0, h.network.start());
     h.network.runTick();
     TEST_ASSERT_EQUAL_INT(2, sink->count);
-    TEST_ASSERT_EQUAL_INT(6, sink->last.asInteger());
+    TEST_ASSERT_EQUAL_INT(6, sink->last.asInt());
 }
 
 void testDisconnectStopsDelivery(void) {
@@ -177,12 +177,12 @@ void testDisconnectStopsDelivery(void) {
     TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, sink->id(), 0));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet((long)1)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(1)));
     h.network.runTick();
     TEST_ASSERT_EQUAL_INT(1, sink->count);
 
     TEST_ASSERT_EQUAL(0, h.network.disconnect(fwd->id(), 0, sink->id(), 0));
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet((long)2)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(2)));
     h.network.runTick();
     TEST_ASSERT_EQUAL_INT(1, sink->count);
 }
@@ -197,15 +197,15 @@ void testRemoveNodeSilencesTarget(void) {
     TEST_ASSERT_EQUAL(0, h.network.removeNode(removedId));
 
     // Messages to a removed node are dropped, not crashed on
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageTo(removedId, 0, Packet((long)1)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageTo(removedId, 0, Packet::makeInt(1)));
     h.network.runTick();
     TEST_ASSERT_EQUAL_INT(0, survivor->count);
 
     // The network keeps working for the surviving nodes
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageTo(survivor->id(), 0, Packet((long)2)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageTo(survivor->id(), 0, Packet::makeInt(2)));
     h.network.runTick();
     TEST_ASSERT_EQUAL_INT(1, survivor->count);
-    TEST_ASSERT_EQUAL_INT(2, survivor->last.asInteger());
+    TEST_ASSERT_EQUAL_INT(2, survivor->last.asInt());
 }
 
 void testClearNodesResetsNetwork(void) {
@@ -232,7 +232,7 @@ public:
         packets++;
         lastSender = sender;
         lastPort = senderPort;
-        lastValue = m.pkg.asInteger();
+        lastValue = m.pkg.asInt();
     }
     virtual void emitDebug(DebugLevel level, DebugId id) {
         (void)level;
@@ -257,7 +257,7 @@ void testSubscribeToPortNotifies(void) {
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(fwd->id(), 0, true));
 
     TEST_ASSERT_EQUAL(0, h.network.start());
-    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet((long)33)));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(33)));
     h.network.runTick();
 
     TEST_ASSERT_EQUAL_INT(1, recorder.packets);
@@ -272,11 +272,11 @@ void testFixedMessageQueueFifoPerTick(void) {
     FixedMessageQueue queue;
 
     Message a, b;
-    a.pkg = Packet((long)1);
+    a.pkg = Packet::makeInt(1);
     a.node = 1;
     a.port = 0;
     a.targetReferred = true;
-    b.pkg = Packet((long)2);
+    b.pkg = Packet::makeInt(2);
     b.node = 2;
     b.port = 1;
     b.targetReferred = false;
@@ -287,10 +287,10 @@ void testFixedMessageQueueFifoPerTick(void) {
     queue.newTick();
     Message out;
     TEST_ASSERT_TRUE(queue.pop(out));
-    TEST_ASSERT_EQUAL_INT(1, out.pkg.asInteger());
+    TEST_ASSERT_EQUAL_INT(1, out.pkg.asInt());
     TEST_ASSERT_EQUAL(1, out.node);
     TEST_ASSERT_TRUE(queue.pop(out));
-    TEST_ASSERT_EQUAL_INT(2, out.pkg.asInteger());
+    TEST_ASSERT_EQUAL_INT(2, out.pkg.asInt());
     TEST_ASSERT_EQUAL(2, out.node);
     TEST_ASSERT_FALSE(queue.pop(out));
 
@@ -299,7 +299,7 @@ void testFixedMessageQueueFifoPerTick(void) {
     TEST_ASSERT_FALSE(queue.pop(out));
     queue.newTick();
     TEST_ASSERT_TRUE(queue.pop(out));
-    TEST_ASSERT_EQUAL_INT(1, out.pkg.asInteger());
+    TEST_ASSERT_EQUAL_INT(1, out.pkg.asInt());
 
     queue.clear();
     queue.newTick();

@@ -8,64 +8,14 @@
 
 #include "microflo.h"
 
-
-#define MICROFLO_VALID_NODEID(id) \
-   (id >= Network::firstNodeId && id <= lastAddedNodeIndex)
-
 #ifdef HOST_BUILD
 #include <cstring>
 #else
 #include "string.h"
 #endif
 
-
-
-bool Packet::asBool() const {
-    if (msg == MsgVoid) {
-        return true;
-    } else {
-        return data.boolean;
-    }
-}
-long Packet::asInteger() const {
-    if (msg == MsgVoid) {
-        return 0;
-    } else {
-        return data.lng;
-    }
-}
-float Packet::asFloat() const {
-    if (msg == MsgVoid) {
-        return 0.0;
-    } else {
-        return data.flt;
-    }
-}
-
-unsigned char Packet::asByte() const {
-    if (msg == MsgVoid) {
-        return 0;
-    } else {
-        return data.byte;
-    }
-}
-void *
-Packet::asPointer(MicroFlo::PointerType desired) const {
-    const MicroFlo::PointerType actual = msg - MsgPointerFirst;
-    if (msg >= MsgPointerFirst && actual == desired) {
-        return data.ptr;
-    } else {
-        return NULL;
-    }
-}
-
-bool Packet::operator==(const Packet& rhs) const {
-    return msg == rhs.msg && memcmp(&data, &rhs.data, sizeof(PacketData)) == 0;
-}
-
-void Component::setComponentId(MicroFlo::ComponentId id) {
-    componentId = id;
-}
+#define MICROFLO_VALID_NODEID(id) \
+   (id >= Network::firstNodeId && id <= lastAddedNodeIndex)
 
 void Component::send(Packet out, MicroFlo::PortId port) {
     MICROFLO_ASSERT(port < nPorts,
@@ -86,7 +36,6 @@ void Component::disconnect(MicroFlo::PortId outPort, Component *target, MicroFlo
 }
 
 void Component::setNetwork(Network *net, int n, IO *i) {
-    parentNodeId = 0; // no parent
     network = net;
     nodeId = n;
     io = i;
@@ -133,7 +82,7 @@ void Network::processMessages() {
         }
         Component *target = nodes[msg.node];
         if (!target) {
-            continue; // FIXME: this should not happen
+            continue; // node was removed after the message was queued
         }
 
         target->process(msg.pkg, msg.port);
@@ -159,7 +108,7 @@ Network::resolveMessageTarget(Message &msg, Component **out_sender)
 
 /* Note: must be interrupt-safe */
 MicroFlo::Error Network::sendMessageFrom(Component *sender, MicroFlo::PortId senderPort, const Packet &pkg) {
-    MICROFLO_RETURN_VAL_IF_FAIL(sender, ErrorUnsupportedType);
+    MICROFLO_RETURN_VAL_IF_FAIL(sender, MicroFlo::ErrorInvalidNode);
 
     Message msg;
     msg.pkg = pkg;
@@ -168,12 +117,12 @@ MicroFlo::Error Network::sendMessageFrom(Component *sender, MicroFlo::PortId sen
     msg.port = senderPort;
     messageQueue->push(msg);
 
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::sendMessageTo(MicroFlo::NodeId targetId, MicroFlo::PortId targetPort, const Packet &pkg) {
-    MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(targetId), ErrorUnsupportedType);
-    MICROFLO_RETURN_VAL_IF_FAIL(pkg.isValid(), ErrorUnsupportedType);
+    MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(targetId), MicroFlo::ErrorInvalidNode);
+    MICROFLO_RETURN_VAL_IF_FAIL(pkg.isData(), MicroFlo::ErrorBadPacket);
 
     Message msg;
     msg.pkg = pkg;
@@ -182,7 +131,7 @@ MicroFlo::Error Network::sendMessageTo(MicroFlo::NodeId targetId, MicroFlo::Port
     msg.port = targetPort;
     messageQueue->push(msg);
 
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 void Network::distributePacket(const Packet &packet, MicroFlo::PortId port) {
@@ -205,13 +154,13 @@ void Network::runTick() {
     processMessages();
 
     // Schedule
-    distributePacket(Packet(MsgTick), -1);
+    distributePacket(Packet::tick(), -1);
 }
 
 MicroFlo::Error Network::connect(MicroFlo::NodeId srcId, MicroFlo::PortId srcPort,
                       MicroFlo::NodeId targetId,MicroFlo::PortId targetPort) {
     MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(srcId) && MICROFLO_VALID_NODEID(targetId),
-                                ErrorUnsupportedType);
+                                MicroFlo::ErrorInvalidNode);
 
     return connect(nodes[srcId], srcPort, nodes[targetId], targetPort);
 }
@@ -219,13 +168,13 @@ MicroFlo::Error Network::connect(MicroFlo::NodeId srcId, MicroFlo::PortId srcPor
 MicroFlo::Error Network::connect(Component *src, MicroFlo::PortId srcPort,
                       Component *target, MicroFlo::PortId targetPort) {
     src->connect(srcPort, target, targetPort);
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::disconnect(MicroFlo::NodeId srcId, MicroFlo::PortId srcPort,
                       MicroFlo::NodeId targetId,MicroFlo::PortId targetPort) {
     MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(srcId) && MICROFLO_VALID_NODEID(targetId),
-                            ErrorUnsupportedType);
+                            MicroFlo::ErrorInvalidNode);
 
     return disconnect(nodes[srcId], srcPort, nodes[targetId], targetPort);
 }
@@ -233,11 +182,12 @@ MicroFlo::Error Network::disconnect(MicroFlo::NodeId srcId, MicroFlo::PortId src
 MicroFlo::Error Network::disconnect(Component *src, MicroFlo::PortId srcPort,
                       Component *target, MicroFlo::PortId targetPort) {
     src->disconnect(srcPort, target, targetPort);
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::addNode(Component *node, MicroFlo::NodeId *out_id) {
-    MICROFLO_RETURN_VAL_IF_FAIL(node, ErrorUnsupportedType);
+    MICROFLO_RETURN_VAL_IF_FAIL(node, MicroFlo::ErrorInvalidArgument);
+    MICROFLO_RETURN_VAL_IF_FAIL(lastAddedNodeIndex < MICROFLO_MAX_NODES, MicroFlo::ErrorLimitExceeded);
 
     const int nodeId = lastAddedNodeIndex;
     nodes[nodeId] = node;
@@ -247,18 +197,18 @@ MicroFlo::Error Network::addNode(Component *node, MicroFlo::NodeId *out_id) {
     if (out_id) {
         *out_id = nodeId;
     }
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::removeNode(MicroFlo::NodeId nodeId) {
-    MICROFLO_RETURN_VAL_IF_FAIL(nodeId <= lastAddedNodeIndex, ErrorUnsupportedType);
+    MICROFLO_RETURN_VAL_IF_FAIL(nodeId <= lastAddedNodeIndex, MicroFlo::ErrorInvalidNode);
     Component *node = nodes[nodeId];
-    MICROFLO_RETURN_VAL_IF_FAIL(node, ErrorUnsupportedType);
+    MICROFLO_RETURN_VAL_IF_FAIL(node, MicroFlo::ErrorInvalidNode);
 
     delete node;
     nodes[nodeId] = 0;
 
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::clearNodes() {
@@ -271,35 +221,35 @@ MicroFlo::Error Network::clearNodes() {
     }
     lastAddedNodeIndex = Network::firstNodeId;
     messageQueue->clear();
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::start() {
     state = Running;
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::stop() {
     state = Stopped;
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::setIoValue(const uint8_t *args, uint8_t len) {
     io->setIoValue(args, len);
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 MicroFlo::Error Network::subscribeToPort(MicroFlo::NodeId nodeId, MicroFlo::PortId portId, bool enable) {
     MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(nodeId),
-                                DebugSubscribePortInvalidNode);
+                                MicroFlo::ErrorInvalidNode);
     Component *c = nodes[nodeId];
     MICROFLO_RETURN_VAL_IF_FAIL(c,
-                            DebugSubscribePortInvalidNode);
+                            MicroFlo::ErrorInvalidNode);
     MICROFLO_RETURN_VAL_IF_FAIL(portId >= 0 && portId < c->nPorts,
-                            DebugSubscribePortInvalidPort);
+                            MicroFlo::ErrorInvalidPort);
 
     c->connections[portId].subscribed = enable;
-    return MICROFLO_OK;
+    return MicroFlo::ErrorOk;
 }
 
 void FixedMessageQueue::newTick()

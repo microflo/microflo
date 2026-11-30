@@ -47,13 +47,3 @@ int main(void) {
 
 #endif
 
-#include "microflo.h"
-
-// Legacy component-factory seam (0.6.x codegen placeholder).
-// The 2.0 engine replaces this with the compiled-in string-id component
-// registry (doc/modernization.md §6.3); this stub only exists so the
-// legacy core links while that migration is in progress.
-Component *createComponent(MicroFlo::ComponentId id) {
-	(void)id;
-	return NULL;
-}
