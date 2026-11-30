@@ -7,7 +7,33 @@
 #define MICROFLO_H
 
 #include <stdint.h>
-#include "commandformat.h"
+#include <stddef.h>
+#include "debug.h"
+
+// The packet type vocabulary of the legacy 0.6.x value model.
+// TEMPORARY: replaced by the 2.0 value model (doc/modernization.md §6.1)
+// in the next engine commit; kept here only while the command stream is
+// being removed.
+enum Msg {
+    MsgInvalid = 0,
+    MsgTick = 2,
+    MsgVoid = 3,
+    MsgByte = 4,
+    MsgBoolean = 6,
+    MsgInteger = 7,
+    MsgFloat = 8,
+    MsgBracketStart = 9,
+    MsgBracketEnd = 10,
+    MsgError = 11,
+    MsgPointerFirst = 12,
+    MsgMaxDefined
+};
+
+// Legacy API error codes. TEMPORARY: superseded by the 2.0 Error enum.
+enum Error {
+    ErrorOk = 0,
+    ErrorUnsupportedType = 2
+};
 
 const int MICROFLO_MAX_PORTS = 127;
 
@@ -18,18 +44,11 @@ const int MICROFLO_MAX_NODES = MICROFLO_NODE_LIMIT;
 const int MICROFLO_MAX_NODES = 50;
 #endif
 
-
 // Warning: may need to also adjust MessageId type
 #ifdef MICROFLO_MESSAGE_LIMIT
 const int MICROFLO_MAX_MESSAGES = MICROFLO_MESSAGE_LIMIT;
 #else
 const int MICROFLO_MAX_MESSAGES = 50;
-#endif
-
-// Default to enabled
-#ifdef MICROFLO_DISABLE_SUBGRAPHS
-#else
-#define MICROFLO_ENABLE_SUBGRAPHS
 #endif
 
 #ifdef MICROFLO_DISABLE_DEBUG
@@ -59,24 +78,6 @@ do { \
 
 #endif
 
-
-#ifdef MICROFLO_EMBED_GRAPH
-
-#define MICROFLO_LOAD_STATIC_GRAPH(ctrl_, gr_) \
-do { \
-    for (unsigned int i=0; i<sizeof(gr_); i++) { \
-        unsigned char c = gr_[i]; \
-        ctrl_->parseByte(c); \
-    } \
-} while(0)
-
-#else
-
-#define MICROFLO_LOAD_STATIC_GRAPH(controller, graph) \
-
-#endif
-
-
 #define MICROFLO_RETURN_VAL_IF_FAIL(assertion, retval) \
 do { \
     if (!(assertion)) { \
@@ -87,21 +88,16 @@ do { \
 namespace MicroFlo {
     typedef uint8_t NodeId;
     typedef int8_t PortId;
-    typedef uint8_t ComponentId;
     typedef int8_t PinId;
     typedef int8_t PointerType;
     typedef int8_t Error;
 
     // This must match the ID in "microflo/components.json"
+    typedef uint8_t ComponentId;
     const ComponentId IdSubGraph = 100;
 }
 
 static const MicroFlo::Error MICROFLO_OK = 0;
-
-namespace Components {
-    class SubGraph;
-    class DummyComponent;
-}
 
 static MicroFlo::PointerType microfloPointerTypeLast = 0;
 
@@ -191,10 +187,6 @@ class Network  {
     // For emitting debug on notificationHandler
     friend class Component;
     friend class DummyComponent;
-    friend class SubGraph;
-#ifdef HOST_BUILD
-    friend class JavaScriptNetwork;
-#endif
 
 public:
     static const MicroFlo::NodeId firstNodeId = 1; // 0=reserved: no-parent-node
@@ -212,7 +204,7 @@ public:
     MicroFlo::Error stop();
 
     MicroFlo::Error clearNodes();
-    MicroFlo::Error addNode(Component *node, MicroFlo::NodeId parentId, MicroFlo::NodeId *out_id);
+    MicroFlo::Error addNode(Component *node, MicroFlo::NodeId *out_id);
     MicroFlo::Error removeNode(MicroFlo::NodeId nodeId);
 
     // Connect an outport of one node, to the inport of another node
@@ -226,17 +218,12 @@ public:
     MicroFlo::Error disconnect(MicroFlo::NodeId srcId, MicroFlo::PortId srcPort,
                  MicroFlo::NodeId targetId, MicroFlo::PortId targetPort);
 
-    MicroFlo::Error connectSubgraph(bool isOutput,
-                         MicroFlo::NodeId subgraphNode, MicroFlo::PortId subgraphPort,
-                         MicroFlo::NodeId childNode, MicroFlo::PortId childPort);
-
     MicroFlo::Error sendMessageFrom(Component *sender, MicroFlo::PortId senderPort, const Packet &pkg);
     MicroFlo::Error sendMessageTo(MicroFlo::NodeId targetId, MicroFlo::PortId targetPort, const Packet &pkg);
 
     MicroFlo::Error subscribeToPort(MicroFlo::NodeId nodeId, MicroFlo::PortId portId, bool enable);
 
     MicroFlo::Error setIoValue(const uint8_t *buf, uint8_t len);
-
 
     void setNotificationHandler(NetworkNotificationHandler *handler);
 
@@ -247,7 +234,6 @@ private:
     void processMessages();
 
     MicroFlo::PortId resolveMessageTarget(Message &msg, Component **sender);
-    void resolveMessageSubgraph(Message &msg, const Component *out_sender);
 
 private:
     Component *nodes[MICROFLO_MAX_NODES];
@@ -286,7 +272,7 @@ public:
     virtual void newTick() = 0; // indicates that we're now in a new tick
     virtual bool push(const Message &msg) = 0; // true on success. false on capacity exceeded
     virtual bool pop(Message &msg) = 0; // return true on success. false on no more messages *in current tick*
-    virtual void clear() = 0; // should clear all messages
+    virtual void clear() = 0; // should clear all
 };
 
 // Simple statically allocated, fixed size queue
@@ -298,6 +284,7 @@ class FixedMessageQueue : public MessageQueue {
         MessageRange()
             : read(0)
             , write(0)
+
         {
         }
         MessageId read;
@@ -395,7 +382,6 @@ public:
 class Component {
     friend class Network;
     friend class DummyComponent;
-    friend class SubGraph;
 public:
     Component(Connection *outPorts, int ports) : connections(outPorts), nPorts(ports) {}
     virtual ~Component() {}
@@ -444,39 +430,6 @@ private:
     Connection connections[1];
 };
 
-// components-gen-bottom.cpp
-Component *createComponent(MicroFlo::ComponentId id);
-
-
-#define MICROFLO_SUBGRAPH_MAXPORTS 10
-
-#ifdef MICROFLO_ENABLE_SUBGRAPHS
-
-/* microflo_component yaml
-name: SubGraph
-description: Not for normal use. Used internally for handling subgraphs
-inports: {}
-outports: {}
-microflo_component */
-class SubGraph : public Component {
-    friend class ::Network;
-public:
-    SubGraph();
-    virtual ~SubGraph() {}
-
-    // Implements Component
-    virtual void process(Packet in, MicroFlo::PortId port);
-
-    void connectInport(MicroFlo::PortId inPort, Component *child, MicroFlo::PortId childInPort);
-    void connectOutport(MicroFlo::PortId outPort, Component *child, MicroFlo::PortId childOutPort);
-private:
-    Connection inputConnections[MICROFLO_SUBGRAPH_MAXPORTS];
-    Connection outputConnections[MICROFLO_SUBGRAPH_MAXPORTS];
-};
-#else
-class SubGraph : public DummyComponent {};
-#endif
-
 // Convenience class for components whos output is purely
 // a function of the current input values
 template <typename FUNC, typename T0, typename T1>
@@ -505,86 +458,6 @@ private:
     FUNC function;
     T0 input0;
     T1 input1;
-};
-
-
-
-// PERFORMANCE: allow to disable host communication at build time to reduce progmem?
-
-// Graph format
-#include <stddef.h>
-
-const size_t MICROFLO_CMD_SIZE = 10;
-static const char MICROFLO_GRAPH_MAGIC[MICROFLO_CMD_SIZE-1] = {'m','i','c','r','o','f', 'l', 'o', '1' };
-
-class HostTransport;
-
-class HostCommunication : public NetworkNotificationHandler {
-public:
-    HostCommunication();
-    void setup(Network *net, HostTransport *t);
-
-    void parseByte(char b);
-
-    // Implements NetworkNotificationHandler
-    virtual void packetSent(const Message &m, const Component *src, MicroFlo::PortId senderPort);
-
-    // Implements DebugHandler
-    virtual void emitDebug(DebugLevel level, DebugId id);
-
-private:
-    void parseCmd();
-void respondStartStop(uint8_t requestId);
-    bool checkRespondMagic();
-
-private:
-    enum State {
-        Invalid = -1,
-        ParseHeader,
-        ParseCmd,
-        LookForHeader
-    };
-
-    Network *network;
-    HostTransport *transport;
-    uint8_t currentByte;
-    unsigned char buffer[MICROFLO_CMD_SIZE];
-    enum State state;
-    DebugLevel debugLevel;
-};
-
-
-class HostTransport {
-public:
-    virtual void setup(IO *i, HostCommunication *c) = 0;
-    virtual void runTick() = 0;
-
-    virtual void sendCommand(const uint8_t *buf, uint8_t len) = 0;
-};
-
-class NullHostTransport : public HostTransport {
-public:
-    // implements HostTransport
-    virtual void setup(IO *i, HostCommunication *c) { ; }
-    virtual void runTick() { ; }
-    virtual void sendCommand(const uint8_t *buf, uint8_t len) { ; }
-private:
-};
-
-class SerialHostTransport : public HostTransport {
-public:
-    SerialHostTransport(uint8_t serialPort, int baudRate);
-
-    // implements HostTransport
-    virtual void setup(IO *i, HostCommunication *c);
-    virtual void runTick();
-    virtual void sendCommand(const uint8_t *buf, uint8_t len);
-
-private:
-    IO *io;
-    HostCommunication *controller;
-    int8_t serialPort;
-    int serialBaudrate;
 };
 
 #endif // MICROFLO_H

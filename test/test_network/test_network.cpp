@@ -57,7 +57,7 @@ struct TestHarness {
     CaptureSink *addSink() {
         CaptureSink *sink = new CaptureSink();
         MicroFlo::NodeId id = 0;
-        const MicroFlo::Error err = network.addNode(sink, 0, &id);
+        const MicroFlo::Error err = network.addNode(sink, &id);
         TEST_ASSERT_EQUAL(0, err);
         return sink;
     }
@@ -65,7 +65,7 @@ struct TestHarness {
     Forward *addForward() {
         Forward *fwd = new Forward();
         MicroFlo::NodeId id = 0;
-        const MicroFlo::Error err = network.addNode(fwd, 0, &id);
+        const MicroFlo::Error err = network.addNode(fwd, &id);
         TEST_ASSERT_EQUAL(0, err);
         return fwd;
     }
