@@ -1,3 +1,19 @@
+## [Unreleased]
+
+Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernization.md`. Breaking changes vs 0.6.x:
+
+* Distribution: PlatformIO library (`library.json`) with a CMake native build replaces the npm package, Makefile/Grunt pipeline and Arduino IDE flow. 8-bit targets (AVR8), ESP8266 and mbed are no longer supported.
+* The JavaScript/CoffeeScript host and the `microflo generate` code generator are removed. Runtime introspection and live programming happen over FBP Protocol 2.0 (implemented in C++, over microReticulum), not the 10-byte command stream.
+* Graphs load at runtime from FBP JSON; graphs are no longer baked into firmware at build time.
+* Engine: value model becomes Bang/Bool/Int32/Str/Bytes (+ bracket framing, error envelope) with the `long` parity bug fixed as `int32_t`; node/edge/message limits become 64/128/128; connections move to a bounded global edge table; component ids become strings (`group/Name`); SubGraph support is removed in 2.0.0.
+* The FBP 2.0 runtime serves ephemeral fixture planes (`planes: "ephemeral"`) for device-level fbp-spec suites; subgraph planes, breakpoints, the schema layer and component source write/read answer `0x17 UNSUPPORTED`.
+
+Additions
+
+* PlatformIO library manifest and board environments (native, ESP32-S3 Tier 1, nRF52840 Tier 2), kept in lockstep with the Dacar C++/microReticulum dependency stack.
+* CMake native build with Unity test suites under `test/test_*`, plus engine smoke tests for Packet and Network.
+* GitHub Actions CI: CMake native build + tests, PlatformIO compile checks for Tier 1/Tier 2 boards.
+
 # MicroFlo 0.6.4
 Released: 25.02.2018
 
