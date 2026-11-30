@@ -1,3 +1,8 @@
+/* MicroFlo - Flow-Based Programming for microcontrollers
+ * Copyright (c) 2015 Jon Nordby <jononor@gmail.com>
+ * MicroFlo may be freely distributed under the MIT license
+ */
+
 class NullIO : public IO {
 
 public:
