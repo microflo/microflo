@@ -150,7 +150,7 @@ Deferred (answer `0x17 UNSUPPORTED`): subgraph planes (client-minted `sg/`-prefi
 
 ### 7.6 Messaging codec
 
-All frames are flat positional MsgPack arrays. Encoding/decoding uses the hideakitai/MsgPack dependency with a bounded, defensive decoder: malformed frames are answered `0x17 MALFORMED`, never speculatively decoded past the value boundary, and never crash. Frame size limits are enforced before allocation.
+All frames are flat positional MsgPack arrays. Frame encoding/decoding uses the engine's bounded MsgPack subset codec (`src/microflo/msgpack.hpp`, header-only, no heap, bounded recursion) rather than the hideakitai/MsgPack dependency originally named here — a deliberate deviation, recorded per the doc's governance rule: the frames are flat positional arrays of value-model scalars, which the bounded codec serves without heap use on the data path, without coupling the engine core to the microReticulum dependency stack (§15), and with a decode API that fits the defensive rules above. hideakitai/MsgPack stays in the dependency set because microReticulum itself requires it (its Bytes/Link/Resource/Transport serialization); the two codecs coexist without overlap — MicroFlo's own code touches only the bounded one, hideakitai only serves microReticulum internally. If that proves annoying in practice, the engine codec is a drop-in replaceable module.
 
 ### 7.7 Ephemeral planes (fbp-spec fixtures)
 
