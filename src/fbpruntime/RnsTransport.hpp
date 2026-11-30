@@ -16,6 +16,8 @@
 #include "Runtime.hpp"
 
 #include <microReticulum.h>
+#include <map>
+#include <string>
 
 namespace MicroFlo {
 namespace Runtime {
@@ -27,6 +29,8 @@ public:
                  const char *appName = "fbp", const char *aspect = "runtime")
         : runtime_(runtime)
         , transport_(0)
+        , destination_({RNS::Type::NONE})
+        , linkCount_(0)
     {
         (void)appName;
         (void)aspect;
@@ -61,6 +65,11 @@ public:
         destination_.announce(appData_);
     }
 
+    // The served destination hash (hex), for logs and client wiring
+    std::string destinationHash() const {
+        return destination_.hash().toHex();
+    }
+
     // FbpTransport: send a protocol frame over an established link
     virtual void sendFrame(uintptr_t peer, const uint8_t *data, size_t len) {
         const RNS::Link link = findLink(peer);
@@ -71,21 +80,25 @@ public:
         RNS::Packet(link, payload).send();
     }
 
-    // FbpTransport: baselines travel as Reticulum Resources (§5)
+    // FbpTransport: baselines travel as Reticulum Resources (§5); the
+    // Resource constructor initiates the transfer over the link
     virtual void sendResource(uintptr_t peer, const char *hash, const uint8_t *data, size_t len) {
         const RNS::Link link = findLink(peer);
         if (!link) {
             return;
         }
+        (void)hash; // the Resource's own digest is the client's handle
         const RNS::Bytes payload(data, len);
         RNS::Resource resource(payload, link);
-        resource.set_name(hash);
-        resource.send();
     }
 
     // Link plumbing: the destination callbacks deliver here
     void handleLinkEstablished(RNS::Link &link) {
-        links_[linkCount_ % MICROFLO_MAX_PEERS] = link;
+        const RNS::Bytes linkHash = link.hash();
+        const int slot = linkCount_ % MICROFLO_MAX_PEERS;
+        links_[slot] = link;
+        memcpy(linkHashes_[slot], linkHash.data(),
+               linkHash.size() < 8 ? linkHash.size() : 8);
         linkCount_++;
 
         MicroFlo::Runtime::PeerIdentity identity;
@@ -97,15 +110,17 @@ public:
         }
         link.set_packet_callback(onPacketEntry);
         link.set_link_closed_callback(onLinkClosedEntry);
-        runtime_.onLinkEstablished((uintptr_t)(RNS::uint16_t)link.getLink().get(), identity);
+        linkHashToPeer_[linkHash.toString()] = peerIdOf(linkHash);
+        runtime_.onLinkEstablished(peerIdOf(linkHash), identity);
     }
 
-    void handlePacket(const RNS::Bytes &message, const RNS::Packet &) {
-        runtime_.onFrame(currentPeer_, message.data(), message.size());
+    void handlePacket(const RNS::Bytes &message, const RNS::Packet &packet) {
+        const uintptr_t peer = peerForPacket(packet);
+        runtime_.onFrame(peer, message.data(), message.size());
     }
 
     void handleLinkClosed(RNS::Link &link) {
-        runtime_.onLinkDropped((uintptr_t)(RNS::uint16_t)link.getLink().get());
+        runtime_.onLinkDropped(peerIdOf(link.hash()));
     }
 
 private:
@@ -127,21 +142,38 @@ private:
 
     RNS::Link findLink(uintptr_t peer) {
         for (int i = 0; i < MICROFLO_MAX_PEERS; i++) {
-            if (links_[i] && (uintptr_t)(RNS::uint16_t)links_[i].getLink().get() == peer) {
+            if (links_[i] && linkHashToPeer_.count(links_[i].hash().toString())
+                    && linkHashToPeer_[links_[i].hash().toString()] == peer) {
                 return links_[i];
             }
         }
         return RNS::Link({RNS::Type::NONE});
     }
 
+    // The first 8 bytes of the link hash serve as the peer handle
+    static uintptr_t peerIdOf(const RNS::Bytes &linkHash) {
+        uintptr_t id = 0;
+        const size_t n = linkHash.size() < sizeof(id) ? linkHash.size() : sizeof(id);
+        memcpy(&id, linkHash.data(), n);
+        return id;
+    }
+
+    uintptr_t peerForPacket(const RNS::Packet &packet) {
+        // Packets carry their link; resolve through the map
+        const RNS::Link link = packet.link();
+        return peerIdOf(link.hash());
+    }
+
     FbpRuntime &runtime_;
     RNS::Reticulum *transport_;
     RNS::Identity identity_;
-    RNS::Destination destination_;
+    RNS::Destination destination_{RNS::Type::NONE};
     RNS::Bytes appData_;
-    RNS::Link links_[MICROFLO_MAX_PEERS];
-    int linkCount_ = 0;
-    uintptr_t currentPeer_ = 0;
+    RNS::Link links_[MICROFLO_MAX_PEERS] = {};
+
+    uint8_t linkHashes_[MICROFLO_MAX_PEERS][8];
+    int linkCount_;
+    std::map<std::string, uintptr_t> linkHashToPeer_;
 
     static RnsTransport *instance_;
 };
