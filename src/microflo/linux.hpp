@@ -19,7 +19,11 @@
 #include <string.h>
 #include <termios.h>
 #include <unistd.h>
+#if defined(__APPLE__)
+#include <util.h>
+#else
 #include <pty.h>
+#endif
 #include <poll.h>
 
 namespace linux_serial {
@@ -66,7 +70,7 @@ namespace {
     static const std::string SYS_GPIO_BASE = "/sys/class/gpio/";
 
     static inline std::string &rtrim(std::string &s) {
-            s.erase(std::find_if(s.rbegin(), s.rend(), std::not1(std::ptr_fun<int, int>(std::isspace))).base(), s.end());
+            s.erase(std::find_if(s.rbegin(), s.rend(), [](unsigned char c) { return std::isspace(c); }).base(), s.end());
             return s;
     }
 
@@ -111,8 +115,14 @@ namespace {
         struct pollfd fds[nfds] = {
             { fd, POLLIN, 0 }
         };
+#if defined(__APPLE__)
+        // macOS lacks ppoll(); poll() takes a millisecond timeout
+        const int timeoutMs = (timeoutUs + 999) / 1000;
+        const int ready = poll(&fds[0], nfds, timeoutMs > 0 ? timeoutMs : 1);
+#else
         struct timespec tv = { 0, 1000*timeoutUs };
         const int ready = ppoll(&fds[0], nfds, &tv, NULL);
+#endif
         return ready > 0;
     }
 }
