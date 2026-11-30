@@ -113,7 +113,9 @@ public:
         , meta_(&meta)
     {}
 
-    const MicroFlo::ComponentMeta &meta() const { return *meta_; }
+    virtual const MicroFlo::ComponentMeta *meta() const { return meta_; }
+
+    const MicroFlo::ComponentMeta &metaTable() const { return *meta_; }
 
     // Inport index by name, or -1. Outports index from inPortCount.
     MicroFlo::PortId portIndex(const char *name) const;

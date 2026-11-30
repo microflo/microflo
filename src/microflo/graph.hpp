@@ -32,6 +32,13 @@ const int MICROFLO_MAX_EDGES = MICROFLO_EDGE_LIMIT;
 const int MICROFLO_MAX_EDGES = 128;
 #endif
 
+#define MICROFLO_MAX_NODE_NAME 32
+#define MICROFLO_MAX_EXPORT_NAME 32
+
+#ifndef MICROFLO_MAX_EXPORTS
+#define MICROFLO_MAX_EXPORTS 16
+#endif
+
 namespace MicroFlo {
 
 // One wire in the graph: an outport of one node feeding an inport of another
@@ -107,6 +114,34 @@ public:
 
 private:
     MicroFlo::Connection edges_[MICROFLO_MAX_EDGES];
+    int count_;
+};
+
+// Exported graph ports: named inports/outports through which clients
+// inject and observe packets (FBP 2.0 packet injection / telemetry).
+struct GraphExport {
+    char name[MICROFLO_MAX_EXPORT_NAME];
+    MicroFlo::NodeId node;
+    MicroFlo::PortId port; // global port index (inports 0..inPortCount-1, outports offset)
+    bool isOutport;
+};
+
+class ExportTable {
+public:
+    ExportTable() : count_(0) {}
+
+    void reset() { count_ = 0; }
+    int count() const { return count_; }
+    const GraphExport &at(int i) const { return exports_[i]; }
+
+    // Returns the export index, or -1 when full or the name is taken
+    int add(const char *name, MicroFlo::NodeId node, MicroFlo::PortId port, bool isOutport);
+
+    // Case-sensitive lookup by exported port name, or -1
+    int find(const char *name) const;
+
+private:
+    GraphExport exports_[MICROFLO_MAX_EXPORTS];
     int count_;
 };
 

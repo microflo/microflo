@@ -15,6 +15,10 @@
 class ComponentRegistry;
 
 namespace MicroFlo {
+struct ComponentMeta; // full definition in component.hpp
+}
+
+namespace MicroFlo {
     // NodeId/PortId/PinId typedefs and node/edge limits come from graph.hpp
 
     // API-level error codes. Error envelopes traveling as packets use the
@@ -140,6 +144,19 @@ public:
 
     MicroFlo::Error subscribeToPort(MicroFlo::NodeId nodeId, MicroFlo::PortId portId, bool enable);
 
+    // Exported graph ports (built by the graph loader, also usable
+    // programmatically). Names are case-sensitive.
+    MicroFlo::Error addExport(const char *name, MicroFlo::NodeId nodeId, MicroFlo::PortId port, bool isOutport);
+    const ExportTable &exports() const;
+
+    // Port lookup against a node's component metadata. Inport indexes are
+    // global (0..inPortCount-1); outport indexes are 0-based among outports,
+    // as used by connect()/send(). Return -1 when node, component metadata
+    // or port name is unknown.
+    MicroFlo::PortId inPortIndex(MicroFlo::NodeId nodeId, const char *portName) const;
+    MicroFlo::PortId outPortIndex(MicroFlo::NodeId nodeId, const char *portName) const;
+    bool isLatchInport(MicroFlo::NodeId nodeId, MicroFlo::PortId port) const;
+
     MicroFlo::Error setIoValue(const uint8_t *buf, uint8_t len);
 
     void setNotificationHandler(NetworkNotificationHandler *handler);
@@ -156,6 +173,7 @@ private:
 
     ComponentRegistry *registry_;
     EdgeTable edges_;
+    ExportTable exports_;
     MessageQueue *messageQueue;
     NetworkNotificationHandler *notificationHandler;
     IO *io;
@@ -298,6 +316,10 @@ public:
     Component(int outPorts) : nPorts(outPorts) {}
     virtual ~Component() {}
     virtual void process(Packet in, MicroFlo::PortId port) = 0;
+
+    // The component's metadata table; null for components not declared
+    // through the metadata system (plain programmatic components).
+    virtual const MicroFlo::ComponentMeta *meta() const { return 0; }
 
     MicroFlo::NodeId id() const { return nodeId; }
     int outPorts() const { return nPorts; }

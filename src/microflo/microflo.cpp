@@ -253,6 +253,7 @@ MicroFlo::Error Network::clearNodes() {
     }
     lastAddedNodeIndex = Network::firstNodeId;
     edges_.reset();
+    exports_.reset();
     messageQueue->clear();
     return MicroFlo::ErrorOk;
 }
@@ -285,6 +286,83 @@ MicroFlo::Error Network::subscribeToPort(MicroFlo::NodeId nodeId, MicroFlo::Port
     for (int i = edges_.findFrom(nodeId, portId); i >= 0;
          i = edges_.findFrom(nodeId, portId, i + 1)) {
         edges_.at(i).subscribed = enable;
+    }
+    return MicroFlo::ErrorOk;
+}
+
+const ExportTable &Network::exports() const {
+    return exports_;
+}
+
+MicroFlo::PortId Network::inPortIndex(MicroFlo::NodeId nodeId, const char *portName) const {
+    MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(nodeId), -1);
+    const Component *c = nodes[nodeId];
+    MICROFLO_RETURN_VAL_IF_FAIL(c, -1);
+    const MicroFlo::ComponentMeta *m = c->meta();
+    MICROFLO_RETURN_VAL_IF_FAIL(m, -1);
+    for (int i = 0; i < m->inPortCount; i++) {
+        if (MicroFlo::componentIdEquals(m->ports[i].name, portName)) {
+            return (MicroFlo::PortId)i;
+        }
+    }
+    return -1;
+}
+
+MicroFlo::PortId Network::outPortIndex(MicroFlo::NodeId nodeId, const char *portName) const {
+    MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(nodeId), -1);
+    const Component *c = nodes[nodeId];
+    MICROFLO_RETURN_VAL_IF_FAIL(c, -1);
+    const MicroFlo::ComponentMeta *m = c->meta();
+    MICROFLO_RETURN_VAL_IF_FAIL(m, -1);
+    for (int i = 0; i < m->outPortCount; i++) {
+        if (MicroFlo::componentIdEquals(m->ports[m->inPortCount + i].name, portName)) {
+            return (MicroFlo::PortId)i;
+        }
+    }
+    return -1;
+}
+
+bool Network::isLatchInport(MicroFlo::NodeId nodeId, MicroFlo::PortId port) const {
+    MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(nodeId), false);
+    const Component *c = nodes[nodeId];
+    MICROFLO_RETURN_VAL_IF_FAIL(c, false);
+    const MicroFlo::ComponentMeta *m = c->meta();
+    MICROFLO_RETURN_VAL_IF_FAIL(m, false);
+    return port >= 0 && port < m->inPortCount
+        && m->ports[port].disposition == MicroFlo::PortDisposition::Latch;
+}
+
+int ExportTable::add(const char *name, MicroFlo::NodeId node, MicroFlo::PortId port, bool isOutport)
+{
+    if (!name || find(name) >= 0 || count_ >= MICROFLO_MAX_EXPORTS) {
+        return -1;
+    }
+    GraphExport &e = exports_[count_];
+    memset(e.name, 0, sizeof(e.name));
+    strncpy(e.name, name, MICROFLO_MAX_EXPORT_NAME - 1);
+    e.node = node;
+    e.port = port;
+    e.isOutport = isOutport;
+    return count_++;
+}
+
+int ExportTable::find(const char *name) const
+{
+    if (!name) {
+        return -1;
+    }
+    for (int i = 0; i < count_; i++) {
+        if (strncmp(exports_[i].name, name, MICROFLO_MAX_EXPORT_NAME) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+MicroFlo::Error Network::addExport(const char *name, MicroFlo::NodeId nodeId, MicroFlo::PortId port, bool isOutport) {
+    MICROFLO_RETURN_VAL_IF_FAIL(MICROFLO_VALID_NODEID(nodeId), MicroFlo::ErrorInvalidNode);
+    if (exports_.add(name, nodeId, port, isOutport) < 0) {
+        return MicroFlo::ErrorLimitExceeded;
     }
     return MicroFlo::ErrorOk;
 }

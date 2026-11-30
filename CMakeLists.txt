@@ -19,10 +19,16 @@ endif()
 # -----------------------------------------------------------------------------
 option(MICROFLO_BUILD_TESTS "Build Unity test suites under test/" ON)
 
-# Dependency pins (microReticulum, MsgPack, ArduinoJson, ...) arrive with the
-# FBP 2.0 runtime (doc/modernization.md M4); they will be fetched here in
-# lockstep with ../dacar/cpp, mirroring its FetchContent setup. The engine
-# core itself is dependency-free.
+# Dependency pins (doc/modernization.md §5): kept in lockstep with the
+# Dacar C++ / microReticulum stack. ArduinoJson is used by the FBP JSON
+# graph loader; the microReticulum stack arrives with the FBP 2.0 runtime (M4).
+include(FetchContent)
+
+FetchContent_Declare(arduinojson
+    GIT_REPOSITORY https://github.com/bblanchon/ArduinoJson.git
+    GIT_TAG        v7.4.2
+)
+FetchContent_MakeAvailable(arduinojson)
 
 # -----------------------------------------------------------------------------
 # MicroFlo library
@@ -36,6 +42,8 @@ target_include_directories(MicroFlo PUBLIC
     "${PROJECT_SOURCE_DIR}/src/microflo"
 )
 
+target_link_libraries(MicroFlo PUBLIC ArduinoJson)
+
 target_compile_options(MicroFlo PRIVATE
     -Wall
     -Wno-missing-field-initializers
@@ -48,4 +56,14 @@ target_compile_options(MicroFlo PRIVATE
 if(MICROFLO_BUILD_TESTS)
     enable_testing()
     add_subdirectory(test)
+endif()
+
+# -----------------------------------------------------------------------------
+# Examples (native build; embedded builds come from firmware projects)
+# -----------------------------------------------------------------------------
+option(MICROFLO_BUILD_EXAMPLES "Build the native examples" ON)
+
+if(MICROFLO_BUILD_EXAMPLES AND MICROFLO_BUILD_TESTS)
+    add_executable(example_embedding examples/embedding.cpp)
+    target_link_libraries(example_embedding PRIVATE MicroFlo)
 endif()
