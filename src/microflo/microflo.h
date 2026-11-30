@@ -10,11 +10,10 @@
 #include <stddef.h>
 #include "debug.h"
 #include "packet.hpp"
+#include "graph.hpp"
 
 namespace MicroFlo {
-    typedef uint8_t NodeId;
-    typedef int8_t PortId;
-    typedef int8_t PinId;
+    // NodeId/PortId/PinId typedefs and node/edge limits come from graph.hpp
 
     // API-level error codes. Error envelopes traveling as packets use the
     // shared ErrorCode:: constants (see packet.hpp).
@@ -30,13 +29,8 @@ namespace MicroFlo {
     };
 }
 
-// Network limits (doc/modernization.md §6.2, volvelle components.md §1)
-#ifdef MICROFLO_NODE_LIMIT
-const int MICROFLO_MAX_NODES = MICROFLO_NODE_LIMIT;
-#else
-const int MICROFLO_MAX_NODES = 64;
-#endif
-
+// Network limits (doc/modernization.md §6.2, volvelle components.md §1).
+// MICROFLO_MAX_NODES and MICROFLO_MAX_EDGES live in graph.hpp.
 #ifdef MICROFLO_MESSAGE_LIMIT
 const int MICROFLO_MAX_MESSAGES = MICROFLO_MESSAGE_LIMIT;
 #else
@@ -148,12 +142,11 @@ private:
     void distributePacket(const Packet &packet, MicroFlo::PortId port);
     void processMessages();
 
-    MicroFlo::PortId resolveMessageTarget(Message &msg, Component **sender);
-
 private:
     Component *nodes[MICROFLO_MAX_NODES];
     MicroFlo::NodeId lastAddedNodeIndex;
 
+    EdgeTable edges_;
     MessageQueue *messageQueue;
     NetworkNotificationHandler *notificationHandler;
     IO *io;
@@ -173,12 +166,6 @@ static void microflo_debug(DebugHandler *handler, DebugLevel level, DebugId code
     }
 }
 #endif
-
-struct Connection {
-    Component *target;
-    MicroFlo::PortId targetPort;
-    bool subscribed;
-};
 
 // Interface for the global message queue
 // allowing custom storage
@@ -297,11 +284,14 @@ class Component {
     friend class Network;
     friend class DummyComponent;
 public:
-    Component(Connection *outPorts, int ports) : connections(outPorts), nPorts(ports) {}
+    // @outPorts: number of outports the component exposes. Edge
+    // connections themselves live in the network's global edge table.
+    Component(int outPorts) : nPorts(outPorts) {}
     virtual ~Component() {}
     virtual void process(Packet in, MicroFlo::PortId port) = 0;
 
     MicroFlo::NodeId id() const { return nodeId; }
+    int outPorts() const { return nPorts; }
 
 protected:
     IO *io;
@@ -309,14 +299,8 @@ protected:
 protected:
     void send(Packet out, MicroFlo::PortId port=0); // send packet out
 private:
-    void connect(MicroFlo::PortId outPort, // Used by Network.connect()
-                 Component *target, MicroFlo::PortId targetPort);
-    void disconnect(MicroFlo::PortId outPort, // Used by Network.disconnect()
-                 Component *target, MicroFlo::PortId targetPort);
-
     void setNetwork(Network *net, int n, IO *io);
 private:
-    Connection *connections; // one per output port
     MicroFlo::PortId nPorts;
 
     MicroFlo::NodeId nodeId; // identifier in the network
@@ -324,19 +308,16 @@ private:
 
 class DummyComponent : public Component {
 public:
-    DummyComponent() : Component(0, 0) {}
+    DummyComponent() : Component(0) {}
     virtual void process(Packet in, MicroFlo::PortId port) {
         MICROFLO_DEBUG(network->notificationHandler, DebugLevelError, DebugInvalidComponentUsed);
     }
 };
 
-// Convenience class for component which only have one output.
-// Does the output connection allocation for you.
+// Convenience class for components which have exactly one output port.
 class SingleOutputComponent : public Component {
 public:
-    SingleOutputComponent() : Component(connections, 1) {}
-private:
-    Connection connections[1];
+    SingleOutputComponent() : Component(1) {}
 };
 
 #endif // MICROFLO_H

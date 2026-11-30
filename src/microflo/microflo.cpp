@@ -24,26 +24,10 @@ void Component::send(Packet out, MicroFlo::PortId port) {
     network->sendMessageFrom(this, port, out);
 }
 
-void Component::connect(MicroFlo::PortId outPort, Component *target, MicroFlo::PortId targetPort) {
-    connections[outPort].target = target;
-    connections[outPort].targetPort = targetPort;
-}
-
-void Component::disconnect(MicroFlo::PortId outPort, Component *target, MicroFlo::PortId targetPort) {
-    connections[outPort].target = NULL;
-    connections[outPort].targetPort = -2;
-    connections[outPort].subscribed = false;
-}
-
 void Component::setNetwork(Network *net, int n, IO *i) {
     network = net;
     nodeId = n;
     io = i;
-    for(int i=0; i<nPorts; i++) {
-        connections[i].target = 0;
-        connections[i].targetPort = -1;
-        connections[i].subscribed = false;
-    }
 }
 
 Network::Network(IO *io, MessageQueue *m)
@@ -68,42 +52,49 @@ void Network::processMessages() {
     messageQueue->newTick();
 
     while (messageQueue->pop(msg)) {
-        Component *sender = 0;
-        MicroFlo::PortId senderPort = resolveMessageTarget(msg, &sender);
-
-        // send notification first, so we can listen also to ports for which there is no connections. For testing/MQTT etc
-        const bool sendNotification = sender ? sender->connections[senderPort].subscribed : false;
-        if (sendNotification && notificationHandler) {
-            notificationHandler->packetSent(msg, sender, senderPort);
+        if (msg.targetReferred) {
+            // IIP / explicit targeting: deliver straight to the node+port
+            Component *target = nodes[msg.node];
+            if (!target) {
+                continue; // node was removed after the message was queued
+            }
+            target->process(msg.pkg, msg.port);
+            continue;
         }
 
-        if (!msg.targetReferred) {
-            continue; // could not resolve target, no-one connected on this port
+        // Sender-referred: resolve through the edge table
+        Component *sender = nodes[msg.node];
+        if (!sender) {
+            continue; // sender was removed after the message was queued
         }
-        Component *target = nodes[msg.node];
-        if (!target) {
-            continue; // node was removed after the message was queued
+        if (msg.port < 0 || msg.port >= sender->outPorts()) {
+            MICROFLO_DEBUG(notificationHandler, DebugLevelError, DebugComponentSendInvalidPort);
+            continue;
         }
 
-        target->process(msg.pkg, msg.port);
+        // Notify once per send when any edge from this port is subscribed
+        bool notify = false;
+        for (int i = edges_.findFrom(msg.node, msg.port); i >= 0;
+             i = edges_.findFrom(msg.node, msg.port, i + 1)) {
+            if (edges_.at(i).subscribed) {
+                notify = true;
+                break;
+            }
+        }
+        if (notify && notificationHandler) {
+            notificationHandler->packetSent(msg, sender, msg.port);
+        }
+
+        // Deliver to every edge from this outport
+        for (int i = edges_.findFrom(msg.node, msg.port); i >= 0;
+             i = edges_.findFrom(msg.node, msg.port, i + 1)) {
+            const MicroFlo::Connection &c = edges_.at(i);
+            Component *target = nodes[c.target];
+            if (target) {
+                target->process(msg.pkg, c.targetPort);
+            }
+        }
     }
-}
-
-MicroFlo::PortId
-Network::resolveMessageTarget(Message &msg, Component **out_sender)
-{
-    MicroFlo::PortId senderPort = -1;
-    if (!msg.targetReferred) {
-        *out_sender = nodes[msg.node];
-        senderPort = msg.port;
-        Connection &conn = (*out_sender)->connections[msg.port];
-        if (conn.target) {
-            msg.node = conn.target->id();
-            msg.port = conn.targetPort;
-            msg.targetReferred = true;
-        }
-    }
-    return senderPort;
 }
 
 /* Note: must be interrupt-safe */
@@ -167,7 +158,12 @@ MicroFlo::Error Network::connect(MicroFlo::NodeId srcId, MicroFlo::PortId srcPor
 
 MicroFlo::Error Network::connect(Component *src, MicroFlo::PortId srcPort,
                       Component *target, MicroFlo::PortId targetPort) {
-    src->connect(srcPort, target, targetPort);
+    MICROFLO_RETURN_VAL_IF_FAIL(src && target, MicroFlo::ErrorInvalidNode);
+    MICROFLO_RETURN_VAL_IF_FAIL(srcPort >= 0 && srcPort < src->outPorts(), MicroFlo::ErrorInvalidPort);
+
+    if (edges_.add(src->id(), srcPort, target->id(), targetPort) < 0) {
+        return MicroFlo::ErrorLimitExceeded;
+    }
     return MicroFlo::ErrorOk;
 }
 
@@ -181,7 +177,19 @@ MicroFlo::Error Network::disconnect(MicroFlo::NodeId srcId, MicroFlo::PortId src
 
 MicroFlo::Error Network::disconnect(Component *src, MicroFlo::PortId srcPort,
                       Component *target, MicroFlo::PortId targetPort) {
-    src->disconnect(srcPort, target, targetPort);
+    MICROFLO_RETURN_VAL_IF_FAIL(src && target, MicroFlo::ErrorInvalidNode);
+
+    // Remove every edge matching the full src/port/target/port tuple
+    int i = 0;
+    while (i < edges_.count()) {
+        const MicroFlo::Connection &c = edges_.at(i);
+        if (c.source == src->id() && c.sourcePort == srcPort
+                && c.target == target->id() && c.targetPort == targetPort) {
+            edges_.removeAt(i);
+        } else {
+            i++;
+        }
+    }
     return MicroFlo::ErrorOk;
 }
 
@@ -205,6 +213,7 @@ MicroFlo::Error Network::removeNode(MicroFlo::NodeId nodeId) {
     Component *node = nodes[nodeId];
     MICROFLO_RETURN_VAL_IF_FAIL(node, MicroFlo::ErrorInvalidNode);
 
+    edges_.removeForNode(nodeId);
     delete node;
     nodes[nodeId] = 0;
 
@@ -220,6 +229,7 @@ MicroFlo::Error Network::clearNodes() {
         }
     }
     lastAddedNodeIndex = Network::firstNodeId;
+    edges_.reset();
     messageQueue->clear();
     return MicroFlo::ErrorOk;
 }
@@ -245,10 +255,14 @@ MicroFlo::Error Network::subscribeToPort(MicroFlo::NodeId nodeId, MicroFlo::Port
     Component *c = nodes[nodeId];
     MICROFLO_RETURN_VAL_IF_FAIL(c,
                             MicroFlo::ErrorInvalidNode);
-    MICROFLO_RETURN_VAL_IF_FAIL(portId >= 0 && portId < c->nPorts,
+    MICROFLO_RETURN_VAL_IF_FAIL(portId >= 0 && portId < c->outPorts(),
                             MicroFlo::ErrorInvalidPort);
 
-    c->connections[portId].subscribed = enable;
+    // Subscription is a property of the wires from this outport
+    for (int i = edges_.findFrom(nodeId, portId); i >= 0;
+         i = edges_.findFrom(nodeId, portId, i + 1)) {
+        edges_.at(i).subscribed = enable;
+    }
     return MicroFlo::ErrorOk;
 }
 

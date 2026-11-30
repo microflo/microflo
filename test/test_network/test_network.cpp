@@ -21,7 +21,7 @@ namespace {
 class CaptureSink : public Component {
 public:
     CaptureSink()
-        : Component(0, 0)
+        : Component(0)
         , count(0)
     {}
     virtual void process(Packet in, MicroFlo::PortId port) {
@@ -267,6 +267,95 @@ void testSubscribeToPortNotifies(void) {
     TEST_ASSERT_EQUAL_INT(1, sink->count);
 }
 
+
+void testFanOutDeliversToAllTargets(void) {
+    TestHarness h;
+    Forward *fwd = h.addForward();
+    CaptureSink *a = h.addSink();
+    CaptureSink *b = h.addSink();
+    CaptureSink *c = h.addSink();
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, a->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, b->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, c->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(7)));
+    h.network.runTick();
+
+    TEST_ASSERT_EQUAL_INT(1, a->count);
+    TEST_ASSERT_EQUAL_INT(1, b->count);
+    TEST_ASSERT_EQUAL_INT(1, c->count);
+    TEST_ASSERT_EQUAL_INT(7, a->last.asInt());
+    TEST_ASSERT_EQUAL_INT(7, c->last.asInt());
+}
+
+void testEdgeLimitEnforced(void) {
+    TestHarness h;
+    Forward *fwd = h.addForward();
+    CaptureSink *sink = h.addSink();
+
+    // Fill the edge table (duplicated edges are legal in the table)
+    for (int i = 0; i < MICROFLO_MAX_EDGES; i++) {
+        TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, sink->id(), 0));
+    }
+    // The table is full: the next connect must fail with the limit error
+    TEST_ASSERT_EQUAL(MicroFlo::ErrorLimitExceeded,
+                      h.network.connect(fwd->id(), 0, sink->id(), 0));
+}
+
+void testDisconnectRemovesOnlyMatchingEdge(void) {
+    TestHarness h;
+    Forward *fwd = h.addForward();
+    CaptureSink *a = h.addSink();
+    CaptureSink *b = h.addSink();
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, a->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, b->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    // Disconnect only fwd->a; b must keep receiving
+    TEST_ASSERT_EQUAL(0, h.network.disconnect(fwd->id(), 0, a->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(3)));
+    h.network.runTick();
+
+    TEST_ASSERT_EQUAL_INT(0, a->count);
+    TEST_ASSERT_EQUAL_INT(1, b->count);
+}
+
+void testRemoveNodeDropsItsEdges(void) {
+    TestHarness h;
+    Forward *fwd = h.addForward();
+    CaptureSink *a = h.addSink();
+    CaptureSink *b = h.addSink();
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, a->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, b->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    // Removing fwd frees its edges: a new edge fits again
+    TEST_ASSERT_EQUAL(0, h.network.removeNode(fwd->id()));
+    Forward *late = h.addForward();
+    TEST_ASSERT_EQUAL(0, h.network.connect(late->id(), 0, a->id(), 0));
+}
+
+void testSubscribeNotifiesOncePerSendNotPerEdge(void) {
+    TestHarness h;
+    Forward *fwd = h.addForward();
+    CaptureSink *a = h.addSink();
+    CaptureSink *b = h.addSink();
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, a->id(), 0));
+    TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, b->id(), 0));
+
+    PacketSentRecorder recorder;
+    h.network.setNotificationHandler(&recorder);
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(fwd->id(), 0, true));
+
+    TEST_ASSERT_EQUAL(0, h.network.start());
+    TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(9)));
+    h.network.runTick();
+
+    TEST_ASSERT_EQUAL_INT(1, recorder.packets);
+    TEST_ASSERT_EQUAL_INT(2, a->count + b->count);
+}
+
 void testFixedMessageQueueFifoPerTick(void) {
     NullIO io;
     FixedMessageQueue queue;
@@ -318,6 +407,11 @@ int main(void) {
     RUN_TEST(testRemoveNodeSilencesTarget);
     RUN_TEST(testClearNodesResetsNetwork);
     RUN_TEST(testSubscribeToPortNotifies);
+    RUN_TEST(testFanOutDeliversToAllTargets);
+    RUN_TEST(testEdgeLimitEnforced);
+    RUN_TEST(testDisconnectRemovesOnlyMatchingEdge);
+    RUN_TEST(testRemoveNodeDropsItsEdges);
+    RUN_TEST(testSubscribeNotifiesOncePerSendNotPerEdge);
     RUN_TEST(testFixedMessageQueueFifoPerTick);
     return UNITY_END();
 }
