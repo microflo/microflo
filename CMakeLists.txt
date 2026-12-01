@@ -65,6 +65,11 @@ set(RNS_CRYPTO_SOURCE_DIR "${crypto_SOURCE_DIR}" CACHE PATH "" FORCE)
 FetchContent_Declare(microreticulum
     GIT_REPOSITORY https://github.com/attermann/microReticulum.git
     GIT_TAG        40fa628809d57140180c1c833559ab96fec992c1
+    # Local interop fix: microReticulum's PKCS7::pad zero-fills the padding
+    # instead of the standard pad-length bytes, which breaks decrypt on
+    # reticulum-js/Python peers (doc/modernization.md §9 interop). Reported
+    # upstream; drop the patch when the fix lands.
+    PATCH_COMMAND  "${CMAKE_SOURCE_DIR}/patches/apply-microreticulum-patch.sh" "${microreticulum-SOURCE_DIR}"
 )
 FetchContent_MakeAvailable(microreticulum)
 if(TARGET MicroFlo)
