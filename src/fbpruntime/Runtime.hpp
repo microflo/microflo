@@ -141,6 +141,9 @@ public:
     // A baseline payload delivered out-of-band (Reticulum Resource on the
     // device path); @hash names it (hex) for the 0x12 reference
     virtual void sendResource(uintptr_t peer, const char *hash, const uint8_t *data, size_t len) = 0;
+    // Whether the 0x02 handshake waits for the peer's verified identity
+    // (zero-trust RNS links) instead of going out at link establishment
+    virtual bool handshakeOnIdentify() const { return false; }
 };
 
 // §7.3 capability plane boundary. The volvelle firmware supplies the
@@ -200,6 +203,10 @@ public:
 
     // Transport callbacks
     void onLinkEstablished(uintptr_t peer, const PeerIdentity &identity);
+    // §4: the 0x02 handshake rides on a VERIFIED identity: send when the
+    // client's identify() arrives (avoids racing the client's listener)
+    void onRemoteIdentified(uintptr_t peer);
+    void sendPendingHandshake(uintptr_t peer);
     void onLinkDropped(uintptr_t peer);
     void onFrame(uintptr_t peer, const uint8_t *data, size_t len);
 
@@ -223,6 +230,7 @@ private:
         PeerIdentity identity;
         uint8_t grantedMask;
         uint8_t limitationCode;
+        bool handshakePending;
     };
 
     struct Subscription {

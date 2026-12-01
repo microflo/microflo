@@ -187,6 +187,7 @@ FbpRuntime::FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &regis
         peers_[i].id = 0;
         peers_[i].grantedMask = 0;
         peers_[i].limitationCode = 0;
+        peers_[i].handshakePending = false;
     }
     for (int i = 0; i < MICROFLO_MAX_SUBSCRIPTIONS; i++) {
         subs_[i].used = false;
@@ -244,6 +245,7 @@ void FbpRuntime::initCommon()
         peers_[i].id = 0;
         peers_[i].grantedMask = 0;
         peers_[i].limitationCode = 0;
+        peers_[i].handshakePending = false;
     }
     for (int i = 0; i < MICROFLO_MAX_SUBSCRIPTIONS; i++) {
         subs_[i].used = false;
@@ -386,13 +388,29 @@ void FbpRuntime::onLinkEstablished(uintptr_t peerId, const PeerIdentity &identit
     peer->used = true;
     peer->id = peerId;
     peer->identity = identity;
+    peer->handshakePending = transport_ && transport_->handshakeOnIdentify();
     if (capabilities_) {
         capabilities_->evaluate(identity, peer->grantedMask, peer->limitationCode);
     } else {
         peer->grantedMask = 0;
         peer->limitationCode = Limitation::PERMISSION_DENIED;
     }
-    sendHandshake(*peer);
+    if (!peer->handshakePending) {
+        sendHandshake(*peer);
+    }
+}
+
+void FbpRuntime::onRemoteIdentified(uintptr_t peerId)
+{
+    Peer *peer = findPeer(peerId);
+    if (peer && peer->used && peer->handshakePending) {
+        sendHandshake(*peer);
+    }
+}
+
+void FbpRuntime::sendPendingHandshake(uintptr_t peerId)
+{
+    onRemoteIdentified(peerId);
 }
 
 void FbpRuntime::onLinkDropped(uintptr_t peerId)
@@ -400,6 +418,7 @@ void FbpRuntime::onLinkDropped(uintptr_t peerId)
     Peer *peer = findPeer(peerId);
     if (peer) {
         peer->used = false;
+        peer->handshakePending = false;
     }
     for (int i = 0; i < MICROFLO_MAX_SUBSCRIPTIONS; i++) {
         if (subs_[i].used && subs_[i].peer == peerId) {
@@ -410,6 +429,7 @@ void FbpRuntime::onLinkDropped(uintptr_t peerId)
 
 void FbpRuntime::sendHandshake(Peer &peer)
 {
+    peer.handshakePending = false;
     // [0x02, protocol_version, granted_mask, limitation_code,
     //  runtime_metadata, advertised_mask]
     const uint8_t advertised = Capability::GRAPH_READ | Capability::GRAPH_EDIT
@@ -433,7 +453,7 @@ void FbpRuntime::sendHandshake(Peer &peer)
     w.putStr("planes", 6);
     w.putStr("ephemeral", 9);
     w.putStr("value_model", 11);
-    w.putStr("volvelle", 7);
+    w.putStr("volvelle", strlen("volvelle"));
     w.putStr("source", 6);
     w.putBool(false);
     w.putInt(advertised);

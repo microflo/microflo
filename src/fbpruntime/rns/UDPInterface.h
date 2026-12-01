@@ -65,7 +65,11 @@ public:
 	virtual inline std::string toString() const { return "UDPInterface[" + _name + "/" + _local_host + ":" + std::to_string(_local_port) + "]"; }
 	//virtual inline std::string toString() const { return "UDPInterface[" + name() + "]"; }
 
-protected:
+	// Configure the interface before start(): separate local/remote
+	// endpoints enable point-to-point loopback on a single host
+	virtual inline void set_local_endpoint(const std::string& host, int port) { _local_host = host; _local_port = port; }
+	virtual inline void set_remote_endpoint(const std::string& host, int port) { _remote_host = host; _remote_port = port; }
+
 	virtual bool send_outgoing(const RNS::Bytes& data);
 	void on_incoming(const RNS::Bytes& data);
 
