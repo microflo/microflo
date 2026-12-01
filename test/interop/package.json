@@ -1,0 +1,10 @@
+{
+  "name": "@microflo/interop-driver",
+  "private": true,
+  "description": "FBP Protocol 2.0 interop driver: @reticulum/node client against the native MicroFlo runtime process",
+  "type": "module",
+  "dependencies": {
+    "@noflo/fbp-protocol": "^2.0.0-alpha.15",
+    "@reticulum/node": "^0.10.0"
+  }
+}
