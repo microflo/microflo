@@ -119,6 +119,35 @@ async function resolveCarried(link, payload) {
   return payload;
 }
 
+/** The next inbound frame whose decoded opcode matches (0x33-carried frames
+ * match their carried opcode per §7: the carrier references the reply). */
+async function waitForFrame(link, frames, opcode, timeoutMs, what) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const idx = frames.findIndex((p) => {
+      try {
+        const decoded = MicroMsgPack.decode(p);
+        if (Array.isArray(decoded) && decoded[0] === opcode) return true;
+        // A 0x33 carrier may carry the frame being waited for; resolve
+        // via resolveCarried after the match
+        if (Array.isArray(decoded) && decoded[0] === CMD_FRAME_REF) return true;
+        return false;
+      } catch {
+        return false;
+      }
+    });
+    if (idx !== -1) {
+      const payload = frames[idx];
+      frames.splice(idx, 1);
+      return resolveCarried(link, payload);
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`timed out after ${timeoutMs}ms waiting for ${what}`);
+    }
+    await sleep(50);
+  }
+}
+
 async function main() {
   // --- Spawn the runtime under test -------------------------------------
   // Unique node name per run: stale runtimes from failed runs announce
@@ -232,8 +261,7 @@ async function main() {
       packetType: PacketType.DATA,
       payload: encodeCompSyncReq("stale"),
     }));
-    await waitFor(() => frames.length > 1, 15_000, "the registry manifest");
-    const manifest = decodeCompManifest(await resolveCarried(link, frames[1]));
+    const manifest = decodeCompManifest(await waitForFrame(link, frames, CMD_COMP_MANIFEST, 15_000, "the registry manifest"));
     check("registry", () => {
       assert.equal(manifest.cmd, CMD_COMP_MANIFEST);
       assert.ok(Object.keys(manifest.entries).includes("math/Add"));
@@ -247,8 +275,7 @@ async function main() {
       packetType: PacketType.DATA,
       payload: encodeCrdtSyncReq(null, "0000", {}),
     }));
-    await waitFor(() => frames.length > 2, 15_000, "the stale-epoch reply");
-    const stale = decodeCrdtStaleEpoch(frames[2]);
+    const stale = decodeCrdtStaleEpoch(await waitForFrame(link, frames, CMD_CRDT_STALE_EPOCH, 15_000, "the stale-epoch reply"));
     check("graph-sync", () => {
       assert.equal(stale.cmd, CMD_CRDT_STALE_EPOCH);
       assert.notEqual(stale.newEpochId, "0000");
@@ -277,8 +304,7 @@ async function main() {
       packetType: PacketType.DATA,
       payload: encodeGetStatus(),
     }));
-    await waitFor(() => frames.length > beforeStatus, 15_000, "the status reply");
-    const status = decodeGetStatusRes(frames[frames.length - 1]);
+    const status = decodeGetStatusRes(await waitForFrame(link, frames, CMD_GET_STATUS, 15_000, "the status reply"));
     check("run-control", () => {
       assert.equal(status.cmd, CMD_GET_STATUS);
       assert.equal(status.runState, 0x01); // RUNNING
@@ -291,9 +317,7 @@ async function main() {
       packetType: PacketType.DATA,
       payload: MicroMsgPack.encode([0x7F]),
     }));
-    const beforeRej = frames.length;
-    await waitFor(() => frames.length > beforeRej, 15_000, "the rejection");
-    const rejection = decodeOpRejected(frames[frames.length - 1]);
+    const rejection = decodeOpRejected(await waitForFrame(link, frames, CMD_OP_REJECTED, 15_000, "the rejection"));
     check("unknown-opcode", () => {
       assert.equal(rejection.cmd, CMD_OP_REJECTED);
       assert.equal(rejection.detail.reason, REASON.UNKNOWN_COMMAND);
