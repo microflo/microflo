@@ -108,6 +108,10 @@ async function collectSuiteFiles(dir) {
     } else if (stats.isDirectory()) {
       for (const name of readdirSync(entry)) {
         if (name === "node_modules" || name.startsWith(".")) continue;
+        // The io/* suites address the in-process runner's TestIO fixture
+        // (scripted pins, recorded writes, a virtual clock) — they are
+        // microflo-local and in-process-only, not part of the wire surface
+        if (name === "io") continue;
         walk(join(entry, name));
       }
     }
