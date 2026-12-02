@@ -71,7 +71,7 @@ set(RNS_ARDUINOJSON_SOURCE_DIR "${arduinojson_SOURCE_DIR}" CACHE PATH "" FORCE)
 set(RNS_CRYPTO_SOURCE_DIR "${crypto_SOURCE_DIR}" CACHE PATH "" FORCE)
 FetchContent_Declare(microreticulum
     GIT_REPOSITORY https://github.com/attermann/microReticulum.git
-    GIT_TAG        40fa628809d57140180c1c833559ab96fec992c1
+    GIT_TAG        7aae4e69d2dba270eb6188e7041d4b09fc7cbf19
     # Local interop fix: microReticulum's PKCS7::pad zero-fills the padding
     # instead of the standard pad-length bytes, which breaks decrypt on
     # reticulum-js/Python peers (doc/modernization.md §9 interop). Reported
