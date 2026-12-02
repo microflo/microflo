@@ -42,6 +42,7 @@ import {
   CMD_OP_REJECTED,
   CMD_RUN_CTRL,
   CMD_CRDT_STALE_EPOCH,
+  CMD_FRAME_REF,
   decodeAnnounceAppData,
   decodeAuthResponse,
   decodeCompManifest,
@@ -102,6 +103,20 @@ async function driverInstance() {
   await iface.connect();
   rns.addInterface(iface, true);
   return rns;
+}
+
+/** §7: a 0x33 carrier resolves to its carried frame over link.request. */
+async function resolveCarried(link, payload) {
+  try {
+    const decoded = MicroMsgPack.decode(payload);
+    if (Array.isArray(decoded) && decoded.length === 2 && decoded[0] === CMD_FRAME_REF
+        && typeof decoded[1] === "string") {
+      return await link.request(decoded[1]);
+    }
+  } catch {
+    // Not decodable; a plain frame passes through
+  }
+  return payload;
 }
 
 async function main() {
@@ -196,42 +211,9 @@ async function main() {
     link = await destination.createLink();
     assert.equal(link.status, LinkStatus.ACTIVE);
     link.addEventListener("data", (/** @type {any} */ event) => {
-      const payload = event.detail.packet.payload;
-      // Chunked frame reassembly: msgpack [chunk_index, chunk_count, bytes]
-      let assembled = false;
-      try {
-        const parts = MicroMsgPack.decode(payload);
-        if (Array.isArray(parts) && parts.length === 3
-            && typeof parts[0] === "number" && typeof parts[1] === "number"
-            && parts[2] instanceof Uint8Array && parts[1] > 1) {
-          chunkBuffers.set(parts[0], parts[2]);
-          if (chunkBuffers.size === parts[1]) {
-            const buf = new Uint8Array(parts[1] * 420);
-            let offset = 0;
-            for (let i = 0; i < parts[1]; i++) {
-              const chunk = chunkBuffers.get(i);
-              buf.set(chunk, offset);
-              offset += chunk.length;
-            }
-            frames.push(buf.subarray(0, offset));
-            chunkBuffers.clear();
-          }
-          assembled = true;
-        }
-      } catch {
-        // Not a chunked frame
-      }
-      if (!assembled) {
-        frames.push(payload);
-      }
+      frames.push(event.detail.packet.payload);
     });
-
     // The client identifies itself (zero-trust identity, §4)
-    link.addEventListener("data", (event) => {
-    console.log("EARLY-EV: ctx", event.detail?.packet?.contextByte,
-                "len", event.detail?.packet?.payload?.length,
-                "head", event.detail?.packet?.payload ? Buffer.from(event.detail.packet.payload).subarray(0, 6).toString("hex") : null);
-  });
   await link.identify(clientIdentity);
     await waitFor(() => frames.length > 0, 15_000, "the auth response");
     const auth = decodeAuthResponse(frames[0]);
@@ -251,7 +233,7 @@ async function main() {
       payload: encodeCompSyncReq("stale"),
     }));
     await waitFor(() => frames.length > 1, 15_000, "the registry manifest");
-    const manifest = decodeCompManifest(frames[1]);
+    const manifest = decodeCompManifest(await resolveCarried(link, frames[1]));
     check("registry", () => {
       assert.equal(manifest.cmd, CMD_COMP_MANIFEST);
       assert.ok(Object.keys(manifest.entries).includes("math/Add"));

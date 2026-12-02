@@ -383,6 +383,39 @@ bool FbpRuntime::hasCapability(const Peer &peer, uint8_t bit) const
     return (peer.grantedMask & bit) != 0;
 }
 
+bool FbpRuntime::hasCapability(uintptr_t peerId, uint8_t bit)
+{
+    const Peer *peer = findPeer(peerId);
+    return peer && peer->used && hasCapability(*peer, bit);
+}
+
+void FbpRuntime::sendCarried(uintptr_t peer, const uint8_t *data, size_t len, uint8_t capability)
+{
+    const size_t bound = transport_->mdu(peer);
+    if (bound == 0 || len <= bound) {
+        // Inline fits (or the transport has no MDU bound: loopback frames
+        // are unlimited)
+        transport_->sendFrame(peer, data, len);
+        return;
+    }
+    char token[65];
+    if (!transport_->serveResource(peer, data, len, capability, token, sizeof(token))) {
+        // Cannot serve: the resource table is full. A rejection beats a
+        // truncated frame — the client re-requests after a flush
+        sendRejected(peer, 0, 0, Reason::LINK_SATURATED, "resource table full");
+        return;
+    }
+    // [0x33, rns_resource_token]
+    uint8_t buf[80];
+    MsgPack::Writer w(buf, sizeof(buf));
+    w.putArrayHeader(2);
+    w.putInt(Cmd::FRAME_REF);
+    w.putStr(token, strlen(token));
+    if (w.ok()) {
+        transport_->sendFrame(peer, buf, w.size());
+    }
+}
+
 void FbpRuntime::onLinkEstablished(uintptr_t peerId, const PeerIdentity &identity)
 {
     Peer *peer = findPeer(peerId);
@@ -1314,7 +1347,8 @@ void FbpRuntime::handlePlaneList(Peer &peer)
         w.putNil(); // name
     }
     if (w.ok()) {
-        transport_->sendFrame(peer.id, buf, w.size());
+        // Over-MDU listings ride the 0x33 carriage (§7)
+        sendCarried(peer.id, buf, w.size(), Capability::GRAPH_READ);
     }
 }
 
@@ -1501,7 +1535,8 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
         w.putStr(kindOf(*meta), strlen(kindOf(*meta)));
     }
     if (w.ok()) {
-        transport_->sendFrame(peer.id, buf, w.size());
+        // Over-MDU manifests ride the 0x33 carriage (§7)
+        sendCarried(peer.id, buf, w.size(), Capability::COMPONENT_READ);
     }
 }
 
@@ -1578,7 +1613,8 @@ void FbpRuntime::handleCompDetailReq(Peer &peer, MsgPack::Reader &args)
         }
     }
     if (w.ok()) {
-        transport_->sendFrame(peer.id, buf, w.size());
+        // Over-MDU details ride the 0x33 carriage (§7)
+        sendCarried(peer.id, buf, w.size(), Capability::COMPONENT_READ);
     }
 }
 
@@ -1759,10 +1795,57 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
     memcpy(port, portName, portLen);
     port[portLen] = '\0';
 
-    Packet payload = packetFromValue(args);
-    if (!payload.isData()) {
-        sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::PAYLOAD_UNSUPPORTED, 0);
-        return;
+    // §7 upload-referenced payloads: the single-key map {"rns": token}
+    // resolves against the sending link's buffered uploads; unresolved
+    // references are rejected, never silently dropped. The wire type is
+    // the discrimination: a string/map/binary value is inline, the map with
+    // exactly one string key `rns` is an upload reference
+    Packet payload;
+    {
+        const MsgPack::Type t = args.peek();
+        if (t == MsgPack::Type::Map) {
+            MsgPack::Reader probe = args;
+            size_t probePairs = 0;
+            if (probe.readMapHeader(probePairs) && probePairs == 1) {
+                const char *k = 0;
+                size_t klen = 0;
+                if (probe.peek() == MsgPack::Type::Str && probe.readStr(k, klen)
+                        && klen == 3 && memcmp(k, "rns", 3) == 0
+                        && probe.peek() == MsgPack::Type::Str) {
+                    const char *tok = 0;
+                    size_t tokLen = 0;
+                    if (!probe.readStr(tok, tokLen) || tokLen == 0 || tokLen > 64) {
+                        sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::MALFORMED, "bad upload token");
+                        return;
+                    }
+                    char token[65];
+                    memcpy(token, tok, tokLen);
+                    token[tokLen] = '\0';
+                    uint8_t uploaded[MICROFLO_MAX_UPLOAD_BYTES];
+                    size_t uploadedLen = 0;
+                    if (!transport_->takeUpload(peer.id, token, uploaded, sizeof(uploaded), uploadedLen)) {
+                        sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::PAYLOAD_UNSUPPORTED,
+                                     "payload upload not found or already consumed");
+                        return;
+                    }
+                    MsgPack::Reader valueReader(uploaded, uploadedLen);
+                    payload = packetFromValue(valueReader);
+                    if (!payload.isData()) {
+                        sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::PAYLOAD_UNSUPPORTED, 0);
+                        return;
+                    }
+                    // skip the reference map in the outer reader
+                    args.skip();
+                }
+            }
+        }
+        if (!payload.isData()) {
+            payload = packetFromValue(args);
+            if (!payload.isData()) {
+                sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::PAYLOAD_UNSUPPORTED, 0);
+                return;
+            }
+        }
     }
 
     uint8_t reason = Reason::UNSPECIFIED;
@@ -2101,33 +2184,34 @@ void FbpRuntime::flushTelemetry()
         }
         for (int g = 0; g < groupCount; g++) {
             Plane &plane = groups[g] ? *groups[g] : *mainPlane();
-            // [0x32, sub_id, plane_id, base_timestamp_ms, [events]]
-            uint8_t buf[MICROFLO_MAX_FRAME_BYTES];
-            MsgPack::Writer w(buf, sizeof(buf));
-            w.putArrayHeader(5);
-            w.putInt(Cmd::FLOWTRACE_CHUNK);
-            if (subs_[s].subIdIsStr) {
-                w.putStr(subs_[s].subIdStr, strlen(subs_[s].subIdStr));
-            } else {
-                w.putInt((int32_t)subs_[s].subId);
-            }
-            if (plane.id[0]) {
-                w.putStr(plane.id, strlen(plane.id));
-            } else {
-                w.putNil();
-            }
-            w.putInt((int32_t)(now - impl_->bootMs));
-            w.putArrayHeader((size_t)impl_->eventCount);
+            // §7 chunk-split carriage: each flush emits as many chunks as
+            // the peer MDU requires, split chronologically; each chunk's
+            // deltas are relative to its own base timestamp; a single event
+            // whose own chunk would still overflow rides the 0x33 carriage
+            const size_t bound = transport_->mdu(subs_[s].peer);
+            const size_t mdu = bound == 0 ? MICROFLO_MAX_FRAME_BYTES : bound;
+
+            // Encode each of this plane's events standalone (bounded), then
+            // compose chunks that fit exactly — no header patching
+            struct EncEvent {
+                Plane *plane;
+                uint8_t bytes[512];
+                size_t len;
+            };
+            EncEvent enc[MICROFLO_TELEMETRY_EVENTS];
+            int encCount = 0;
             for (int e = 0; e < impl_->eventCount; e++) {
                 if (impl_->events[e].plane != groups[g]) {
                     continue;
                 }
                 const Impl::TelEvent &ev = impl_->events[e];
+                EncEvent &out = enc[encCount];
+                out.plane = ev.plane;
+                MsgPack::Writer w(out.bytes, sizeof(out.bytes));
                 w.putArrayHeader(3);
                 w.putInt(0); // delta: coarse cadence is runtime policy
                 w.putInt(ev.type);
                 if (ev.type == EventType::DATA) {
-                    // [src, tgt, value] envelope; refs are [node_id, port]
                     w.putArrayHeader(3);
                     writeRef(w, ev.srcNode, ev.srcPort);
                     if (ev.hasTgt) {
@@ -2141,9 +2225,72 @@ void FbpRuntime::flushTelemetry()
                 } else {
                     w.putNil();
                 }
+                out.len = w.ok() ? w.size() : 0;
+                encCount++;
+                if (encCount >= MICROFLO_TELEMETRY_EVENTS) {
+                    break;
+                }
             }
-            if (w.ok()) {
-                transport_->sendFrame(subs_[s].peer, buf, w.size());
+
+            size_t idx = 0;
+            while (idx < (size_t)encCount) {
+                // Greedily fill one chunk: header + as many events as fit
+                uint8_t buf[MICROFLO_MAX_FRAME_BYTES];
+                MsgPack::Writer w(buf, sizeof(buf));
+                w.putArrayHeader(5);
+                w.putInt(Cmd::FLOWTRACE_CHUNK);
+                if (subs_[s].subIdIsStr) {
+                    w.putStr(subs_[s].subIdStr, strlen(subs_[s].subIdStr));
+                } else {
+                    w.putInt((int32_t)subs_[s].subId);
+                }
+                if (plane.id[0]) {
+                    w.putStr(plane.id, strlen(plane.id));
+                } else {
+                    w.putNil();
+                }
+                w.putInt((int32_t)(now - impl_->bootMs));
+                const size_t headerLen = w.size();
+                size_t events = 0;
+                size_t total = headerLen + 1; // + fixarray header
+                while (idx + events < (size_t)encCount
+                       && total + enc[idx + events].len <= mdu) {
+                    total += enc[idx + events].len;
+                    events++;
+                }
+                if (events == 0) {
+                    // The single event's own chunk overflows the MDU: the
+                    // 0x33 carriage carries it (§7)
+                    MsgPack::Writer big(buf, sizeof(buf));
+                    big.putArrayHeader(5);
+                    big.putInt(Cmd::FLOWTRACE_CHUNK);
+                    if (subs_[s].subIdIsStr) {
+                        big.putStr(subs_[s].subIdStr, strlen(subs_[s].subIdStr));
+                    } else {
+                        big.putInt((int32_t)subs_[s].subId);
+                    }
+                    if (plane.id[0]) {
+                        big.putStr(plane.id, strlen(plane.id));
+                    } else {
+                        big.putNil();
+                    }
+                    big.putInt((int32_t)(now - impl_->bootMs));
+                    big.putArrayHeader(1);
+                    big.putRaw(enc[idx].bytes, enc[idx].len);
+                    if (big.ok()) {
+                        sendCarried(subs_[s].peer, buf, big.size(), Capability::TELEMETRY_READ);
+                    }
+                    idx++;
+                    continue;
+                }
+                w.putArrayHeader(events);
+                for (size_t k = 0; k < events; k++) {
+                    w.putRaw(enc[idx + k].bytes, enc[idx + k].len);
+                }
+                if (w.ok()) {
+                    transport_->sendFrame(subs_[s].peer, buf, w.size());
+                }
+                idx += events;
             }
         }
     }

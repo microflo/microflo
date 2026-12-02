@@ -69,107 +69,6 @@ const SUITE_DIR =
 
 const MAX_CHUNKS = 64;
 
-/**
- * A link wrapper that reassembles the runtime's chunked oversized frames.
- * The transport emits `[chunk_index, chunk_count, bytes]` envelopes; real
- * frames never collide with that shape (every first element is an opcode,
- * and real third elements are never raw bins behind two small ints), so
- * the reassembly is unambiguous. Everything else passes through untouched.
- */
-function chunkyLink(link) {
-  /** @type {Map<number, { parts: Map<number, Uint8Array>, received: number }>} count → parts */
-  const pending = new Map();
-  /** @type {Set<(event: any) => void>} */
-  const listeners = new Set();
-
-  const dispatch = (event) => {
-    for (const fn of listeners) fn(event);
-  };
-
-  // ONE internal reassembler: every registered listener sees the same
-  // assembled frame, exactly once
-  link.addEventListener("data", (event) => {
-    const payload = event.detail?.packet?.payload;
-    if (!payload) {
-      dispatch(event);
-      return;
-    }
-    let chunk = null;
-    try {
-      const decoded = MicroMsgPack.decode(payload);
-      if (
-        Array.isArray(decoded) &&
-        decoded.length === 3 &&
-        Number.isInteger(decoded[0]) &&
-        Number.isInteger(decoded[1]) &&
-        decoded[0] >= 0 &&
-        decoded[1] >= 1 &&
-        decoded[1] <= MAX_CHUNKS &&
-        decoded[0] < decoded[1] &&
-        decoded[2] instanceof Uint8Array
-      ) {
-        chunk = /** @type {[number, number, Uint8Array]} */ (decoded);
-      }
-    } catch {
-      // Not msgpack; a plain frame passes through.
-    }
-    if (!chunk) {
-      dispatch(event);
-      return;
-    }
-    const [index, count, part] = chunk;
-    let entry = pending.get(count);
-    if (!entry) {
-      entry = { parts: new Map(), received: 0 };
-      pending.set(count, entry);
-    }
-    if (!entry.parts.has(index)) {
-      entry.parts.set(index, part);
-      entry.received += 1;
-    }
-    if (entry.received < count) {
-      return; // more chunks to come; hold the listeners back
-    }
-    pending.delete(count);
-    const assembled = new Uint8Array(
-      [...entry.parts.values()].reduce((n, p) => n + p.length, 0),
-    );
-    let offset = 0;
-    for (let i = 0; i < count; i++) {
-      const partBytes = entry.parts.get(i);
-      if (!partBytes) break; // incomplete; would have stayed pending
-      assembled.set(partBytes, offset);
-      offset += partBytes.length;
-    }
-    if (process.env.FBP_JS_DEBUG) {
-      console.log(`CHUNKY: assembled ${assembled.length} bytes`);
-    }
-    dispatch(
-      new CustomEvent("data", {
-        detail: {
-          ...event.detail,
-          packet: { ...event.detail.packet, payload: assembled },
-        },
-      }),
-    );
-  });
-
-  return new Proxy(link, {
-    get(target, prop) {
-      if (prop === "addEventListener") {
-        return (type, fn, opts) =>
-          type === "data" ? listeners.add(fn) : target.addEventListener(type, fn, opts);
-      }
-      if (prop === "removeEventListener") {
-        return (type, fn, opts) =>
-          type === "data" ? listeners.delete(fn) : target.removeEventListener(type, fn, opts);
-      }
-      const value = target[prop];
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
-}
-
 /** Poll until the predicate holds or the deadline passes. */
 async function waitFor(predicate, timeoutMs, what) {
   const deadline = Date.now() + timeoutMs;
@@ -627,8 +526,7 @@ async function runSuites(nodeName, suites, runtimeLog) {
     target.destinationHash,
     clientRns,
   );
-  const rawLink = await destination.createLink();
-  const link = chunkyLink(rawLink);
+  const link = await destination.createLink();
 
   const frames = [];
   const frameListener = (event) => frames.push(event.detail.packet.payload);

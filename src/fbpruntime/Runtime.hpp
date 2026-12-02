@@ -38,7 +38,7 @@ namespace Capability {
     const uint8_t ADMIN = 0x80;
 }
 
-// §5 reason codes for 0x17 CMD_OP_REJECTED
+// §5 limitation codes for 0x17 CMD_OP_REJECTED
 namespace Reason {
     const uint8_t UNSPECIFIED = 0x00;
     const uint8_t HARDWARE_CONSTRAINED = 0x01;
@@ -118,6 +118,10 @@ namespace Cmd {
 
     const uint8_t PUBSUB_SUB = 0x30;
     const uint8_t FLOWTRACE_CHUNK = 0x32;
+    // The over-MDU reply carrier (§7 frame carriage, work document #57):
+    // [0x33, rns_resource_token] — the token names a content-addressed
+    // Reticulum Resource the client fetches with link.request(token)
+    const uint8_t FRAME_REF = 0x33;
 
     const uint8_t RUN_CTRL = 0x40;
     const uint8_t PACKET_SEND = 0x47;
@@ -138,11 +142,45 @@ class FbpTransport {
 public:
     virtual ~FbpTransport() {}
 
+    // The peer link's usable payload, or 0 when the transport has no MDU
+    // bound (loopback/test transports deliver whole frames): 0 = unlimited.
+    // Reticulum links report their negotiated MTU-derived MDU; the protocol
+    // floor (§7) is 431 when nothing else is known
+    virtual size_t mdu(uintptr_t peer) const { return 0; }
+
     // A protocol frame (flat MsgPack array) to the peer's link
     virtual void sendFrame(uintptr_t peer, const uint8_t *data, size_t len) = 0;
     // A baseline payload delivered out-of-band (Reticulum Resource on the
     // device path); @hash names it (hex) for the 0x12 reference
     virtual void sendResource(uintptr_t peer, const char *hash, const uint8_t *data, size_t len) = 0;
+    // Serve an over-MDU frame as a content-addressed Resource (the 0x33
+    // carriage, §7). Writes the resource token (hex, ≤ 65 bytes incl. NUL)
+    // and gates every fetch on the given capability bit. Returns false when
+    // the transport cannot serve (the table is full; the caller then must
+    // not send the carrier)
+    virtual bool serveResource(uintptr_t peer, const uint8_t *data, size_t len,
+                               uint8_t capability, char *outToken, size_t outTokenCap) {
+        (void)peer;
+        (void)data;
+        (void)len;
+        (void)capability;
+        (void)outToken;
+        (void)outTokenCap;
+        return false;
+    }
+    // Consume one buffered upload (the "noflo/upload" path): the
+    // single-use bytes a referencing frame (0x47 with the {"rns": token}
+    // payload) resolves. Only uploads pushed over the same peer's link
+    // resolve — a token is not a capability, but it is not portable across
+    // peers either. Returns false when unknown or already consumed
+    virtual bool takeUpload(uintptr_t peer, const char *token, uint8_t *out, size_t outCap, size_t &outLen) {
+        (void)peer;
+        (void)token;
+        (void)out;
+        (void)outCap;
+        (void)outLen;
+        return false;
+    }
     // Whether the 0x02 handshake waits for the peer's verified identity
     // (zero-trust RNS links) instead of going out at link establishment
     virtual bool handshakeOnIdentify() const { return false; }
@@ -174,7 +212,27 @@ public:
 #define MICROFLO_MAX_FRAME_BYTES 8192
 #endif
 
-// Bounded peer/subscription state
+// §7 frame carriage: the protocol MDU floor (SPEC §7 — every frame family
+// MUST be correct at this floor; a negotiated larger MTU is an optimization)
+#ifndef MICROFLO_DEFAULT_MDU
+#define MICROFLO_DEFAULT_MDU 431
+#endif
+// The upload path: over-MDU client payloads (0x25 sources, 0x2a bodies,
+// 0x47 payloads) ride link.request(UPLOAD_PATH, bytes) and are buffered
+// content-addressed per link, single-use, until a referencing frame consumes them
+#ifndef MICROFLO_UPLOAD_PATH
+#define MICROFLO_UPLOAD_PATH "noflo/upload"
+#endif
+#ifndef MICROFLO_MAX_UPLOADS
+#define MICROFLO_MAX_UPLOADS 4
+#endif
+#ifndef MICROFLO_MAX_UPLOAD_BYTES
+#define MICROFLO_MAX_UPLOAD_BYTES 1024
+#endif
+// Served resources (the 0x33 carriage + the 0x12 baseline): bounded, oldest evicted
+#ifndef MICROFLO_MAX_SERVED_RESOURCES
+#define MICROFLO_MAX_SERVED_RESOURCES 4
+#endif
 #ifndef MICROFLO_MAX_PEERS
 #define MICROFLO_MAX_PEERS 4
 #endif
@@ -275,6 +333,15 @@ private:
     void handleFrame(Peer &peer, const uint8_t *data, size_t len);
     void sendRejected(uintptr_t peer, uint8_t rejectedCmd, const char *planeId,
                       uint8_t reason, const char *message);
+    // The peer's granted capability check, exposed for the transport's
+    // capability-gated resource fetches (the 0x33 carriage, §7)
+public:
+    bool hasCapability(uintptr_t peer, uint8_t bit);
+private:
+    // §7 frame carriage: frames over the peer's MDU ride a content-addressed
+    // Resource answered with [0x33, token]; the token's every fetch is
+    // capability-gated on the referenced command family
+    void sendCarried(uintptr_t peer, const uint8_t *data, size_t len, uint8_t capability);
     void sendHandshake(Peer &peer);
     void broadcastFrame(const uint8_t *data, size_t len, uintptr_t exceptPeer);
     bool transportReady() const { return transport_ != 0; }

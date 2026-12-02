@@ -4,10 +4,10 @@
   "description": "FBP Protocol 2.0 interop driver: @reticulum/node client against the native MicroFlo runtime process",
   "type": "module",
   "dependencies": {
-    "@noflo/fbp-protocol": "^2.0.0-alpha.15",
-    "@noflo/fbp-spec-runner": "^2.0.0-alpha.15",
-    "@noflo/fbp-spec-runner-remote": "file:vendor/noflo-fbp-spec-runner-remote-2.0.0-alpha.15.tgz",
-    "@noflo/runtime-client": "^2.0.0-alpha.15",
+    "@noflo/fbp-protocol": "^2.0.0-alpha.16",
+    "@noflo/fbp-spec-runner": "^2.0.0-alpha.16",
+    "@noflo/fbp-spec-runner-remote": "file:vendor/noflo-fbp-spec-runner-remote-2.0.0-alpha.16.tgz",
+    "@noflo/runtime-client": "^2.0.0-alpha.16",
     "@reticulum/core": "^0.10.0",
     "@reticulum/node": "^0.10.0"
   }

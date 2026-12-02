@@ -29,6 +29,8 @@ namespace Runtime {
 
 class UdpTransport : public FbpTransport {
 public:
+    // The tagged-UDP loopback has no MDU bound: whole frames deliver
+    // (0 = unlimited, so the runtime's sendCarried always inlines)
     UdpTransport(FbpRuntime &runtime, int port)
         : runtime_(runtime)
         , sock_(-1)
