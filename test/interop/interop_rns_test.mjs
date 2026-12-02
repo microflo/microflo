@@ -105,16 +105,14 @@ async function driverInstance() {
   return rns;
 }
 
-/** §7: a 0x33 carrier resolves to its carried frame over link.request. */
+/** §7: a 0x33 carrier resolves to its carried frame over link.request.
+ * The fetch error propagates: a swallowed failure would surface as a bogus
+ * opcode mismatch instead of the real cause. */
 async function resolveCarried(link, payload) {
-  try {
-    const decoded = MicroMsgPack.decode(payload);
-    if (Array.isArray(decoded) && decoded.length === 2 && decoded[0] === CMD_FRAME_REF
-        && typeof decoded[1] === "string") {
-      return await link.request(decoded[1]);
-    }
-  } catch {
-    // Not decodable; a plain frame passes through
+  const decoded = MicroMsgPack.decode(payload);
+  if (Array.isArray(decoded) && decoded.length === 2 && decoded[0] === CMD_FRAME_REF
+      && typeof decoded[1] === "string") {
+    return await link.request(decoded[1]);
   }
   return payload;
 }
