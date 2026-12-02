@@ -1,0 +1,83 @@
+{
+  "name": "flow/DropRepeat",
+  "topic": "component",
+  "component": "flow/DropRepeat",
+  "cases": [
+    {
+      "name": "passes the first packet",
+      "inputs": {
+        "in": "a"
+      },
+      "expect": {
+        "out": {
+          "equals": "a"
+        }
+      }
+    },
+    {
+      "name": "drops repeats of the last emitted value",
+      "inputs": {
+        "in": [
+          "a",
+          "a",
+          "b",
+          "a",
+          "b",
+          "b"
+        ]
+      },
+      "expect": {
+        "out": {
+          "equals": [
+            "a",
+            "b",
+            "a",
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "reset lets the same value through again",
+      "inputs": [
+        [
+          "in",
+          "a"
+        ],
+        [
+          "reset",
+          null
+        ],
+        [
+          "in",
+          "a"
+        ]
+      ],
+      "expect": {
+        "out": {
+          "equals": [
+            "a",
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "name": "distinguishes numbers from strings",
+      "inputs": {
+        "in": [
+          1,
+          "1"
+        ]
+      },
+      "expect": {
+        "out": {
+          "equals": [
+            1,
+            "1"
+          ]
+        }
+      }
+    }
+  ]
+}

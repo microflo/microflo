@@ -1,0 +1,22 @@
+{
+  "name": "flow/Gate",
+  "topic": "component",
+  "component": "flow/Gate",
+  "cases": [
+    {
+      "name": "forwards when open",
+      "inputs": { "open": true, "in": "x" },
+      "expect": { "out": { "equals": "x" } }
+    },
+    {
+      "name": "drops when closed (default)",
+      "inputs": { "in": "x" },
+      "expect": { "out": [] }
+    },
+    {
+      "name": "forwards any payload type",
+      "inputs": { "open": true, "in": 42 },
+      "expect": { "out": { "equals": 42 } }
+    }
+  ]
+}

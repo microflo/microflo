@@ -1,0 +1,27 @@
+{
+  "name": "msg/GetStr",
+  "topic": "component",
+  "component": "msg/GetStr",
+  "cases": [
+    {
+      "name": "extracts a string field",
+      "inputs": { "key": "s", "record": { "s": "hello" } },
+      "expect": { "value": { "equals": "hello" }, "missing": [], "error": [] }
+    },
+    {
+      "name": "truncates strings over 64 bytes",
+      "inputs": { "key": "s", "record": { "s": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } },
+      "expect": { "value": { "equals": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } }
+    },
+    {
+      "name": "emits missing for absent keys",
+      "inputs": { "key": "s", "record": {} },
+      "expect": { "missing": { "equals": null } }
+    },
+    {
+      "name": "errors on a wrong-typed field",
+      "inputs": { "key": "n", "record": { "n": 7 } },
+      "expect": { "error": { "envelope": { "code": 2, "source": "msg/GetStr" } } }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "io/DigitalRead",
+  "component": "io/DigitalRead",
+  "io": { "digital": { "5": true } },
+  "cases": [
+    {
+      "name": "reads a high pin on poll",
+      "inputs": { "pin": 5, "poll": null },
+      "expect": { "value": { "equals": true } }
+    },
+    {
+      "name": "reads a low pin on poll",
+      "io": { "digital": { "5": false } },
+      "inputs": { "pin": 5, "poll": null },
+      "expect": { "value": { "equals": false } }
+    },
+    {
+      "name": "reads the pinned pin, not others",
+      "io": { "digital": { "5": false, "7": true } },
+      "inputs": { "pin": 7, "poll": null },
+      "expect": { "value": { "equals": true } }
+    }
+  ]
+}

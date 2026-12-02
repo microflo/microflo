@@ -1,0 +1,27 @@
+{
+  "name": "math/Compare",
+  "topic": "component",
+  "component": "math/Compare",
+  "cases": [
+    {
+      "name": "below the threshold",
+      "inputs": { "threshold": 10, "value": 5 },
+      "expect": { "below": { "equals": true }, "equal": { "equals": false }, "above": { "equals": false } }
+    },
+    {
+      "name": "equal to the threshold",
+      "inputs": { "threshold": 10, "value": 10 },
+      "expect": { "below": { "equals": false }, "equal": { "equals": true }, "above": { "equals": false } }
+    },
+    {
+      "name": "above the threshold",
+      "inputs": { "threshold": 10, "value": 15 },
+      "expect": { "below": { "equals": false }, "equal": { "equals": false }, "above": { "equals": true } }
+    },
+    {
+      "name": "defaults threshold to 0",
+      "inputs": { "value": -1 },
+      "expect": { "below": { "equals": true }, "above": { "equals": false } }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "flow/Const",
+  "topic": "component",
+  "component": "flow/Const",
+  "cases": [
+    {
+      "name": "emits the latched value on trigger",
+      "inputs": { "value": "hi", "trigger": null },
+      "expect": { "out": { "equals": "hi" } }
+    },
+    {
+      "name": "re-emits on every trigger",
+      "inputs": { "value": 7, "trigger": [null, null] },
+      "expect": { "out": { "equals": [7, 7] } }
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+# MicroFlo 2.0 — CI.
+#
+# Native: CMake build + Unity test suites (ctest), plus the PlatformIO native
+# test runner. Embedded: PlatformIO compile checks for the supported board
+# tiers (doc/modernization.md §5, §9). Workflow kept close to microReticulum's
+# and Dacar's CI so the three projects read alike.
+#
+# Third-party actions are pinned to full commit SHAs (supply-chain hygiene);
+# bump by resolving the new tag's SHA and updating the comment.
+
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: CMake native build + Unity tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The shared fbp-spec conformance suites live in the volvelle repo,
+      # whose origin is a Reticulum-mesh remote (rns://) that CI cannot
+      # clone. When a mirror becomes available, check it out to volvelle/
+      # here and the test_fbpspec suite runs automatically; until then the
+      # runner skips gracefully (doc/modernization.md §8.2).
+      - name: Suite directory note
+        run: |
+          if [ -d ../volvelle/platform/web/noflo/spec ]; then
+            echo "volvelle suites available"
+          else
+            echo "volvelle suites not reachable from CI; fbp-spec runner will skip"
+          fi
+
+      - name: Cache fetched dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: fetchcontent-${{ runner.os }}-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure
+        run: cmake -B build -S .
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  interop:
+    name: RNS/UDP interop (@reticulum/node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cache fetched dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: fetchcontent-${{ runner.os }}-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Configure
+        run: cmake -B build -S .
+
+      - name: Build runtime process
+        run: cmake --build build --target fbp_runtime_process
+
+      - name: Install interop driver dependencies
+        run: npm ci --prefix test/interop
+
+      # Real RNS over UDP: the driver discovers the runtime's fbp.runtime
+      # announce, establishes a Reticulum link and exercises the FBP 2.0
+      # surface end-to-end (doc/modernization.md §9). The tagged-UDP wire
+      # interop stays in the ctest job.
+      - name: Run RNS/UDP interop
+        run: node test/interop/interop_rns_test.mjs build/fbp_runtime_process
+
+      # Device-level conformance: the shared suites through the
+      # protocol-capable runner over the same RNS/UDP link (the pinned
+      # in-repo suite snapshot; §8.2)
+      - name: Run device-level fbp-spec
+        run: node test/interop/fbpspec_remote_test.mjs build/fbp_runtime_process
+
+  pio-native:
+    name: PlatformIO native tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: platformio.ini
+
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.platformio/.cache
+            ~/.platformio/packages
+            ~/.platformio/lib
+          key: pio-native-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+
+      - name: Run native tests
+        run: pio test --environment native
+
+  embedded:
+    name: PlatformIO compile check (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [esp32s3, nrf52840-dk-adafruit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: platformio.ini
+
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+
+      - name: Cache PlatformIO toolchains
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.platformio/.cache
+            ~/.platformio/packages
+            ~/.platformio/platforms
+            ~/.platformio/lib
+          key: pio-${{ matrix.env }}-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+
+      - name: Build target
+        run: pio run --environment ${{ matrix.env }}

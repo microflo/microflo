@@ -1,0 +1,27 @@
+{
+  "name": "msg/GetBytes",
+  "topic": "component",
+  "component": "msg/GetBytes",
+  "cases": [
+    {
+      "name": "extracts a field of any type",
+      "inputs": { "key": "b", "record": { "b": "payload" } },
+      "expect": { "value": { "equals": "payload" }, "missing": [], "error": [] }
+    },
+    {
+      "name": "extracts a nested map field",
+      "inputs": { "key": "b", "record": { "b": { "x": 1 } } },
+      "expect": { "value": { "equals": { "x": 1 } } }
+    },
+    {
+      "name": "emits missing for absent keys",
+      "inputs": { "key": "b", "record": {} },
+      "expect": { "missing": { "equals": null } }
+    },
+    {
+      "name": "errors on a non-map record",
+      "inputs": { "key": "b", "record": 5 },
+      "expect": { "error": { "envelope": { "code": 2, "source": "msg/GetBytes" } } }
+    }
+  ]
+}

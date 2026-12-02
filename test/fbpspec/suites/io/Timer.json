@@ -1,0 +1,26 @@
+{
+  "name": "io/Timer",
+  "component": "io/Timer",
+  "cases": [
+    {
+      "name": "starts silently on the first poll",
+      "inputs": [["interval", 100], ["poll", null]],
+      "expect": { "out": [] }
+    },
+    {
+      "name": "emits on the next poll after the interval",
+      "inputs": [["interval", 100], ["poll", null], ["__wait", 100], ["poll", null]],
+      "expect": { "out": { "equals": [null] } }
+    },
+    {
+      "name": "does not emit before the interval elapses",
+      "inputs": [["interval", 100], ["poll", null], ["__wait", 50], ["poll", null]],
+      "expect": { "out": [] }
+    },
+    {
+      "name": "emits once per interval",
+      "inputs": [["interval", 100], ["poll", null], ["__wait", 100], ["poll", null], ["__wait", 100], ["poll", null]],
+      "expect": { "out": { "equals": [null, null] } }
+    }
+  ]
+}

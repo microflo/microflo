@@ -1,0 +1,17 @@
+{
+  "name": "flow/ToBang",
+  "topic": "component",
+  "component": "flow/ToBang",
+  "cases": [
+    {
+      "name": "converts any packet to a bang",
+      "inputs": { "in": 42 },
+      "expect": { "out": { "equals": null } }
+    },
+    {
+      "name": "one bang per packet",
+      "inputs": { "in": ["a", "b"] },
+      "expect": { "out": { "equals": [null, null] } }
+    }
+  ]
+}

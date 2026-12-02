@@ -1,11 +1,7 @@
-node_modules/
-.build
 build
-/components/
-*.user*
+.pio/
+.DS_Store
 *~
 *.autosave
-test/result.*
-test/*.js
-lib/*.js
-test.microflo
+*.user*
+test/interop/node_modules/

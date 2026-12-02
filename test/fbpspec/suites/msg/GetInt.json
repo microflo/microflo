@@ -1,0 +1,27 @@
+{
+  "name": "msg/GetInt",
+  "topic": "component",
+  "component": "msg/GetInt",
+  "cases": [
+    {
+      "name": "extracts an integer field",
+      "inputs": { "key": "n", "record": { "n": 42 } },
+      "expect": { "value": { "equals": 42 }, "missing": [], "error": [] }
+    },
+    {
+      "name": "emits missing for absent keys",
+      "inputs": { "key": "n", "record": { "other": 1 } },
+      "expect": { "missing": { "equals": null }, "value": [], "error": [] }
+    },
+    {
+      "name": "errors on a non-map record",
+      "inputs": { "key": "n", "record": [[1, 2, 3]] },
+      "expect": { "error": { "envelope": { "code": 2, "source": "msg/GetInt" } }, "value": [], "missing": [] }
+    },
+    {
+      "name": "errors on a wrong-typed field",
+      "inputs": { "key": "s", "record": { "s": "text" } },
+      "expect": { "error": { "envelope": { "code": 2, "source": "msg/GetInt" } } }
+    }
+  ]
+}

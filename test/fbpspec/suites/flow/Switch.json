@@ -1,0 +1,22 @@
+{
+  "name": "flow/Switch",
+  "topic": "component",
+  "component": "flow/Switch",
+  "cases": [
+    {
+      "name": "routes to trueOut when select is true",
+      "inputs": { "select": true, "in": "x" },
+      "expect": { "trueOut": { "equals": "x" }, "falseOut": [] }
+    },
+    {
+      "name": "routes to falseOut by default",
+      "inputs": { "in": "x" },
+      "expect": { "trueOut": [], "falseOut": { "equals": "x" } }
+    },
+    {
+      "name": "routes each packet of a sequence",
+      "inputs": { "select": true, "in": ["a", "b"] },
+      "expect": { "trueOut": { "equals": ["a", "b"] }, "falseOut": [] }
+    }
+  ]
+}

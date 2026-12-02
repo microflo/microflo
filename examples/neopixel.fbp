@@ -1,7 +1,0 @@
-'6' -> PIN ledchain(LedChainNeoPixel)
-'30' -> PIXELS ledchain
-'[29, "0xFF00FF"]' -> IN ledchain
-'true' -> SHOW ledchain
-
-#INPORT=ledchain.IN:PIXEL
-#OUTPORT=ledchain.READY:READY
