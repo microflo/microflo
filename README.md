@@ -57,7 +57,7 @@ and/or submit [pull requests](https://github.com/microflo/microflo/pulls)!
 
 Changelog
 -----------
-[Past milestones](./CHANGES.md)
+[Past milestones](./CHANGELOG.md)
 
 
 ## Extending

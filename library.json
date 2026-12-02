@@ -61,7 +61,7 @@
 			"test",
 			"doc",
 			"LICENSE",
-			"CHANGES.md"
+			"CHANGELOG.md"
 		]
 	},
 	"include":
@@ -73,6 +73,6 @@
 		"test",
 		"doc",
 		"LICENSE",
-		"CHANGES.md"
+		"CHANGELOG.md"
 	]
 }

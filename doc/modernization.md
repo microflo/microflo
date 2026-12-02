@@ -212,7 +212,7 @@ Three documents must not drift; the alignment lands as one coordinated change se
 ## 12. Versioning, release, maintenance
 
 - Target version: **2.0.0**. The modernization lands as a pull request against master and is not merged imminently; the plan assumes review and landing are separate decisions.
-- CHANGES.md gains an Unreleased → 2.0.0 entry describing the breaking changes (protocol removal, value model, component ids, distribution).
+- CHANGES.md is reformatted to keep-a-changelog CHANGELOG.md, with an Unreleased → 2.0.0 entry describing the breaking changes (protocol removal, value model, component ids, distribution) and the M4 runtime work.
 - npm tombstoning (deprecating `microflo`, `microflo-core`, `microflo-arduino`, `microflo-contrib` with a pointer to PlatformIO) and PlatformIO registry publishing are maintainer release actions, performed manually when 2.0.0 is judged ready — not part of the implementation milestones.
 - Open maintenance question (recorded for the maintainer, outside this plan's scope): who maintains MicroFlo going forward, and at what cadence. The dependency policy (follow microReticulum/Dacar pins, minimal direct deps: microReticulum, MsgPack, ArduinoJson) is chosen partly to minimize that burden.
 
