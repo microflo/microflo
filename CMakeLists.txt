@@ -75,8 +75,11 @@ FetchContent_Declare(microreticulum
     # Local interop fix: microReticulum's PKCS7::pad zero-fills the padding
     # instead of the standard pad-length bytes, which breaks decrypt on
     # reticulum-js/Python peers (doc/modernization.md §9 interop). Reported
-    # upstream; drop the patch when the fix lands.
-    PATCH_COMMAND  "${CMAKE_SOURCE_DIR}/patches/apply-microreticulum-patch.sh" "${microreticulum-SOURCE_DIR}"
+    # upstream; drop the patch when the fix lands. The source dir must be
+    # passed via FETCHCONTENT_BASE_DIR: the per-name variable is not defined
+    # until after population, so it expands empty here and the script's
+    # -f guard silently skipped the patch (the CI-only interop failure).
+    PATCH_COMMAND  "${CMAKE_SOURCE_DIR}/patches/apply-microreticulum-patch.sh" "${FETCHCONTENT_BASE_DIR}/microreticulum-src"
 )
 FetchContent_MakeAvailable(microreticulum)
 if(TARGET MicroFlo)
