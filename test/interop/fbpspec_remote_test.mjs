@@ -336,8 +336,11 @@ let planeCounter = 0;
 // OTHER case cannot hide behind them.
 const KNOWN_WIRE_LIMITATIONS = new Set([
   // msg/SetField "errors when the record exceeds 512 bytes" injects a
-  // 600-byte string value; Str is capped at 255 B and the packet bound at
-  // 512 B on the wire (the shared value-model contract)
+  // 600-byte string value: over the 255-byte Str wire bound, so the value
+  // model correctly answers PAYLOAD_UNSUPPORTED (the upload carriage
+  // delivers the bytes fine — the value itself is out of model). The case
+  // exercises the component's limit check, which the in-process runner
+  // covers; on the wire it needs a suite rewrite to a ≤512-byte boundary
   "msg/SetField — errors when the record exceeds 512 bytes",
 ]);
 
@@ -584,6 +587,7 @@ async function runSuites(nodeName, suites, runtimeLog) {
         }
         failures.push(`${label}: ${err.message}`);
         console.error(`FBPSPEC FAIL: ${label}: ${err.message}`);
+        if (process.env.FBP_JS_DEBUG && err.stack) console.error(err.stack.split("\n").slice(0, 6).join("\n"));
       }
     }
   }

@@ -131,6 +131,8 @@ then always one small frame.
 
 ### Fix C — a spec-level oversized-frame mechanism (needed for constrained mesh paths)
 
+STATUS (2026-12, superseding the text below): the noflo side landed this as work document #57 (SPEC.md §7, `@noflo` 2.0.0-alpha.16): the `0x33 CMD_FRAME_REF` resource carriage, `0x23`/`0x28` request batching to the peer MDU, the `noflo/upload` path for over-MDU client payloads, and MDU-aware telemetry chunk-splitting. MicroFlo 2.0 implements the C++ side (the `0x33` carriage, the upload path, telemetry splitting) and its interop suite runs green against the reference client stack at alpha.16 — the interim chunk envelopes and the driver-side reassembly wrappers are removed. The remaining constraint is the value model itself, not framing: a 600-byte string payload exceeds the 255-byte Str wire bound and correctly answers PAYLOAD_UNSUPPORTED (the SetField suite case needs that rewrite regardless).
+
 Even with negotiation, real mesh paths cap link MTU near 500 (RNode 508,
 LoRa-class radios) — a ~3 KB manifest will never fit one packet there. The
 protocol needs a defined carriage for frames that exceed the link MDU. Two

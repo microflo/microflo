@@ -344,16 +344,19 @@ public:
         instance_->uploads_[slot].len = data.size();
         strncpy(instance_->uploads_[slot].token, token, sizeof(instance_->uploads_[slot].token) - 1);
         instance_->uploads_[slot].token[sizeof(instance_->uploads_[slot].token) - 1] = '\0';
-        // Reply: the msgpack {token} map (the reference client decodes it)
-        uint8_t buf[80];
-        MsgPack::Writer w(buf, sizeof(buf));
-        w.putMapHeader(1);
-        w.putStr("token", 5);
-        w.putStr(token, strlen(token));
-        if (!w.ok()) {
+        // Reply: the msgpack {token} map, bin-wrapped — the reference
+        // server's packb([request_id, {token}]) carries the encoded map as
+        // a bytes value, so the client's decode yields the encoded bytes
+        // for its own {token} unpack
+        uint8_t map[80];
+        MsgPack::Writer mw(map, sizeof(map));
+        mw.putMapHeader(1);
+        mw.putStr("token", 5);
+        mw.putStr(token, strlen(token));
+        if (!mw.ok()) {
             return RNS::Bytes();
         }
-        return RNS::Bytes(buf, w.size());
+        return binWrappedResponse(map, mw.size());
     }
 
     // The truncated SHA-256 hex of the bytes (the content-addressing token)
