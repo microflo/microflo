@@ -227,7 +227,12 @@ async function main() {
     });
 
     // The client identifies itself (zero-trust identity, §4)
-    await link.identify(clientIdentity);
+    link.addEventListener("data", (event) => {
+    console.log("EARLY-EV: ctx", event.detail?.packet?.contextByte,
+                "len", event.detail?.packet?.payload?.length,
+                "head", event.detail?.packet?.payload ? Buffer.from(event.detail.packet.payload).subarray(0, 6).toString("hex") : null);
+  });
+  await link.identify(clientIdentity);
     await waitFor(() => frames.length > 0, 15_000, "the auth response");
     const auth = decodeAuthResponse(frames[0]);
     check("handshake", () => {

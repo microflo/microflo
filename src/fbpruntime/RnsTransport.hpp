@@ -177,7 +177,19 @@ public:
         if (!instance_ || instance_->lastBaselineLen_ == 0) {
             return RNS::Bytes();
         }
-        return RNS::Bytes(instance_->lastBaseline_.data(), instance_->lastBaselineLen_);
+        // The response value here is the raw baseline bytes: per the mR
+        // callback contract (byte-identical to Python RNS's
+        // packb([request_id, response])), the callback returns the msgpack
+        // ENCODING of the value — a bin wrapping of the raw bytes. Encoded
+        // with the engine's bounded writer (the same putBin the frame
+        // chunking uses)
+        uint8_t wrapped[MICROFLO_MAX_FRAME_BYTES];
+        MsgPack::Writer w(wrapped, sizeof(wrapped));
+        w.putBin(instance_->lastBaseline_.data(), instance_->lastBaselineLen_);
+        if (!w.ok()) {
+            return RNS::Bytes();
+        }
+        return RNS::Bytes(wrapped, w.size());
     }
 
     void rememberBaseline(const char *hash, const uint8_t *data, size_t len) {

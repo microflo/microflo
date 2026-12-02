@@ -165,9 +165,12 @@ driver-side reassembly wrappers.
 
 - noflo monorepo packages at 2.0.0-alpha.15; @reticulum/core and
   @reticulum/node 0.10.2.
-- MicroFlo: microReticulum pinned at 40fa628 (two interop patches ride along
-  as a FetchContent patch: standard PKCS7 padding bytes, and msgpack-bin
-  encoding of the RESPONSE envelope payload — both reported upstream).
+- MicroFlo: microReticulum pinned at 40fa628 (one interop patch rides along
+  as a FetchContent patch: standard PKCS7 padding bytes — PR branch
+  `fix/pkcs7-standard-padding` against attermann/microReticulum master).
+  The link RESPONSE envelope needs no patch: mR's splice convention is
+  byte-identical to Python RNS given its documented callback contract; the
+  FBP baseline handler bin-wraps its raw bytes to meet it.
 - The MicroFlo-side reproduction commands: `cmake -B build -S . && cmake
   --build build`, then `node test/interop/interop_rns_test.mjs
   build/fbp_runtime_process` and `node test/interop/fbpspec_remote_test.mjs
