@@ -3,7 +3,9 @@
  * (https://github.com/attermann/microReticulum, Apache-2.0). Vendored because
  * the interface lives in the example tree upstream, not the shipped library;
  * this belongs upstream as a proper Interface implementation. Changes here:
- * include paths adjusted for the vendored location only.
+ * include paths adjusted for the vendored location; the WiFi path is
+ * ESP-specific (the ARDUINO guard would pull WiFi.h on any Arduino
+ * platform, e.g. nRF52, which has no WiFi)
  *
  * Licensed under the Apache License, Version 2.0 (the upstream project's
  * license); the enclosing MicroFlo project is MIT.
@@ -15,7 +17,7 @@
 #include <microReticulum/Bytes.h>
 #include <microReticulum/Type.h>
 
-#ifdef ARDUINO
+#if defined(ARDUINO_ARCH_ESP32) || defined(ARDUINO_ARCH_ESP8266)
 #include <WiFi.h>
 #include <WiFiUdp.h>
 //#include <AsyncUDP.h>

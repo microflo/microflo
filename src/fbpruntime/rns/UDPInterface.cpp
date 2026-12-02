@@ -16,7 +16,7 @@
 
 #include <memory>
 
-#ifndef ARDUINO
+#if !defined(ARDUINO_ARCH_ESP32) && !defined(ARDUINO_ARCH_ESP8266)
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <netdb.h>
@@ -79,7 +79,7 @@ UDPInterface::UDPInterface(const char* name /*= "UDPInterface"*/) : RNS::Interfa
 	TRACEF("UDPInterface: remote host: %s", _remote_host.c_str());
 	TRACEF("UDPInterface: remote port: %d", _remote_port);
  
-#ifdef ARDUINO
+#if defined(ARDUINO_ARCH_ESP32) || defined(ARDUINO_ARCH_ESP8266)
 	TRACEF("UDPInterface: wifi ssid: %s", _wifi_ssid.c_str());
 	TRACEF("UDPInterface: wifi password: %s", _wifi_password.c_str());
 
@@ -205,7 +205,7 @@ UDPInterface::UDPInterface(const char* name /*= "UDPInterface"*/) : RNS::Interfa
 }
 
 /*virtual*/ void UDPInterface::stop() {
-#ifdef ARDUINO
+#if defined(ARDUINO_ARCH_ESP32) || defined(ARDUINO_ARCH_ESP8266)
 #else
 	if (_socket > -1) {
 		close(_socket);
@@ -220,7 +220,7 @@ UDPInterface::UDPInterface(const char* name /*= "UDPInterface"*/) : RNS::Interfa
 
 	if (_online) {
 		// Check for incoming packet
-#ifdef ARDUINO
+#if defined(ARDUINO_ARCH_ESP32) || defined(ARDUINO_ARCH_ESP8266)
 		udp.parsePacket();
 		size_t len = udp.read(_buffer.writable(Type::Reticulum::MTU), Type::Reticulum::MTU);
 		if (len > 0) {
@@ -261,7 +261,7 @@ UDPInterface::UDPInterface(const char* name /*= "UDPInterface"*/) : RNS::Interfa
 	try {
 		if (_online) {
 			// Send packet
-#ifdef ARDUINO
+#if defined(ARDUINO_ARCH_ESP32) || defined(ARDUINO_ARCH_ESP8266)
 			udp.beginPacket(_remote_host.c_str(), _remote_port);
 			udp.write(data.data(), data.size());
 			udp.endPacket();

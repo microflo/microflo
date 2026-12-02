@@ -14,6 +14,13 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
+# GCC 15 (Ubuntu 26.04 CI) dropped the transitive <cstdint> includes the
+# pinned microReticulum relies on (its Memory.h compiles without a stdint
+# include under clang). Force-include the header into C++ compilations only,
+# the same workaround the PlatformIO env applies (and Dacar's) — see
+# platformio.ini [env] build_flags.
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include cstdint")
+
 # -----------------------------------------------------------------------------
 # Options
 # -----------------------------------------------------------------------------
