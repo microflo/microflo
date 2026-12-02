@@ -132,6 +132,222 @@ bool buildUpdate(MsgPack::Writer &w, const char *plane, const char *client,
 
 } // namespace
 
+// A graph with an exported inport: shared by the stream tests. The runtime
+// has already synced (handshake done) when this runs.
+static void buildCountGraphWithExport(TestHarness &h, const char *plane,
+                                      const char *publicName)
+{
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, plane, "cli", 1, 0x01, "count"));
+        w.putMapHeader(1);
+        w.putStr("component", 9);
+        w.putStr("math/Count", 10);
+        return w.ok();
+    });
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, plane, "cli", 2, 0x06, "x1"));
+        w.putMapHeader(3);
+        w.putStr("direction", 9);
+        w.putStr("in", 2);
+        w.putStr("public", 6);
+        w.putStr(publicName, strlen(publicName));
+        w.putStr("internal", 8);
+        w.putMapHeader(2);
+        w.putStr("node", 4);
+        w.putStr("count", 5);
+        w.putStr("port", 4);
+        w.putStr("inc", 3);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count); // no rejections
+}
+
+// The 0x49/0x4A client streams: open/eot bookkeeping with the reference's
+// rejection semantics (the remote fbp-spec runner's case flow requires
+// this surface)
+void testClientStreams(void) {
+    TestHarness h;
+    h.connect(1);
+    // Sync first: the CRDT ops need the runtime's clock (the sync reply
+    // initializes the epoch)
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putNil();
+        w.putStr("0000", 4);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    TEST_ASSERT_TRUE(h.transport.count >= 1);
+    h.transport.reset();
+    buildCountGraphWithExport(h, 0, "kick");
+
+    // 1. EOT without an open stream: INVALID_STATE
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x4A);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x4A, v);
+    }
+
+    // 2. Open a stream: no reply frame on success
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+
+    // 2. Double-open: INVALID_STATE
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.transport.count);
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x49, v);
+        TEST_ASSERT_TRUE(r.skip()); // plane
+        // detail map {reason, message?}
+        TEST_ASSERT_EQUAL(MsgPack::Type::Map, r.peek());
+        size_t pairs = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+        int reason = -1;
+        for (size_t i = 0; i < pairs; i++) {
+            const char *k = 0;
+            size_t klen = 0;
+            TEST_ASSERT_TRUE(r.readStr(k, klen));
+            if (klen == 6 && strncmp(k, "reason", klen) == 0) {
+                TEST_ASSERT_TRUE(r.readInt(v));
+                reason = v;
+            } else {
+                TEST_ASSERT_TRUE(r.skip());
+            }
+        }
+        TEST_ASSERT_EQUAL_INT(0x0A, reason);
+    }
+
+    // 4. Packets still flow into the open-stream port (0x47)
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x47);
+        w.putNil();
+        w.putStr("kick", 4);
+        w.putInt(7);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+
+    // 5. Unknown export: UNKNOWN_TARGET
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putNil();
+        w.putStr("nosuch", 6);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.transport.count);
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x49, v);
+        TEST_ASSERT_TRUE(r.skip()); // plane
+        TEST_ASSERT_EQUAL(MsgPack::Type::Map, r.peek());
+    }
+
+    // 6. Close the stream: no reply; reopening succeeds again
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x4A);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+
+    // 7. Plane drop clears the plane's streams: reopen the same plane id
+    //    after a drop and the open succeeds (no stale INVALID_STATE)
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putStr("fix1", 4);
+        w.putStr("unknown", 7);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    TEST_ASSERT_TRUE(h.transport.count >= 1);
+    h.transport.reset();
+    buildCountGraphWithExport(h, "fix1", "kick");
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putStr("fix1", 4);
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+    // Drop the plane: streams for it are cleared
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x15);
+        w.putStr("fix1", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.transport.count); // the 0x15 ack
+    // Re-sync the same plane id and reopen: succeeds (the stale entry is gone)
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putStr("fix1", 4);
+        w.putStr("unknown", 7);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    h.transport.reset();
+    buildCountGraphWithExport(h, "fix1", "kick");
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putStr("fix1", 4);
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+}
+
 void testHandshakeOnLinkEstablished(void) {
     TestHarness h;
     h.connect(1);
@@ -317,7 +533,7 @@ void testPlaneSyncAndOpRebuild(void) {
         w.putStr("in", 2);
         w.putStr("public", 6);
         w.putStr("kick", 4);
-        w.putStr("to", 2);
+        w.putStr("internal", 8);
         w.putMapHeader(2);
         w.putStr("node", 4);
         w.putStr("count", 5);
@@ -472,7 +688,7 @@ void testEphemeralFixturePlaneLifecycle(void) {
         w.putStr("in", 2);
         w.putStr("public", 6);
         w.putStr("inc", 3);
-        w.putStr("to", 2);
+        w.putStr("internal", 8);
         w.putMapHeader(2);
         w.putStr("node", 4);
         w.putStr("count", 5);
@@ -888,5 +1104,7 @@ int main(void) {
         RUN_TEST(testCapabilityDenied);
     if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "8"))
         RUN_TEST(testGraphModelEpochStability);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "9"))
+        RUN_TEST(testClientStreams);
     return UNITY_END();
 }

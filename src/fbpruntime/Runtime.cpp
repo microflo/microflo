@@ -150,6 +150,7 @@ struct FbpRuntime::Impl {
     size_t lastFrameLen;
     struct TelEvent {
         uint8_t type;
+        Plane *plane; // the plane the event belongs to (chunks group by it)
         char srcNode[MICROFLO_MAX_NODE_NAME + 1];
         char srcPort[MICROFLO_MAX_PORT_NAME + 1];
         char tgtNode[MICROFLO_MAX_NODE_NAME + 1];
@@ -192,8 +193,15 @@ FbpRuntime::FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &regis
     for (int i = 0; i < MICROFLO_MAX_SUBSCRIPTIONS; i++) {
         subs_[i].used = false;
         subs_[i].subId = 0;
+        subs_[i].subIdIsStr = false;
+        subs_[i].subIdStr[0] = '\0';
         subs_[i].peer = 0;
         subs_[i].flushIntervalMs = 0;
+    }
+    for (int i = 0; i < MICROFLO_MAX_STREAMS; i++) {
+        streams_[i].used = false;
+        streams_[i].planeIdx = -1;
+        streams_[i].port[0] = '\0';
     }
 
     planeCount_ = 1 + MICROFLO_MAX_EPHEMERAL_PLANES;
@@ -207,6 +215,7 @@ FbpRuntime::FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &regis
         planes_[i].queue = 0;
         planes_[i].running = false;
         planes_[i].epoch[0] = '\0';
+        planes_[i].mintCount = 0;
         for (int n = 0; n < MICROFLO_MAX_NODES; n++) {
             planes_[i].nodeIds[n][0] = '\0';
         }
@@ -250,6 +259,8 @@ void FbpRuntime::initCommon()
     for (int i = 0; i < MICROFLO_MAX_SUBSCRIPTIONS; i++) {
         subs_[i].used = false;
         subs_[i].subId = 0;
+        subs_[i].subIdIsStr = false;
+        subs_[i].subIdStr[0] = '\0';
         subs_[i].peer = 0;
         subs_[i].flushIntervalMs = 0;
     }
@@ -265,6 +276,7 @@ void FbpRuntime::initCommon()
         planes_[i].queue = 0;
         planes_[i].running = false;
         planes_[i].epoch[0] = '\0';
+        planes_[i].mintCount = 0;
         for (int n = 0; n < MICROFLO_MAX_NODES; n++) {
             planes_[i].nodeIds[n][0] = '\0';
         }
@@ -539,6 +551,7 @@ FbpRuntime::Plane *FbpRuntime::resolvePlane(const char *planeId, bool materializ
             planes_[i].network->setNotificationHandler(this);
             planes_[i].running = false;
             planes_[i].epoch[0] = '\0';
+        planes_[i].mintCount = 0;
             return &planes_[i];
         }
     }
@@ -704,6 +717,12 @@ void FbpRuntime::handleFrame(Peer &peer, const uint8_t *data, size_t len)
         break;
     case Cmd::PACKET_SEND:
         handlePacketSend(peer, r);
+        break;
+    case Cmd::STREAM_OPEN:
+        handleStreamOpen(peer, r);
+        break;
+    case Cmd::STREAM_EOT:
+        handleStreamEot(peer, r);
         break;
     case Cmd::GET_STATUS:
         handleGetStatus(peer);
@@ -876,14 +895,15 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
             return;
         }
     }
-    // client_id (string), logical_clock (uint): echoed on rejection
-    char clientId[MICROFLO_MAX_NODE_NAME + 1];
+    // client_id (string, up to 64 — the reference client uses a full
+    // identity-hash hex), logical_clock (uint): echoed on rejection
+    char clientId[65];
     clientId[0] = '\0';
     {
         const char *s = 0;
         size_t len = 0;
         if (args.peek() == MsgPack::Type::Str && args.readStr(s, len)
-                && len <= MICROFLO_MAX_NODE_NAME) {
+                && len <= 64) {
             memcpy(clientId, s, len);
             clientId[len] = '\0';
         } else {
@@ -1016,6 +1036,28 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
                 sawAny = true;
                 continue;
             }
+        } else if (keyLen == 8 && memcmp(key, "internal", 8) == 0
+                   && args.peek() == MsgPack::Type::Map) {
+            // Insert export: the internal ref carries the wired node/port
+            size_t refPairs = 0;
+            MsgPack::Reader ref = args;
+            if (ref.readMapHeader(refPairs)) {
+                for (size_t k = 0; k < refPairs; k++) {
+                    const char *rk = 0;
+                    size_t rkLen = 0;
+                    if (!ref.readStr(rk, rkLen)) break;
+                    if (rkLen == 4 && memcmp(rk, "node", 4) == 0) {
+                        ref.readStr(toNode, toNodeLen);
+                    } else if (rkLen == 4 && memcmp(rk, "port", 4) == 0) {
+                        ref.readStr(toPort, toPortLen);
+                    } else {
+                        ref.skip();
+                    }
+                }
+                args.seekTo(ref.position());
+                sawAny = true;
+                continue;
+            }
         } else if (keyLen == 4 && memcmp(key, "data", 4) == 0) {
             Packet p = packetFromValue(args);
             if (p.isData()) {
@@ -1036,7 +1078,10 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
             const char *s = 0;
             size_t len = 0;
             if (args.peek() == MsgPack::Type::Str && args.readStr(s, len)) {
-                directionOut = (len == 3 && memcmp(s, "out", 3) == 0);
+                // The fbp graph vocabulary is inport/outport; the compact
+                // in/out forms are accepted too
+                directionOut = (len == 7 && memcmp(s, "outport", 7) == 0)
+                    || (len == 3 && memcmp(s, "out", 3) == 0);
                 sawAny = true;
                 continue;
             }
@@ -1106,7 +1151,13 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
         memcpy(pn, publicName, publicNameLen); pn[publicNameLen] = '\0';
         memcpy(n, toNode, toNodeLen); n[toNodeLen] = '\0';
         memcpy(p, toPort, toPortLen); p[toPortLen] = '\0';
-        opErr = plane->model->addExport(entityId, directionOut, pn, n, p);
+        // Exports may arrive with a nil entity_id (the reference runner's
+        // fixture ops): mint a unique id — the public name collides when a
+        // component exports an inport and outport under the same name
+        char minted[16];
+        snprintf(minted, sizeof(minted), "x%d", ++plane->mintCount);
+        opErr = plane->model->addExport(entityId[0] ? entityId : minted, directionOut,
+                                        pn, n, p);
         break;
     }
     case OpType::TOMBSTONE:
@@ -1208,6 +1259,7 @@ void FbpRuntime::handlePlaneDrop(Peer &peer, MsgPack::Reader &args)
         return;
     }
     // Stop the plane's network and discard its state wholesale (§5)
+    clearStreamsForPlane((int)(plane - planes_));
     plane->running = false;
     plane->network->clearNodes();
     plane->model->reset();
@@ -1468,11 +1520,12 @@ void FbpRuntime::handleCompDetailReq(Peer &peer, MsgPack::Reader &args)
         return;
     }
     // [0x24, {name: {type, in: [...], out: [...]}}]
-    // Collect the requested names (bounded), then emit details for the
-    // resolvable ones
-    char wanted[16][MICROFLO_MAX_COMPONENT_NAME + 1];
+    // Collect the requested names (bounded; the full detail response frame
+    // is oversized and the mesh transport chunks it), then emit details for
+    // the resolvable ones
+    char wanted[64][MICROFLO_MAX_COMPONENT_NAME + 1];
     int wantedCount = 0;
-    for (size_t i = 0; i < names && wantedCount < 16; i++) {
+    for (size_t i = 0; i < names && wantedCount < 64; i++) {
         const char *n = 0;
         size_t len = 0;
         if (!args.readStr(n, len) || len > MICROFLO_MAX_COMPONENT_NAME) {
@@ -1539,9 +1592,35 @@ void FbpRuntime::handlePubsubSub(Peer &peer, MsgPack::Reader &args)
         return;
     }
     int32_t subId = 0;
-    if (args.peek() != MsgPack::Type::Int || !args.readInt(subId)) {
-        sendRejected(peer.id, Cmd::PUBSUB_SUB, 0, Reason::MALFORMED, "bad sub id");
-        return;
+    uint32_t subIdUsed = 0;
+    bool subIdIsStr = false;
+    char subIdStr[65];
+    subIdStr[0] = '\0';
+    {
+        const MsgPack::Type t = args.peek();
+        if (t == MsgPack::Type::Int) {
+            args.readInt(subId);
+            subIdUsed = (uint32_t)subId;
+        } else if (t == MsgPack::Type::Str) {
+            // The reference client uses string sub ids (e.g.
+            // "fbp-spec-runner"); hash them into the uint32 sub id space
+            const char *s = 0;
+            size_t len = 0;
+            if (!args.readStr(s, len) || len > 64) {
+                sendRejected(peer.id, Cmd::PUBSUB_SUB, 0, Reason::MALFORMED, "bad sub id");
+                return;
+            }
+            subIdIsStr = true;
+            memcpy(subIdStr, s, len);
+            subIdStr[len] = '\0';
+            subIdUsed = 0;
+            for (size_t i = 0; i < len; i++) {
+                subIdUsed = subIdUsed * 31 + (uint32_t)(uint8_t)s[i];
+            }
+        } else {
+            sendRejected(peer.id, Cmd::PUBSUB_SUB, 0, Reason::MALFORMED, "bad sub id");
+            return;
+        }
     }
     // target_type, target_id: skipped (whole-runtime subscription)
     args.skip();
@@ -1551,9 +1630,17 @@ void FbpRuntime::handlePubsubSub(Peer &peer, MsgPack::Reader &args)
         args.readInt(flush);
     }
     for (int i = 0; i < MICROFLO_MAX_SUBSCRIPTIONS; i++) {
-        if (!subs_[i].used || (subs_[i].peer == peer.id && subs_[i].subId == (uint32_t)subId)) {
+        if (!subs_[i].used || (subs_[i].peer == peer.id && subs_[i].subId == subIdUsed
+                && (subs_[i].subIdIsStr == subIdIsStr)
+                && (!subIdIsStr || strcmp(subs_[i].subIdStr, subIdStr) == 0))) {
             subs_[i].used = true;
-            subs_[i].subId = (uint32_t)subId;
+            subs_[i].subId = subIdUsed;
+            subs_[i].subIdIsStr = subIdIsStr;
+            if (subIdIsStr) {
+                strcpy(subs_[i].subIdStr, subIdStr);
+            } else {
+                subs_[i].subIdStr[0] = '\0';
+            }
             subs_[i].peer = peer.id;
             subs_[i].flushIntervalMs = (uint32_t)(flush > 0 ? flush : 0);
             return;
@@ -1607,12 +1694,12 @@ void FbpRuntime::handleRunCtrl(Peer &peer, MsgPack::Reader &args)
     case 0x01: // Pause: stop processing; queued packets keep buffering
         plane->running = false;
         plane->network->stop();
-        recordLifecycle(Lifecycle::PAUSED);
+        recordLifecycle(Lifecycle::PAUSED, *plane);
         break;
     case 0x02: // Resume
         plane->running = true;
         plane->network->start();
-        recordLifecycle(Lifecycle::RESUMED);
+        recordLifecycle(Lifecycle::RESUMED, *plane);
         break;
     case 0x03: // Step: not served (§7.4: pause/resume/start/stop)
         sendRejected(peer.id, Cmd::RUN_CTRL, planeId, Reason::UNSUPPORTED, 0);
@@ -1620,12 +1707,12 @@ void FbpRuntime::handleRunCtrl(Peer &peer, MsgPack::Reader &args)
     case 0x04: // Start
         plane->running = true;
         plane->network->start();
-        recordLifecycle(Lifecycle::START);
+        recordLifecycle(Lifecycle::START, *plane);
         break;
     case 0x05: // Stop
         plane->running = false;
         plane->network->stop();
-        recordLifecycle(Lifecycle::STOP);
+        recordLifecycle(Lifecycle::STOP, *plane);
         break;
     default:
         sendRejected(peer.id, Cmd::RUN_CTRL, planeId, Reason::MALFORMED, "bad action");
@@ -1721,6 +1808,163 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
     plane->network->sendMessageTo(tgt, portIdx, payload);
 }
 
+// ---------------------------------------------------------------------------
+// client streams (0x49/0x4A)
+//
+// A stream holds an exported inport open across many 0x47 packets until
+// the EOT — the remote fbp-spec runner's case flow requires it. This
+// engine has no EOT-driven auto-stop, so the open state is bookkeeping:
+// the port stays connected, packets enqueue as usual, and the EOT just
+// closes the stream. No success reply matches the reference's
+// fire-and-forget pattern; failures answer 0x17.
+
+void FbpRuntime::clearStreamsForPlane(int planeIdx)
+{
+    for (int i = 0; i < MICROFLO_MAX_STREAMS; i++) {
+        if (streams_[i].used && streams_[i].planeIdx == planeIdx) {
+            streams_[i].used = false;
+            streams_[i].planeIdx = -1;
+            streams_[i].port[0] = '\0';
+        }
+    }
+}
+
+void FbpRuntime::handleStreamOpen(Peer &peer, MsgPack::Reader &args)
+{
+    if (!hasCapability(peer, Capability::LIFECYCLE_CTRL)) {
+        sendRejected(peer.id, Cmd::STREAM_OPEN, 0, Reason::PERMISSION_DENIED, 0);
+        return;
+    }
+    char planeId[MICROFLO_MAX_NODE_NAME + 1];
+    planeId[0] = '\0';
+    {
+        const MsgPack::Type t = args.peek();
+        if (t == MsgPack::Type::Nil) {
+            args.readNil();
+        } else if (t == MsgPack::Type::Str) {
+            const char *s = 0;
+            size_t len = 0;
+            if (!args.readStr(s, len) || len > MICROFLO_MAX_NODE_NAME) {
+                sendRejected(peer.id, Cmd::STREAM_OPEN, 0, Reason::MALFORMED, "bad plane id");
+                return;
+            }
+            memcpy(planeId, s, len);
+            planeId[len] = '\0';
+        } else {
+            sendRejected(peer.id, Cmd::STREAM_OPEN, 0, Reason::MALFORMED, "bad plane id");
+            return;
+        }
+    }
+    const char *portName = 0;
+    size_t portLen = 0;
+    if (args.peek() != MsgPack::Type::Str || !args.readStr(portName, portLen)
+            || portLen == 0 || portLen > MICROFLO_MAX_EXPORT_NAME) {
+        sendRejected(peer.id, Cmd::STREAM_OPEN, planeId, Reason::MALFORMED, "bad port");
+        return;
+    }
+    char port[MICROFLO_MAX_EXPORT_NAME + 1];
+    memcpy(port, portName, portLen);
+    port[portLen] = '\0';
+
+    uint8_t reason = Reason::UNSPECIFIED;
+    Plane *plane = resolvePlane(planeId, false, reason);
+    if (!plane) {
+        sendRejected(peer.id, Cmd::STREAM_OPEN, planeId, reason, 0);
+        return;
+    }
+
+    // The stream target is an exported inport of the plane
+    bool found = false;
+    for (int i = 0; i < plane->model->liveExportCount(); i++) {
+        const ModelExport *e = plane->model->liveExportAt(i);
+        if (!e->isOutport && strcmp(e->publicName, port) == 0) {
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        sendRejected(peer.id, Cmd::STREAM_OPEN, planeId, Reason::UNKNOWN_TARGET, "unknown export");
+        return;
+    }
+
+    // One stream per (plane, port)
+    for (int i = 0; i < MICROFLO_MAX_STREAMS; i++) {
+        if (streams_[i].used && streams_[i].planeIdx == (int)(plane - planes_)
+                && strcmp(streams_[i].port, port) == 0) {
+            sendRejected(peer.id, Cmd::STREAM_OPEN, planeId, Reason::INVALID_STATE,
+                         "a client stream is already open on that port");
+            return;
+        }
+    }
+    for (int i = 0; i < MICROFLO_MAX_STREAMS; i++) {
+        if (!streams_[i].used) {
+            streams_[i].used = true;
+            streams_[i].planeIdx = (int)(plane - planes_);
+            memcpy(streams_[i].port, port, portLen);
+            streams_[i].port[portLen] = '\0';
+            return;
+        }
+    }
+    sendRejected(peer.id, Cmd::STREAM_OPEN, planeId, Reason::LINK_SATURATED,
+                 "stream table full");
+}
+
+void FbpRuntime::handleStreamEot(Peer &peer, MsgPack::Reader &args)
+{
+    if (!hasCapability(peer, Capability::LIFECYCLE_CTRL)) {
+        sendRejected(peer.id, Cmd::STREAM_EOT, 0, Reason::PERMISSION_DENIED, 0);
+        return;
+    }
+    char planeId[MICROFLO_MAX_NODE_NAME + 1];
+    planeId[0] = '\0';
+    {
+        const MsgPack::Type t = args.peek();
+        if (t == MsgPack::Type::Nil) {
+            args.readNil();
+        } else if (t == MsgPack::Type::Str) {
+            const char *s = 0;
+            size_t len = 0;
+            if (!args.readStr(s, len) || len > MICROFLO_MAX_NODE_NAME) {
+                sendRejected(peer.id, Cmd::STREAM_EOT, 0, Reason::MALFORMED, "bad plane id");
+                return;
+            }
+            memcpy(planeId, s, len);
+            planeId[len] = '\0';
+        } else {
+            sendRejected(peer.id, Cmd::STREAM_EOT, 0, Reason::MALFORMED, "bad plane id");
+            return;
+        }
+    }
+    const char *portName = 0;
+    size_t portLen = 0;
+    if (args.peek() != MsgPack::Type::Str || !args.readStr(portName, portLen)
+            || portLen == 0 || portLen > MICROFLO_MAX_EXPORT_NAME) {
+        sendRejected(peer.id, Cmd::STREAM_EOT, planeId, Reason::MALFORMED, "bad port");
+        return;
+    }
+    char port[MICROFLO_MAX_EXPORT_NAME + 1];
+    memcpy(port, portName, portLen);
+    port[portLen] = '\0';
+
+    uint8_t reason = Reason::UNSPECIFIED;
+    Plane *plane = resolvePlane(planeId, false, reason);
+    if (!plane) {
+        sendRejected(peer.id, Cmd::STREAM_EOT, planeId, reason, 0);
+        return;
+    }
+    for (int i = 0; i < MICROFLO_MAX_STREAMS; i++) {
+        if (streams_[i].used && streams_[i].planeIdx == (int)(plane - planes_)
+                && strcmp(streams_[i].port, port) == 0) {
+            streams_[i].used = false;
+            streams_[i].planeIdx = -1;
+            streams_[i].port[0] = '\0';
+            return;
+        }
+    }
+    sendRejected(peer.id, Cmd::STREAM_EOT, planeId, Reason::INVALID_STATE,
+                 "no open stream on that port");
+}
+
 void FbpRuntime::handleGetStatus(Peer &peer)
 {
     if (!hasCapability(peer, Capability::GRAPH_READ)) {
@@ -1784,6 +2028,7 @@ void FbpRuntime::packetSent(const Message &m, const Component *sender, MicroFlo:
             }
             Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
             ev.type = EventType::DATA;
+            ev.plane = impl_->activePlane;
             strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
             strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
             strncpy(ev.tgtNode, e->toNode, MICROFLO_MAX_NODE_NAME);
@@ -1795,6 +2040,7 @@ void FbpRuntime::packetSent(const Message &m, const Component *sender, MicroFlo:
         if (!emitted) {
             Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
             ev.type = EventType::DATA;
+            ev.plane = impl_->activePlane;
             strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
             strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
             ev.hasTgt = false;
@@ -1809,13 +2055,14 @@ void FbpRuntime::emitDebug(DebugLevel level, DebugId id)
     (void)id;
 }
 
-void FbpRuntime::recordLifecycle(uint8_t transition)
+void FbpRuntime::recordLifecycle(uint8_t transition, Plane &plane)
 {
     if (impl_->eventCount >= MICROFLO_TELEMETRY_EVENTS) {
         return;
     }
     Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
     ev.type = EventType::LIFECYCLE;
+    ev.plane = &plane;
     ev.srcNode[0] = '\0';
     ev.srcPort[0] = '\0';
     ev.hasTgt = false;
@@ -1828,48 +2075,76 @@ void FbpRuntime::flushTelemetry()
         return;
     }
     const long now = io_->TimerCurrentMs();
-    Plane &plane = impl_->activePlane ? *impl_->activePlane : *mainPlane();
+
+    // Group the buffered events by their plane: a chunk carries exactly
+    // one plane's id, and consumers filter per plane (the remote fbp-spec
+    // runner matches chunk.planeId)
+    int groupCount = 0;
+    Plane *groups[MICROFLO_TELEMETRY_EVENTS];
+    for (int e = 0; e < impl_->eventCount; e++) {
+        Plane *p = impl_->events[e].plane;
+        bool seen = false;
+        for (int g = 0; g < groupCount; g++) {
+            if (groups[g] == p) {
+                seen = true;
+                break;
+            }
+        }
+        if (!seen) {
+            groups[groupCount++] = p;
+        }
+    }
 
     for (int s = 0; s < MICROFLO_MAX_SUBSCRIPTIONS; s++) {
         if (!subs_[s].used) {
             continue;
         }
-        // [0x32, sub_id, plane_id, base_timestamp_ms, [events]]
-        uint8_t buf[MICROFLO_MAX_FRAME_BYTES];
-        MsgPack::Writer w(buf, sizeof(buf));
-        w.putArrayHeader(5);
-        w.putInt(Cmd::FLOWTRACE_CHUNK);
-        w.putInt((int32_t)subs_[s].subId);
-        if (plane.id[0]) {
-            w.putStr(plane.id, strlen(plane.id));
-        } else {
-            w.putNil();
-        }
-        w.putInt((int32_t)(now - impl_->bootMs));
-        w.putArrayHeader((size_t)impl_->eventCount);
-        for (int e = 0; e < impl_->eventCount; e++) {
-            const Impl::TelEvent &ev = impl_->events[e];
-            w.putArrayHeader(3);
-            w.putInt(0); // delta: coarse cadence is runtime policy
-            w.putInt(ev.type);
-            if (ev.type == EventType::DATA) {
-                // [src, tgt, value] envelope; refs are [node_id, port]
-                w.putArrayHeader(3);
-                writeRef(w, ev.srcNode, ev.srcPort);
-                if (ev.hasTgt) {
-                    writeRef(w, ev.tgtNode, ev.tgtPort);
-                } else {
-                    w.putNil();
-                }
-                writePacketValue(w, ev.pkt);
-            } else if (ev.type == EventType::LIFECYCLE) {
-                w.putInt(ev.pkt.asInt());
+        for (int g = 0; g < groupCount; g++) {
+            Plane &plane = groups[g] ? *groups[g] : *mainPlane();
+            // [0x32, sub_id, plane_id, base_timestamp_ms, [events]]
+            uint8_t buf[MICROFLO_MAX_FRAME_BYTES];
+            MsgPack::Writer w(buf, sizeof(buf));
+            w.putArrayHeader(5);
+            w.putInt(Cmd::FLOWTRACE_CHUNK);
+            if (subs_[s].subIdIsStr) {
+                w.putStr(subs_[s].subIdStr, strlen(subs_[s].subIdStr));
+            } else {
+                w.putInt((int32_t)subs_[s].subId);
+            }
+            if (plane.id[0]) {
+                w.putStr(plane.id, strlen(plane.id));
             } else {
                 w.putNil();
             }
-        }
-        if (w.ok()) {
-            transport_->sendFrame(subs_[s].peer, buf, w.size());
+            w.putInt((int32_t)(now - impl_->bootMs));
+            w.putArrayHeader((size_t)impl_->eventCount);
+            for (int e = 0; e < impl_->eventCount; e++) {
+                if (impl_->events[e].plane != groups[g]) {
+                    continue;
+                }
+                const Impl::TelEvent &ev = impl_->events[e];
+                w.putArrayHeader(3);
+                w.putInt(0); // delta: coarse cadence is runtime policy
+                w.putInt(ev.type);
+                if (ev.type == EventType::DATA) {
+                    // [src, tgt, value] envelope; refs are [node_id, port]
+                    w.putArrayHeader(3);
+                    writeRef(w, ev.srcNode, ev.srcPort);
+                    if (ev.hasTgt) {
+                        writeRef(w, ev.tgtNode, ev.tgtPort);
+                    } else {
+                        w.putNil();
+                    }
+                    writePacketValue(w, ev.pkt);
+                } else if (ev.type == EventType::LIFECYCLE) {
+                    w.putInt(ev.pkt.asInt());
+                } else {
+                    w.putNil();
+                }
+            }
+            if (w.ok()) {
+                transport_->sendFrame(subs_[s].peer, buf, w.size());
+            }
         }
     }
     impl_->eventCount = 0;

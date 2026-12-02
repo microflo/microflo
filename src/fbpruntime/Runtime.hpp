@@ -122,6 +122,8 @@ namespace Cmd {
     const uint8_t RUN_CTRL = 0x40;
     const uint8_t PACKET_SEND = 0x47;
     const uint8_t GET_STATUS = 0x48;
+    const uint8_t STREAM_OPEN = 0x49;
+    const uint8_t STREAM_EOT = 0x4A;
 }
 
 // The peer identity as the transport reports it (Reticulum link identity
@@ -182,6 +184,9 @@ public:
 #ifndef MICROFLO_MAX_EPHEMERAL_PLANES
 #define MICROFLO_MAX_EPHEMERAL_PLANES 1
 #endif
+#ifndef MICROFLO_MAX_STREAMS
+#define MICROFLO_MAX_STREAMS 8
+#endif
 
 class GraphModel;
 
@@ -236,8 +241,21 @@ private:
     struct Subscription {
         bool used;
         uint32_t subId;
+        bool subIdIsStr;
+        char subIdStr[65];
         uintptr_t peer;
         uint32_t flushIntervalMs;
+    };
+
+    // A client stream held open on an exported inport (0x49/0x4A): the
+    // reference attaches a driver socket so the network's end predicate
+    // never fires while the stream is open; this engine has no EOT-driven
+    // auto-stop, so the state is bookkeeping — the port stays connected
+    // across 0x47 packets until the EOT
+    struct Stream {
+        bool used;
+        int planeIdx; // index into planes_
+        char port[MICROFLO_MAX_EXPORT_NAME + 1];
     };
 
     struct Plane {
@@ -249,6 +267,7 @@ private:
         FixedMessageQueue *queue;
         bool running;
         char epoch[65];
+        int mintCount; // synthetic entity ids for nil-id export ops
         // NodeId-1 -> graph model entity id (refreshed at rebuild)
         char nodeIds[MICROFLO_MAX_NODES][MICROFLO_MAX_NODE_NAME + 1];
     };
@@ -277,12 +296,15 @@ private:
     void handlePubsubSub(Peer &peer, MsgPack::Reader &args);
     void handleRunCtrl(Peer &peer, MsgPack::Reader &args);
     void handlePacketSend(Peer &peer, MsgPack::Reader &args);
+    void handleStreamOpen(Peer &peer, MsgPack::Reader &args);
+    void handleStreamEot(Peer &peer, MsgPack::Reader &args);
+    void clearStreamsForPlane(int planeIdx);
     void handleGetStatus(Peer &peer);
 
     // telemetry
     void recordData(const Plane &plane, const Component *sender,
                     MicroFlo::PortId senderPort, const Packet &pkt);
-    void recordLifecycle(uint8_t transition);
+    void recordLifecycle(uint8_t transition, Plane &plane);
     void flushTelemetry();
 
     Peer *findPeer(uintptr_t id);
@@ -300,6 +322,7 @@ private:
     char nodeName_[MICROFLO_MAX_NODE_NAME + 1];
     Peer peers_[MICROFLO_MAX_PEERS];
     Subscription subs_[MICROFLO_MAX_SUBSCRIPTIONS];
+    Stream streams_[MICROFLO_MAX_STREAMS];
 
     Plane *planes_;
     int planeCount_;
