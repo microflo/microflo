@@ -96,6 +96,12 @@ jobs:
       - name: Run RNS/UDP interop
         run: node test/interop/interop_rns_test.mjs build/fbp_runtime_process
 
+      # Device-level conformance: the shared suites through the
+      # protocol-capable runner over the same RNS/UDP link (the pinned
+      # in-repo suite snapshot; §8.2)
+      - name: Run device-level fbp-spec
+        run: node test/interop/fbpspec_remote_test.mjs build/fbp_runtime_process
+
   pio-native:
     name: PlatformIO native tests
     runs-on: ubuntu-latest

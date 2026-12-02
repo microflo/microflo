@@ -61,9 +61,11 @@ TransportCore.STAMP_PATH_REQUESTS = false;
 const RUNTIME_PORT = Number(process.env.FBP_INTEROP_PORT || 4555);
 const DRIVER_PORT = RUNTIME_PORT + 1;
 const RUNTIME_BIN = process.argv[2] || "../fbp_runtime_process";
+// Default: the pinned in-repo suite snapshot (CI-runnable); point at a
+// volvelle checkout to iterate against the live suites
 const SUITE_DIR =
   process.argv[3] ||
-  join(import.meta.dirname, "..", "..", "..", "volvelle", "platform", "web", "noflo", "spec");
+  join(import.meta.dirname, "..", "fbpspec", "suites");
 
 const MAX_CHUNKS = 64;
 

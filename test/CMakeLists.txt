@@ -43,10 +43,19 @@ endforeach()
 # The in-process fbp-spec runner (doc/modernization.md §8.2). Runs the
 # shared volvelle suites from a sibling checkout when available; CTest
 # passes the suite dir so both layouts work.
-if(IS_DIRECTORY "${PROJECT_SOURCE_DIR}/../volvelle/platform/web/noflo/spec")
+#
+# The shared suites are copied into test/fbpspec/suites/ as a pinned
+# snapshot (volvelle rev 7703d09, 2026-12) so conformance runs in CI,
+# where the volvelle checkout (an rns:// mesh remote) is not reachable.
+# Refresh the copy when the volvelle suites change; point
+# FBP_FBPSPEC_SUITE_DIR at a volvelle checkout to test against the live
+# suites during shared-contract iteration.
+set(FBP_FBPSPEC_SUITE_DIR "${PROJECT_SOURCE_DIR}/test/fbpspec/suites" CACHE PATH
+    "fbp-spec suite directory (default: the pinned snapshot)")
+if(IS_DIRECTORY "${FBP_FBPSPEC_SUITE_DIR}")
     add_executable(test_fbpspec test_fbpspec/test_fbpspec.cpp)
     target_include_directories(test_fbpspec PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test_fbpspec")
     target_link_libraries(test_fbpspec PRIVATE MicroFlo)
     add_test(NAME test_fbpspec
-             COMMAND test_fbpspec "${PROJECT_SOURCE_DIR}/../volvelle/platform/web/noflo/spec")
+             COMMAND test_fbpspec "${FBP_FBPSPEC_SUITE_DIR}")
 endif()
