@@ -70,18 +70,19 @@ void testStrPacket(void) {
 }
 
 void testStrPacketUtf8Boundary(void) {
-	// 64-byte cap; fill with 2-byte sequences (e.g. 0xC3 0xA5 = å). A cap of
-	// 64 fits 31 complete 2-byte code points (62 bytes); the 63rd byte would
-	// be a lead byte with its continuation dropped, so truncation lands on 62.
+	// 255-byte cap; fill with 2-byte sequences (e.g. 0xC3 0xA5 = å). The
+	// truncation must never split a code point: byte count stays even, so
+	// an odd cap lands one byte short
 	char utf[MICROFLO_MAX_STR_BYTES + 4];
-	for (size_t i = 0; i < sizeof(utf); i += 2) {
+	for (size_t i = 0; i + 1 < sizeof(utf); i += 2) {
 		utf[i] = (char)0xC3;
 		utf[i + 1] = (char)0xA5;
 	}
 	const Packet p = Packet::makeStr(utf, sizeof(utf));
-	TEST_ASSERT_EQUAL_UINT32(MICROFLO_MAX_STR_BYTES, p.strLength());
+	// Never splits a code point: byte count is even, so an odd cap lands
+	// exactly one byte short
+	TEST_ASSERT_EQUAL_UINT32(MICROFLO_MAX_STR_BYTES - 1, p.strLength());
 	TEST_ASSERT_TRUE(p.asStr() != 0);
-	// Never splits a code point: byte count is even
 	TEST_ASSERT_EQUAL_UINT32(0, p.strLength() % 2);
 }
 

@@ -234,11 +234,12 @@ void testIipNullIsBang(void) {
 }
 
 void testIipTooLongStringRejected(void) {
-    // 65 'a' characters: one over the 64-byte Str limit
+    // 256 'a' characters: one over the 255-byte Str limit (the shared
+    // value-model contract)
     const char *graph =
         "{\"processes\": {\"m\": {\"component\": \"test/LatchMath\"}},"
         "\"connections\": ["
-        "  {\"src\": {\"data\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},"
+        "  {\"src\": {\"data\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},"
         "   \"tgt\": {\"process\": \"m\", \"port\": \"value\"}}"
         "]}";
     TestHarness h;

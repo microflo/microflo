@@ -18,7 +18,9 @@
 
 // Compile-time buffer sizes so Tier 2 boards can trade down
 #ifndef MICROFLO_MAX_STR_BYTES
-#define MICROFLO_MAX_STR_BYTES 64
+// The shared value-model contract: Str is a bounded UTF-8 string, max 255
+// bytes (a uint8 length prefix bounds the static slot)
+#define MICROFLO_MAX_STR_BYTES 255
 #endif
 #ifndef MICROFLO_MAX_PACKET_BYTES
 #define MICROFLO_MAX_PACKET_BYTES 512

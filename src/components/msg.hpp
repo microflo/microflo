@@ -125,8 +125,12 @@ protected:
                         send(Packet::makeError(ErrorCode::ERR_BAD_INPUT, name, "field has the wrong type"), errorPort);
                         return;
                     }
-                    // makeStr truncates at a UTF-8 code-point boundary <= 64 B
-                    send(Packet::makeStr(s, slen), valuePort);
+                    // The GetStr field-value cap is 64 bytes (the
+                    // component's tighter bound over the 255-byte Str
+                    // wire limit; pinned by the shared conformance suite)
+                    char capped[MICROFLO_MAX_STR_BYTES + 1];
+                    const size_t cut = utf8TruncateTo(capped, 65, s, slen);
+                    send(Packet::makeStr(capped, cut), valuePort);
                     return;
                 }
                 case msg_detail::WantKind::Bool: {

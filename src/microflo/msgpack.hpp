@@ -147,7 +147,9 @@ public:
     bool putFloat(double v) {
         uint64_t bits = 0;
         memcpy(&bits, &v, sizeof(bits));
-        return byte(0xCB) && byte64(swap64(bits));
+        // msgpack float64 is big-endian IEEE754: byte64 writes the u64
+        // in network order
+        return byte(0xCB) && byte64(bits);
     }
 
 private:
@@ -322,8 +324,8 @@ public:
         const uint8_t b = buf_[pos_++];
         if (b == 0xCA) { // float32
             uint32_t u = 0;
+            // readU32 assembles big-endian: the value is the bit pattern
             if (!readU32(u)) return fail();
-            u = swap32(u);
             float f = 0.0f;
             memcpy(&f, &u, sizeof(f));
             v = (double)f;
@@ -332,7 +334,6 @@ public:
         if (b == 0xCB) { // float64
             uint64_t u = 0;
             if (!readU64(u)) return fail();
-            u = swap64(u);
             memcpy(&v, &u, sizeof(v));
             return true;
         }
