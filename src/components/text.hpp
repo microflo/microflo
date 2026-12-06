@@ -53,10 +53,11 @@ struct Token {
 
 // Scans one token at *pos in [buf, buf+len), advancing *pos past it.
 // Whitespace between tokens is skipped. Lexical classes are generic and
-// format-free: identifiers [0-9A-Za-z_/-]+, single-character punctuation,
-// single-quoted strings (backslash escapes), JSON literals ({..}, [..],
-// digits, double-quoted strings — balanced scanning), with errors
-// reported as an error token so callers can surface them.
+// format-free: identifiers [A-Za-z_/-] with [0-9A-Za-z_/-] continuation,
+// single-character punctuation, single-quoted strings (backslash escapes),
+// JSON literals (numbers, {..}, [..], double-quoted strings — balanced
+// scanning), with errors reported as an error token so callers can
+// surface them.
 inline Token scanToken(const char *buf, size_t len, size_t *pos)
 {
     Token t;
@@ -83,6 +84,51 @@ inline Token scanToken(const char *buf, size_t len, size_t *pos)
         t.kind = "comment";
         t.len = p - t.start;
         t.isBin = true;
+    } else if (isDigit(c) || (c == '-' && p + 1 < len && (isDigit(buf[p + 1]) || buf[p + 1] == '.'))) {
+        // JSON number literal (signed decimal, optional fraction and
+        // exponent). Scanned with a strict grammar; malformed sequences
+        // fall back to the identifier class.
+        size_t q = p;
+        if (buf[q] == '-') {
+            q++;
+        }
+        while (q < len && isDigit(buf[q])) {
+            q++;
+        }
+        bool ok = q > t.start;
+        if (ok && q < len && buf[q] == '.') {
+            q++;
+            const size_t frac = q;
+            while (q < len && isDigit(buf[q])) {
+                q++;
+            }
+            ok = q > frac;
+        }
+        if (ok && q < len && (buf[q] == 'e' || buf[q] == 'E')) {
+            q++;
+            if (q < len && (buf[q] == '+' || buf[q] == '-')) {
+                q++;
+            }
+            const size_t exp = q;
+            while (q < len && isDigit(buf[q])) {
+                q++;
+            }
+            ok = q > exp;
+        }
+        if (ok) {
+            t.kind = "json";
+            t.len = q - t.start;
+            t.isBin = true;
+            *pos = q;
+            return t;
+        }
+        // not a valid number: scan as identifier
+        p = t.start;
+        while (p < len && isIdentChar(buf[p])) {
+            p++;
+        }
+        t.kind = "ident";
+        t.len = p - t.start;
     } else if (isIdentStart(c)) {
         while (p < len && isIdentChar(buf[p])) {
             p++;

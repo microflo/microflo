@@ -370,7 +370,7 @@ void testScanIdentClassIncludesSlashesAndDashes(void) {
     TEST_ASSERT_TRUE(memcmp(t.value, "core/my-comp_1", 14) == 0);
     h.in(scan, 1, Packet::bang());
     TEST_ASSERT_TRUE(decodeToken(c.at(0, 1), t));
-    TEST_ASSERT_EQUAL_STRING("ident", t.kind);
+    TEST_ASSERT_EQUAL_STRING("json", t.kind);
     TEST_ASSERT_EQUAL_INT(2, (int)t.valueLen);
     TEST_ASSERT_TRUE(memcmp(t.value, "42", 2) == 0);
 }
