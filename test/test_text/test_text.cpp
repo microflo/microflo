@@ -811,6 +811,8 @@ int main(void) {
     RUN_TEST(testStartsWithMatchAndRest);
     RUN_TEST(testConcatJoinsAndLimits);
     RUN_TEST(testFromIntRendersDecimal);
+    RUN_TEST(testReplaceSubstitutesCharset);
+    RUN_TEST(testToIntParsesSignedDecimal);
     RUN_TEST(testJoinAccumulatesAndChunks);
     RUN_TEST(testJoinLimitResets);
     RUN_TEST(testCutExtractsFieldsPositionally);

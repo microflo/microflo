@@ -649,6 +649,65 @@ public:
     }
 };
 
+// text/ToInt: parses a signed decimal integer. Emits the value on out
+// and whether the whole (trimmed) input was consumed on valid; invalid
+// input emits valid=false and no out.
+const PortMeta TextToIntPorts[] = {
+    { "in",    WireType::Str,  PortDisposition::Trigger },
+    { "out",   WireType::Int,  PortDisposition::Trigger },
+    { "valid", WireType::Bool, PortDisposition::Trigger },
+};
+const ComponentMeta TextToIntMeta = {
+    "text/ToInt", "Parses a signed decimal integer, emitting the value and validity",
+    1, 2, TextToIntPorts
+};
+class TextToInt : public TriggeredComponent<1> {
+public:
+    TextToInt() : TriggeredComponent<1>(TextToIntMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        (void)port;
+        if (!in.isStr()) {
+            send(Packet::makeBool(false), outPortIndex("valid"));
+            return;
+        }
+        const char *s = in.asStr();
+        const size_t len = in.strLength();
+        size_t i = 0;
+        while (i < len && text_detail::isWs(s[i])) {
+            i++;
+        }
+        bool negative = false;
+        if (i < len && (s[i] == '-' || s[i] == '+')) {
+            negative = s[i] == '-';
+            i++;
+        }
+        if (i >= len || s[i] < '0' || s[i] > '9') {
+            send(Packet::makeBool(false), outPortIndex("valid"));
+            return;
+        }
+        int64_t value = 0;
+        while (i < len && s[i] >= '0' && s[i] <= '9') {
+            value = value * 10 + (s[i] - '0');
+            if (value > 2147483647) {
+                value = 2147483647;
+            }
+            i++;
+        }
+        while (i < len && text_detail::isWs(s[i])) {
+            i++;
+        }
+        if (i != len) {
+            send(Packet::makeBool(false), outPortIndex("valid"));
+            return;
+        }
+        if (negative) {
+            value = -value;
+        }
+        send(Packet::makeInt((int32_t)value), outPortIndex("out"));
+        send(Packet::makeBool(true), outPortIndex("valid"));
+    }
+};
+
 // text/FromInt: decimal rendering of a signed 32-bit integer.
 const PortMeta TextFromIntPorts[] = {
     { "in",  WireType::Int, PortDisposition::Trigger },
@@ -1256,6 +1315,58 @@ private:
         default:
             return w.putStr("", 0);
         }
+    }
+};
+
+// text/Replace: replaces every character drawn from the latched `from`
+// set with the latched `to` string. Empty `from` passes text through.
+const PortMeta ReplacePorts[] = {
+    { "from", WireType::Str,  PortDisposition::Latch },
+    { "to",   WireType::Str,  PortDisposition::Latch },
+    { "in",   WireType::Str,  PortDisposition::Trigger },
+    { "out",  WireType::Str,  PortDisposition::Trigger },
+    { "error", WireType::Bytes, PortDisposition::Trigger },
+};
+const ComponentMeta ReplaceMeta = {
+    "text/Replace", "Replaces every character from the latched set with the latched string",
+    3, 2, ReplacePorts
+};
+class TextReplace : public TriggeredComponent<3> {
+public:
+    TextReplace() : TriggeredComponent<3>(ReplaceMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        (void)port;
+        const char *s = 0;
+        size_t len = 0;
+        if (!text_detail::textOf(in, s, len)) {
+            send(Packet::makeError(ErrorCode::ERR_BAD_INPUT, metaTable().name, "input is not text"),
+                 outPortIndex("error"));
+            return;
+        }
+        const Packet from = latched(0, Packet());
+        const Packet to = latched(1, Packet());
+        const char *set = from.isStr() ? from.asStr() : "";
+        const size_t setLen = from.isStr() ? from.strLength() : 0;
+        const char *rep = to.isStr() ? to.asStr() : "";
+        const size_t repLen = to.isStr() ? to.strLength() : 0;
+        char out[MICROFLO_MAX_STR_BYTES + 1];
+        size_t used = 0;
+        for (size_t i = 0; i < len; i++) {
+            const char *hit = setLen ? (const char *)memchr(set, s[i], setLen) : 0;
+            const size_t n = hit ? repLen : 1;
+            if (used + n > MICROFLO_MAX_STR_BYTES) {
+                send(Packet::makeError(ErrorCode::ERR_LIMIT, metaTable().name, "replaced text exceeds the string limit"),
+                     outPortIndex("error"));
+                return;
+            }
+            if (hit) {
+                memcpy(out + used, rep, repLen);
+                used += repLen;
+            } else {
+                out[used++] = s[i];
+            }
+        }
+        send(Packet::makeStr(out, used), outPortIndex("out"));
     }
 };
 

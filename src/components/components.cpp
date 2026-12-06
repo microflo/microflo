@@ -66,6 +66,7 @@ bool registerPureComponents(ComponentRegistry &registry)
     ok &= registry.add(&TextStartsWithMeta, []() -> Component * { return new TextStartsWith(); });
     ok &= registry.add(&TextConcatMeta, []() -> Component * { return new TextConcat(); });
     ok &= registry.add(&TextFromIntMeta, []() -> Component * { return new TextFromInt(); });
+    ok &= registry.add(&TextToIntMeta, []() -> Component * { return new TextToInt(); });
     ok &= registry.add(&TextJoinMeta, []() -> Component * { return new TextJoin(); });
     ok &= registry.add(&TextCutMeta, []() -> Component * { return new TextCut(); });
     ok &= registry.add(&DequoteMeta, []() -> Component * { return new TextDequote(); });
@@ -74,6 +75,7 @@ bool registerPureComponents(ComponentRegistry &registry)
     ok &= registry.add(&PairMeta, []() -> Component * { return new TextPair(); });
     ok &= registry.add(&FieldsMeta, []() -> Component * { return new TextFields(); });
     ok &= registry.add(&PickMeta, []() -> Component * { return new TextPick(); });
+    ok &= registry.add(&ReplaceMeta, []() -> Component * { return new TextReplace(); });
     ok &= registry.add(&FormatMeta, []() -> Component * { return new TextFormat(); });
 
     // io/* (retained from microflo-core for standalone use)
