@@ -116,6 +116,37 @@ public:
     }
 };
 
+// logic/Toggle: flips a stored boolean on every trigger and emits it.
+// The start latch sets the initial (or, when re-latched, current) state.
+const PortMeta TogglePorts[] = {
+    { "start", WireType::Bool, PortDisposition::Latch },
+    { "in",    WireType::Any,  PortDisposition::Trigger },
+    { "out",   WireType::Bool, PortDisposition::Trigger },
+};
+const ComponentMeta ToggleMeta = {
+    "logic/Toggle", "Flips a stored boolean on every trigger and emits it; start sets the state",
+    2, 1, TogglePorts
+};
+class Toggle : public TriggeredComponent<2> {
+public:
+    Toggle() : TriggeredComponent<2>(ToggleMeta) {}
+    virtual void onLatched(MicroFlo::PortId port, Packet in) {
+        if (port == 0 && in.isBool()) {
+            state_ = in.asBool();
+        }
+    }
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        (void)in;
+        if (port != 1) {
+            return; // in
+        }
+        state_ = !state_;
+        send(Packet::makeBool(state_), outPortIndex("out"));
+    }
+private:
+    bool state_ = false;
+};
+
 } // namespace Components
 } // namespace MicroFlo
 

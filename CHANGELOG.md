@@ -42,6 +42,9 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
   with the NoFlo variant's decoded values); `GraphLoader`/`Runtime` read IIP
   payloads from the standard root-level `data` connection field instead of
   the internal `src.data` wrapper (fixtures updated).
+* `logic/Toggle` component: flips a stored boolean on every trigger and
+  emits it; the `start` latch sets (or re-arms) the state. Unit-tested and
+  served with a microflo-local fbp-spec suite.
 * PlatformIO library manifest and board environments (native, ESP32-S3 Tier 1, nRF52840 Tier 2), kept in lockstep with the Dacar C++/microReticulum dependency stack.
 * CMake native build with Unity test suites under `test/test_*`, plus engine suites for Packet, Network, Component, MsgPack, components, msg, format, io, GraphLoader and the in-process fbp-spec runner.
 * Engine 2.0: value model (bang/bool/int32/str/bytes + bracket framing, bounded error envelope), global edge table (64 nodes / 128 edges / 128 messages), string-id component registry with in-header port metadata tables and latch/trigger base classes, runtime FBP JSON graph loader with exported ports.

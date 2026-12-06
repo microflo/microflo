@@ -279,6 +279,32 @@ void testConstEmitsOnEveryTrigger(void) {
     TEST_ASSERT_TRUE(c.at(0, 1) == Packet::makeInt(7));
 }
 
+void testLogicToggleFlipsState(void) {
+    TestHarness h;
+    Capture c;
+    h.network.setNotificationHandler(&c);
+    const MicroFlo::NodeId toggle = h.create("logic/Toggle");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(toggle, 0, true));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    // Defaults: starts false, first trigger flips to true
+    h.in(toggle, 1, Packet::bang());
+    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::makeBool(true));
+    h.in(toggle, 1, Packet::makeInt(7)); // any packet toggles
+    TEST_ASSERT_TRUE(c.at(0, 1) == Packet::makeBool(false));
+    h.in(toggle, 1, Packet::bang());
+    TEST_ASSERT_TRUE(c.at(0, 2) == Packet::makeBool(true));
+
+    // start latch sets the current state; next trigger emits the flip
+    h.in(toggle, 0, Packet::makeBool(true));
+    h.in(toggle, 1, Packet::bang());
+    TEST_ASSERT_TRUE(c.at(0, 3) == Packet::makeBool(false));
+    // re-latching start re-arms from that value
+    h.in(toggle, 0, Packet::makeBool(false));
+    h.in(toggle, 1, Packet::bang());
+    TEST_ASSERT_TRUE(c.at(0, 4) == Packet::makeBool(true));
+}
+
 void testLogicGates(void) {
     TestHarness h;
     Capture cNot, cAnd, cOr, cXor;
@@ -434,6 +460,7 @@ int main(void) {
     RUN_TEST(testToBangConvertsPackets);
     RUN_TEST(testConstEmitsOnEveryTrigger);
     RUN_TEST(testLogicGates);
+    RUN_TEST(testLogicToggleFlipsState);
     RUN_TEST(testMathCompareInRangeStrEqual);
     RUN_TEST(testMathArithmeticSaturates);
     return UNITY_END();
