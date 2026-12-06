@@ -6,6 +6,31 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
 
 ### Added
 
+* A .fbp → FBP JSON parser implemented as a MicroFlo graph itself
+  (`graphs/fbpparse.fbp`, ~115 nodes): a line queue feeds a line classifier,
+  export/default lines build the registers, connection chains are split into
+  paired elements, and end-of-file sequencing assembles the FBP JSON document
+  the GraphLoader consumes. All pacing is dataflow: strictly consuming
+  completion feedback loops, one line/chain/element in flight at a time.
+  Backed by a new generic bounded-memory `text/*` component group (Lines,
+  Split, Scan, Trim, StartsWith, Concat, FromInt, Join, Cut, Dispatch, Pair,
+  Fields, Pick, Format — 19 unit tests), the native `tools/fbpparse` driver,
+  the `tools/fbp2json.mjs` bootstrap (the parser's own .fbp compiles via the
+  reference `@noflo/fbp` parser), and an in-process `test_fbpparse` suite.
+  Working today: declarations, exported ports, comments, empty inputs.
+  Known limitation: multi-element connection chains lose the second element
+  to a pacing race (tracked; see the graph header). Requires raised network
+  limits in the host build (`MICROFLO_NODE_LIMIT=255`,
+  `MICROFLO_EDGE_LIMIT=512`, `MICROFLO_MESSAGE_LIMIT=250`).
+* Engine fixes surfaced by the parser: `FixedMessageQueue` now double-buffers
+  per tick with two swapped queues — the old single-ring implementation let
+  the write index grow across the whole run and eventually overwrite
+  still-undelivered messages; `done` emissions from `text/Split` and
+  `text/Lines` are one-shot per latch so spurious pacing triggers cannot
+  cascade; `msg/GetBytes` unwraps bin fields to their payload (wire parity
+  with the NoFlo variant's decoded values); `GraphLoader`/`Runtime` read IIP
+  payloads from the standard root-level `data` connection field instead of
+  the internal `src.data` wrapper (fixtures updated).
 * PlatformIO library manifest and board environments (native, ESP32-S3 Tier 1, nRF52840 Tier 2), kept in lockstep with the Dacar C++/microReticulum dependency stack.
 * CMake native build with Unity test suites under `test/test_*`, plus engine suites for Packet, Network, Component, MsgPack, components, msg, format, io, GraphLoader and the in-process fbp-spec runner.
 * Engine 2.0: value model (bang/bool/int32/str/bytes + bracket framing, bounded error envelope), global edge table (64 nodes / 128 edges / 128 messages), string-id component registry with in-header port metadata tables and latch/trigger base classes, runtime FBP JSON graph loader with exported ports.

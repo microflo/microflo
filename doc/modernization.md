@@ -99,7 +99,7 @@ Float and pointer packets are removed from the public model. Buffer sizes are co
 - **Primary**: the runtime loads FBP JSON graphs (nodes, edges, IIPs, exported ports as far as the engine supports them) from a file/byte source via ArduinoJson, validates against the compiled-in component registry, and builds the network at runtime. This is what volvelle bundles need — graphs are data, installed without a reflash.
 - **Standalone**: the programmatic C++ API (`Network::addNode/connect/sendMessageTo`, as in the current `examples/embedding.cpp`) remains for firmware that builds its graph in code.
 - The 10-byte command stream, `commandformat.h`, the magic-string handshake, and `microflo generate` are all removed. There is no on-device command-stream parser left; the FBP 2.0 runtime is the only live-programming surface.
-- The `.fbp` DSL is not parsed on-device; authoring tooling for it lives in the host/IDE ecosystem (NoFlo toolchain), not in MicroFlo.
+- The `.fbp` DSL is not parsed on-device; authoring tooling for it lives in the host/IDE ecosystem (NoFlo toolchain), not in MicroFlo. (Supplemented by `graphs/fbpparse.fbp`, a .fbp→FBP-JSON parser implemented as a MicroFlo graph for the native host build — see the CHANGELOG; it is a host-side utility, not an on-device surface.)
 
 ## 7. FBP Protocol 2.0 runtime
 
