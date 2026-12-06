@@ -75,7 +75,10 @@ struct Capture : public NetworkNotificationHandler {
         if (traceFirst) {
             const char *extra = "";
             char errbuf[128] = {0};
-            if (m.pkg.isBytes()) {
+            if (m.pkg.isStr()) {
+                snprintf(errbuf, sizeof(errbuf), " STR[%.*s]", (int)m.pkg.strLength(), m.pkg.asStr());
+                extra = errbuf;
+            } else if (m.pkg.isBytes()) {
                 MsgPack::Reader r(m.pkg.asBytes(), m.pkg.bytesLength());
                 size_t cnt = 0;
                 int32_t code = 0;

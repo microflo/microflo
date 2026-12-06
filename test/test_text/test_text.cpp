@@ -79,8 +79,8 @@ bool strEq(const Packet &p, const char *s) {
     return p.strLength() == len && memcmp(p.asStr(), s, len) == 0;
 }
 
-// Decodes a {kind, value} token record; kind is copied, value returned
-// as (pointer, length) for either encoding
+// Decodes a {kind, value, bin} token record; kind is copied, value
+// returned as (pointer, length) for either encoding
 struct TokenOut {
     char kind[16];
     const uint8_t *value;
@@ -94,7 +94,7 @@ bool decodeToken(const Packet &p, TokenOut &out) {
     }
     MsgPack::Reader r(p.asBytes(), p.bytesLength());
     size_t pairs = 0;
-    if (!r.readMapHeader(pairs) || pairs != 2) {
+    if (!r.readMapHeader(pairs) || pairs != 3) {
         return false;
     }
     const char *k = 0;
@@ -305,7 +305,8 @@ void testScanTokensJsonLiterals(void) {
     h.in(scan, 1, Packet::bang());
     TEST_ASSERT_TRUE(decodeToken(c.at(0, 0), t));
     TEST_ASSERT_EQUAL_STRING("json", t.kind);
-    TEST_ASSERT_EQUAL_STRING("{ \"a\": 1, \"b\": \"x(y)\" }", (const char *)t.value);
+    TEST_ASSERT_EQUAL_INT(23, (int)t.valueLen);
+    TEST_ASSERT_TRUE(memcmp(t.value, "{ \"a\": 1, \"b\": \"x(y)\" }", 23) == 0);
 
     h.in(scan, 1, Packet::bang());
     TEST_ASSERT_TRUE(decodeToken(c.at(0, 1), t));
@@ -333,12 +334,14 @@ void testScanStringEscapeAndUnterminated(void) {
     h.in(scan, 1, Packet::bang());
     TEST_ASSERT_TRUE(decodeToken(c.at(0, 0), t));
     TEST_ASSERT_EQUAL_STRING("string", t.kind);
-    TEST_ASSERT_EQUAL_STRING("'a\\'b'", (const char *)t.value);
+    TEST_ASSERT_EQUAL_INT(6, (int)t.valueLen);
+    TEST_ASSERT_TRUE(memcmp(t.value, "'a\\'b'", 6) == 0);
 
     h.in(scan, 1, Packet::bang());
     TEST_ASSERT_TRUE(decodeToken(c.at(0, 1), t));
     TEST_ASSERT_EQUAL_STRING("punct", t.kind);
-    TEST_ASSERT_EQUAL_STRING("-", (const char *)t.value);
+    TEST_ASSERT_EQUAL_INT(1, (int)t.valueLen);
+    TEST_ASSERT_TRUE(memcmp(t.value, "-", 1) == 0);
 
     // Unterminated string reports an error token and keeps scanning
     h.in(scan, 0, Packet::makeStr("'oops tail"));
@@ -363,11 +366,13 @@ void testScanIdentClassIncludesSlashesAndDashes(void) {
     h.in(scan, 1, Packet::bang());
     TEST_ASSERT_TRUE(decodeToken(c.at(0, 0), t));
     TEST_ASSERT_EQUAL_STRING("ident", t.kind);
-    TEST_ASSERT_EQUAL_STRING("core/my-comp_1", (const char *)t.value);
+    TEST_ASSERT_EQUAL_INT(14, (int)t.valueLen);
+    TEST_ASSERT_TRUE(memcmp(t.value, "core/my-comp_1", 14) == 0);
     h.in(scan, 1, Packet::bang());
     TEST_ASSERT_TRUE(decodeToken(c.at(0, 1), t));
     TEST_ASSERT_EQUAL_STRING("ident", t.kind);
-    TEST_ASSERT_EQUAL_STRING("42", (const char *)t.value);
+    TEST_ASSERT_EQUAL_INT(2, (int)t.valueLen);
+    TEST_ASSERT_TRUE(memcmp(t.value, "42", 2) == 0);
 }
 
 // text/Trim: outport out(0)
@@ -741,6 +746,56 @@ void testFormatFillsTemplateAndRecord(void) {
     TEST_ASSERT_TRUE(strEq(c.at(0, 2), "[true|]"));
 }
 
+// text/Dequote: outports out(0), missing(1)
+void testDequoteDecodesSingleQuotedLiteral(void) {
+    TestHarness h;
+    Capture c;
+    h.network.setNotificationHandler(&c);
+    const MicroFlo::NodeId deq = h.create("text/Dequote");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(deq, 0, true));
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(deq, 1, true));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    h.in(deq, 0, Packet::makeStr("'hello'"));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 0), "hello"));
+
+    // \' is the only escape; other backslashes pass through
+    h.in(deq, 0, Packet::makeStr("'it\\'s'"));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 1), "it's"));
+
+    h.in(deq, 0, Packet::makeStr("'a\\\\b'"));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 2), "a\\\\b"));
+
+    // bin token values (the Scan wire shape) dequote the same way
+    h.in(deq, 0, Packet::makeBytes((const uint8_t *)"'x'", 3));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 3), "x"));
+
+    // unquoted input emits missing
+    h.in(deq, 0, Packet::makeStr("hello"));
+    TEST_ASSERT_EQUAL_INT(1, c.count(1));
+}
+
+// text/JsonQuote: outports out(0), error(1)
+void testJsonQuoteEncodesStringLiteral(void) {
+    TestHarness h;
+    Capture c;
+    h.network.setNotificationHandler(&c);
+    const MicroFlo::NodeId jq = h.create("text/JsonQuote");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(jq, 0, true));
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(jq, 1, true));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    h.in(jq, 0, Packet::makeStr("hello"));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 0), "\"hello\""));
+
+    // apostrophes need no JSON escaping; quotes and backslashes do
+    h.in(jq, 0, Packet::makeStr("it's \"quoted\"\\"));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 1), "\"it's \\\"quoted\\\"\\\\\""));
+
+    h.in(jq, 0, Packet::makeStr("a\nb"));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 2), "\"a\\nb\""));
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(testLinesStreamsLinesAndDone);
@@ -760,6 +815,8 @@ int main(void) {
     RUN_TEST(testJoinLimitResets);
     RUN_TEST(testCutExtractsFieldsPositionally);
     RUN_TEST(testCutPreservesEmptyFields);
+    RUN_TEST(testDequoteDecodesSingleQuotedLiteral);
+    RUN_TEST(testJsonQuoteEncodesStringLiteral);
     RUN_TEST(testDispatchRoutesByPrefixTable);
     RUN_TEST(testPairEmitsPrevAndCur);
     return UNITY_END();

@@ -15,13 +15,14 @@
 # order.
 #
 # Working: process declarations with components, exported ports, comments
-# and blank lines, single-element declarations. Known limitation: the
-# second element of a multi-element connection chain loses its edge to a
-# pacing race between the element loop and the chain/line loops; IIP edges
-# and default-port overrides are wired but not yet covered by the suite.
-# Not yet: component/edge metadata, array ports, trailing comments, re-
-# declaration "keeps earlier" semantics, annotations, true/false/null IIPs,
-# multi-line JSON IIP literals, >2048-byte sources.
+# and blank lines, multi-element connection chains, IIP edges (string
+# literals dequoted and re-encoded as JSON, other literals passed through
+# raw), INPORT/OUTPORT and DEFAULT_INPORT/DEFAULT_OUTPORT lines. Verified
+# against the @noflo/fbp reference parser on a parity corpus (22 cases).
+# Not yet: JSON-object IIPs (passed through as raw strings rather than
+# parsed), numeric bare-ident IIPs, component/edge metadata, array ports,
+# trailing comments, re-declaration "keeps earlier" semantics, annotations,
+# true/false/null IIPs, multi-line JSON IIP literals, >2048-byte sources.
 
 INPORT=Src.append:source
 INPORT=Src.end:end
@@ -74,11 +75,13 @@ Tr2b(text/Trim)
 Scan(text/Scan)
 KQ(msg/GetStr)
 SE1(math/StrEqual)
-NotI(logic/Not)
 LatI(flow/Latch)
+LatI2(flow/Latch)
+TbISplit(flow/ToBang)
 TbNotI(flow/ToBang)
 GateI(flow/Gate)
 GB(msg/GetBytes)
+GBb(msg/GetBool)
 GateD(flow/Latch)
 GateE(flow/Gate)
 TbMatch(flow/ToBang)
@@ -93,23 +96,20 @@ FieldsP(text/Fields)
 MT0(flow/Merge)
 MT1(flow/Merge)
 MT2(flow/Merge)
-PickSrcN(text/Pick)
-PickSrcN2(text/Pick)
 PickSrcP2(text/Pick)
 PickSrcP(text/Pick)
-PickSrcP3(text/Pick)
+EmptyF(text/Format)
+CompM(flow/Merge)
 PickTgtN(text/Pick)
 PickTgtP(text/Pick)
 PickNm(text/Pick)
-GoSrcN(flow/ToBang)
-GoSrcN2(flow/ToBang)
 GoSrcP2(flow/ToBang)
 GoSrcP(flow/ToBang)
-GoSrcP3(flow/ToBang)
 GoTgtN(flow/ToBang)
 GoTgtP(flow/ToBang)
 GoNm(flow/ToBang)
 TbName(flow/ToBang)
+SplitTb(flow/Split)
 FromIntC(text/FromInt)
 PShard(text/Format)
 PJoin(text/Join)
@@ -127,18 +127,27 @@ Gt0(msg/GetStr)
 Gt1(msg/GetStr)
 Gt2(msg/GetStr)
 Gs7(msg/GetStr)
-Gd(msg/GetBytes)
 Gi(msg/GetBool)
+GBk(msg/GetStr)
+SEs(math/StrEqual)
 TbGi(flow/ToBang)
-LatD(flow/Latch)
 SrcF(text/Format)
 GoS(flow/ToBang)
 TgtF(text/Format)
 GoT(flow/ToBang)
-SwIip1(flow/Switch)
-SwIip2(flow/Switch)
-EdgeF(text/Format)
-GoE(flow/ToBang)
+NotGi(logic/Not)
+EdgeFNG(flow/Gate)
+GoV(flow/ToBang)
+EdgeFN(text/Format)
+EdgeFI(text/Format)
+EdgeM(flow/Merge)
+SplitV1(flow/Split)
+SplitV2(flow/Split)
+SwS(flow/Switch)
+Deq(text/Dequote)
+JQ(text/JsonQuote)
+DataM(flow/Merge)
+EdgeFIG(flow/Gate)
 EdgeDone(flow/ToBang)
 EJoin(text/Join)
 St1(flow/Const)
@@ -162,6 +171,8 @@ ErrM(flow/Merge)
 'kind' -> key KQ
 'ident' -> expected SE1
 'value' -> key GB
+'kind' -> key GBk
+'string' -> expected SEs
 ':' -> delim ExC1
 ':' -> delim ExC2
 '.' -> delim ExC3
@@ -199,12 +210,12 @@ ErrM(flow/Merge)
 '1' -> key Gt0
 '2' -> key Gt1
 '4' -> key Gt2
-'5' -> key Gd
 '6' -> key Gi
 '7' -> key Gs7
 '{"process": "~1", "port": "~2"}' -> template SrcF
 '{"process": "~1", "port": "~2"}' -> template TgtF
-'{"src": ~1, "tgt": ~2}' -> template EdgeF
+'{"src": ~1, "tgt": ~2}' -> template EdgeFN
+'{"data": ~1, "tgt": ~2}' -> template EdgeFI
 ', ' -> sep EJoin
 '{ "processes": {' -> value St1
 '}, "connections": [' -> value St2
@@ -243,6 +254,7 @@ D1 out2 -> value DefInL
 D1 out3 -> value DefOutL
 D1 out2 -> in DefTb
 D1 out3 -> in DefTb
+DefTb out -> in2 M1
 
 # line-completion loop: M1 restarts the queue
 ExDone out -> in1 M1
@@ -286,7 +298,6 @@ CS done -> in CSdone
 AS field -> in Tr2a
 AS done -> in ASdone
 EdgeDone out -> in0 M3
-FirstIn out -> in1 M3
 M3 out -> next AS
 
 # --- Elements ---------------------------------------------------------------------------
@@ -300,12 +311,16 @@ Scan out -> record KQ
 Scan out -> value LatI
 KQ value -> value SE1
 SE1 match -> open GateE
-SE1 match -> in NotI
+SE1 match -> in TbNotI
 SE1 match -> in TbMatch
-NotI out -> open GateI
-NotI out -> in TbNotI
+'bin' -> key GBb
 TbNotI out -> release LatI
-LatI out -> in GateI
+LatI out -> record GBb
+LatI out -> value LatI2
+LatI out -> in TbISplit
+TbISplit out -> release LatI2
+LatI2 out -> in GateI
+GBb value -> open GateI
 GateI out -> record GB
 TbMatch out -> release GateD
 GateD out -> in GateE
@@ -324,10 +339,7 @@ CP out -> cut C3
 C1 out -> text C2
 C1 out -> cut C2
 C3 out -> in TR2
-FieldsB f0 -> in0 MT0
-FieldsB f1 -> in0 MT1
-FieldsB f2 -> in0 MT2
-FieldsP f0 -> in1 MT0
+FieldsP f0 -> in0 MT0
 FieldsP f1 -> in1 MT1
 TR2 out -> in1 MT2
 
@@ -337,32 +349,41 @@ TR2 out -> in1 MT2
 SEc(math/StrEqual)
 NotP(logic/Not)
 GateP(flow/Gate)
+CompM(flow/Merge)
+EmptyF(text/Format)
+'' -> template EmptyF
 '' -> expected SEc
 MT1 out -> test PickNm
 MT1 out -> a PickNm
 MT1 out -> in GoNm
 MT0 out -> b PickNm
 GoNm out -> go PickNm
-C2 out -> value SEc
+C2 out -> in0 CompM
+CP missing -> go EmptyF
+EmptyF out -> in1 CompM
+CompM out -> v4 ERec
+CompM out -> value SEc
 SEc match -> in NotP
 NotP out -> open GateP
 PickNm out -> in TbName
-TbName out -> in GateP
+TbName out -> in SplitTb
+# Split hop: the gate's in must arrive strictly after this element's open
+# decision (PickNm fires before SEc within a tick)
+SplitTb out0 -> in GateP
 GateP out -> go PShard
 PickNm out -> v1 PShard
-C2 out -> v2 PShard
+CompM out -> v2 PShard
 PShard out -> in PJoin
 
 # Element record: {"1": t0, "2": t1, "3": t2, "4": comp, "5": data, "6": iip, "7": paren}
 MT0 out -> v1 ERec
 MT1 out -> v2 ERec
 MT2 out -> v3 ERec
-C2 out -> v4 ERec
 GB value -> v5 ERec
-NotI out -> v6 ERec
+GBb value -> v6 ERec
 FieldsP count -> in FromIntC
 FromIntC out -> v7 ERec
-MT2 out -> in GoRec
+FromIntC out -> in GoRec
 GB value -> in TbGB
 GoRec out -> in0 RecM
 TbGB out -> in1 RecM
@@ -377,30 +398,14 @@ Pair out -> record Gc
 Gp value -> record Gs0
 Gp value -> record Gs1
 Gp value -> record Gs2
-Gp value -> record Gd
 Gp value -> record Gi
 Gp value -> record Gs7
 Gc value -> record Gt0
 Gc value -> record Gt1
 Gc value -> record Gt2
 
-# src side (prev element). For bare elements: name = t2 ? t1 : t0 and
-# port = t2 ? t2 : (t1 ? t1 : OUT). For paren'd elements (the paren flag
-# non-empty): name = t0 and port = t2.
-Gs2 value -> test PickSrcN
-Gs2 value -> in GoSrcN
-Gs1 value -> a PickSrcN
-Gs0 value -> b PickSrcN
-GoSrcN out -> go PickSrcN
-Gs7 value -> test PickSrcN2
-Gs0 value -> a PickSrcN2
-Gs7 value -> in GoSrcN2
-GoSrcN2 out -> go PickSrcN2
-PickSrcN out -> b PickSrcN2
-Gs7 value -> test PickSrcP3
-Gs2 value -> a PickSrcP3
-Gs7 value -> in GoSrcP3
-GoSrcP3 out -> go PickSrcP3
+# src side (prev element). Name is always t0; port falls back
+# t2 -> t1 -> the declared default port.
 Gs2 value -> test PickSrcP
 Gs2 value -> a PickSrcP
 Gs1 value -> test PickSrcP2
@@ -411,7 +416,6 @@ GoSrcP2 out -> go PickSrcP2
 PickSrcP2 out -> b PickSrcP
 PickSrcP2 out -> in GoSrcP
 GoSrcP out -> go PickSrcP
-PickSrcP out -> b PickSrcP3
 
 # tgt side (cur element): name = t1 ? t1 : t0; port = t1 ? t0 : IN
 Gt1 value -> test PickTgtN
@@ -426,30 +430,52 @@ DefInL out -> in GoTgtP
 GoTgtP out -> go PickTgtP
 
 # IIP routing and defaults read
-Gi value -> select SwIip1
-Gi value -> select SwIip2
 Gi value -> in TbGi
-TbGi out -> release LatD
 TbGi out -> release DefInL
 TbGi out -> release DefOutL
-Gd value -> value LatD
-LatD out -> in SwIip2
-PickSrcN2 out -> v1 SrcF
-PickSrcP3 out -> v2 SrcF
-PickSrcP3 out -> in GoS
+Gs0 value -> v1 SrcF
+PickSrcP out -> v2 SrcF
+PickSrcP out -> in GoS
 GoS out -> go SrcF
-SrcF out -> in SwIip1
-SwIip1 falseOut -> v1 EdgeF
-SwIip2 trueOut -> v1 EdgeF
+
+# Node pairs: the src fragment goes through a gate closed on IIP prevs
+# (SrcF's latches are stale for IIP elements). The gate's out both latches
+# EdgeFN.v1 and fires its go one delivery later.
+Gi value -> in NotGi
+NotGi out -> open EdgeFNG
+SrcF out -> in EdgeFNG
+EdgeFNG out -> v1 EdgeFN
+EdgeFNG out -> in GoV
+GoV out -> go EdgeFN
+
+# IIP pairs: the data fragment is built at element-scan time (GB is gated
+# to IIP tokens), well before the pair fires. String tokens are re-quoted
+# as JSON; other literals pass through raw.
+GateI out -> record GBk
+GBk value -> value SEs
+SEs match -> select SwS
+GB value -> in SplitV1
+SplitV1 out0 -> in SplitV2
+SplitV2 out0 -> in SwS
+SwS trueOut -> in Deq
+SwS falseOut -> in0 DataM
+Deq out -> in JQ
+JQ out -> in1 DataM
+DataM out -> v1 EdgeFI
+Gi value -> open EdgeFIG
+TgtF out -> in EdgeFIG
+EdgeFIG out -> v2 EdgeFI
+EdgeFIG out -> go EdgeFI
+
+EdgeFN out -> in0 EdgeM
+EdgeFI out -> in1 EdgeM
+EdgeM out -> in EJoin
+EdgeM out -> in EdgeDone
 PickTgtN out -> v1 TgtF
 PickTgtP out -> v2 TgtF
 PickTgtP out -> in GoT
 GoT out -> go TgtF
-TgtF out -> v2 EdgeF
-TgtF out -> in GoE
-GoE out -> go EdgeF
-EdgeF out -> in EJoin
-EdgeF out -> in EdgeDone
+TgtF out -> v2 EdgeFN
 
 # --- Document assembly ---------------------------------------------------------------------
 # On end-of-file the registers flush in document order into DocJoin.

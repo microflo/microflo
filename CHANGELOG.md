@@ -14,14 +14,20 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
   completion feedback loops, one line/chain/element in flight at a time.
   Backed by a new generic bounded-memory `text/*` component group (Lines,
   Split, Scan, Trim, StartsWith, Concat, FromInt, Join, Cut, Dispatch, Pair,
-  Fields, Pick, Format — 19 unit tests), the native `tools/fbpparse` driver,
-  the `tools/fbp2json.mjs` bootstrap (the parser's own .fbp compiles via the
-  reference `@noflo/fbp` parser), and an in-process `test_fbpparse` suite.
-  Working today: declarations, exported ports, comments, empty inputs.
-  Known limitation: multi-element connection chains lose the second element
-  to a pacing race (tracked; see the graph header). Requires raised network
-  limits in the host build (`MICROFLO_NODE_LIMIT=255`,
-  `MICROFLO_EDGE_LIMIT=512`, `MICROFLO_MESSAGE_LIMIT=250`).
+  Fields, Pick, Format, Dequote, JsonQuote — 21 unit tests), the native
+  `tools/fbpparse` driver, the `tools/fbp2json.mjs` bootstrap (the parser's
+  own .fbp compiles via the reference `@noflo/fbp` parser), and an
+  in-process `test_fbpparse` suite. Working today: declarations, exported
+  ports, comments, empty inputs, multi-element connection chains, IIP edges
+  (string literals dequoted and re-encoded as JSON, other literals passed
+  through raw), INPORT/OUTPORT and DEFAULT_INPORT/DEFAULT_OUTPORT lines —
+  verified against the reference `@noflo/fbp` parser on a 22-case parity
+  corpus. Not yet: JSON-object and numeric bare-ident IIPs, component/edge
+  metadata, array ports, trailing comments, re-declaration semantics,
+  annotations, true/false/null IIPs, multi-line JSON IIP literals,
+  >2048-byte sources. Requires raised network limits in the host build
+  (`MICROFLO_NODE_LIMIT=255`, `MICROFLO_EDGE_LIMIT=512`,
+  `MICROFLO_MESSAGE_LIMIT=1024`).
 * Engine fixes surfaced by the parser: `FixedMessageQueue` now double-buffers
   per tick with two swapped queues — the old single-ring implementation let
   the write index grow across the whole run and eventually overwrite

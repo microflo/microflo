@@ -161,12 +161,7 @@ void testDeclarationRegistersProcesses(void) {
     TEST_ASSERT_EQUAL_INT(0, (int)c.errors.size());
 }
 
-// Known limitation: multi-element connection chains still lose the second
-// element to a pacing race between the element loop and the chain/line
-// loops (the element-2 registration and its edge do not emit). Tracked for
-// the next pass; see the graphs/fbpparse.fbp header.
 void testSecondElementOfChainRegisters(void) {
-    TEST_IGNORE_MESSAGE("element-2 pacing race: see graphs/fbpparse.fbp header");
     Capture c;
     const std::string doc = parseSource(
         "Read(core/ReadFile) OUT -> IN Display(Output)\n", c);
@@ -199,10 +194,10 @@ void testValidJsonOutput(void) {
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(testDeclarationRegistersProcesses);
-    // RUN_TEST(testSecondElementOfChainRegisters); // known pacing race
-    // RUN_TEST(testEmptySourceProducesEmptyGraph);
-    // RUN_TEST(testCommentsOnlyProduceEmptyGraph);
-    // RUN_TEST(testExports);
-    // RUN_TEST(testValidJsonOutput);
+    RUN_TEST(testSecondElementOfChainRegisters);
+    RUN_TEST(testEmptySourceProducesEmptyGraph);
+    RUN_TEST(testCommentsOnlyProduceEmptyGraph);
+    RUN_TEST(testExports);
+    RUN_TEST(testValidJsonOutput);
     return UNITY_END();
 }

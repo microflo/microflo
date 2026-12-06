@@ -67,6 +67,8 @@ bool registerPureComponents(ComponentRegistry &registry)
     ok &= registry.add(&TextFromIntMeta, []() -> Component * { return new TextFromInt(); });
     ok &= registry.add(&TextJoinMeta, []() -> Component * { return new TextJoin(); });
     ok &= registry.add(&TextCutMeta, []() -> Component * { return new TextCut(); });
+    ok &= registry.add(&DequoteMeta, []() -> Component * { return new TextDequote(); });
+    ok &= registry.add(&JsonQuoteMeta, []() -> Component * { return new TextJsonQuote(); });
     ok &= registry.add(&DispatchMeta, []() -> Component * { return new TextDispatch(); });
     ok &= registry.add(&PairMeta, []() -> Component * { return new TextPair(); });
     ok &= registry.add(&FieldsMeta, []() -> Component * { return new TextFields(); });

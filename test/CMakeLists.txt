@@ -69,7 +69,13 @@ add_executable(test_fbpparse test/test_fbpparse/test_fbpparse.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/fbpparse_graph.cpp")
 target_link_libraries(test_fbpparse PRIVATE MicroFlo unity)
 target_include_directories(test_fbpparse PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test_fbpparse")
-target_compile_definitions(test_fbpparse PRIVATE PIO_UNIT_TESTING)
+target_compile_definitions(test_fbpparse PRIVATE
+    PIO_UNIT_TESTING
+    # The parser graph (~115 nodes, ~270 edges, per-tick bursts over 250)
+    # exceeds the embedded defaults; the host build raises the limits.
+    MICROFLO_NODE_LIMIT=255
+    MICROFLO_EDGE_LIMIT=512
+    MICROFLO_MESSAGE_LIMIT=1024)
 add_test(NAME test_fbpparse COMMAND test_fbpparse)
 
 if(IS_DIRECTORY "${FBP_FBPSPEC_SUITE_DIR}")

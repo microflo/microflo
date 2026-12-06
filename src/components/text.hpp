@@ -177,12 +177,30 @@ inline Token scanToken(const char *buf, size_t len, size_t *pos)
     return t;
 }
 
+// Text components treat Bytes packets as their raw payload, so bin token
+// values from text/Scan (single-quoted and JSON literals) flow through
+// text pipelines without re-encoding.
+inline bool textOf(const Packet &in, const char *&s, size_t &len)
+{
+    if (in.isStr()) {
+        s = in.asStr();
+        len = in.strLength();
+        return true;
+    }
+    if (in.isBytes()) {
+        s = (const char *)in.asBytes();
+        len = in.bytesLength();
+        return true;
+    }
+    return false;
+}
+
 // Emits the Scan token record {kind, value}
 inline Packet tokenRecord(const Token &t, const char *buf)
 {
     uint8_t buf_[MICROFLO_MAX_PACKET_BYTES];
     MsgPack::Writer w(buf_, sizeof(buf_));
-    w.putMapHeader(2);
+    w.putMapHeader(3);
     w.putStr("kind", 4);
     w.putStr(t.kind, strlen(t.kind));
     w.putStr("value", 5);
@@ -191,6 +209,8 @@ inline Packet tokenRecord(const Token &t, const char *buf)
     } else {
         w.putStr(buf + t.start, t.len);
     }
+    w.putStr("bin", 3);
+    w.putBool(t.isBin);
     if (!w.ok()) {
         return Packet::makeError(ErrorCode::ERR_LIMIT, "text/Scan", "token exceeds the packet limit");
     }
@@ -624,6 +644,8 @@ private:
 // text/Cut: positional field access. Cuts the latched text at the
 // latched single-character delimiter and emits field index (0-based,
 // empty fields preserved). Index beyond the field count emits missing.
+// A Bytes packet carries its raw payload as text, so token values from
+// text/Scan (bin token text) can be cut without re-encoding.
 const PortMeta TextCutPorts[] = {
     { "text",    WireType::Str,  PortDisposition::Latch },
     { "delim",   WireType::Str,  PortDisposition::Latch },
@@ -647,13 +669,17 @@ public:
         const Packet text = latched(0, Packet());
         const Packet delim = latched(1, Packet());
         const Packet index = latched(2, Packet::makeInt(0));
-        if (!text.isStr() || !delim.isStr() || delim.strLength() != 1) {
+        const char *t = 0;
+        size_t len = 0;
+        const char *d0 = 0;
+        size_t d0len = 0;
+        text_detail::textOf(text, t, len);
+        text_detail::textOf(delim, d0, d0len);
+        if (!t || !d0 || d0len != 1) {
             send(Packet::bang(), outPortIndex("missing"));
             return;
         }
-        const char *t = text.asStr();
-        const size_t len = text.strLength();
-        const char d = delim.asStr()[0];
+        const char d = d0[0];
         const int32_t want = index.asInt();
         size_t start = 0;
         int32_t field = 0;
@@ -875,6 +901,110 @@ public:
 
 private:
     size_t pos_ = 0;
+};
+
+// text/Dequote: decodes a single-quoted literal to its content. Only
+// backslash-quote is an escape (matching the .fbp IIP convention); every
+// other backslash sequence passes through unchanged. Emits missing when
+// the input is not a balanced single-quoted literal. A Bytes packet
+// carries its raw payload as text, so bin token values from text/Scan
+// can be dequoted directly.
+const PortMeta DequotePorts[] = {
+    { "in",      WireType::Str,  PortDisposition::Trigger },
+    { "out",     WireType::Str,  PortDisposition::Trigger },
+    { "missing", WireType::Bang, PortDisposition::Trigger },
+};
+const ComponentMeta DequoteMeta = {
+    "text/Dequote", "Decodes a single-quoted literal (\\' escapes) to its content; missing when unquoted",
+    1, 2, DequotePorts
+};
+class TextDequote : public TriggeredComponent<1> {
+public:
+    TextDequote() : TriggeredComponent<1>(DequoteMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        (void)port;
+        const char *s0 = 0;
+        size_t len0 = 0;
+        if (!text_detail::textOf(in, s0, len0) || len0 < 2 || s0[0] != '\''
+            || s0[len0 - 1] != '\'') {
+            send(Packet::bang(), outPortIndex("missing"));
+            return;
+        }
+        const char *s = s0 + 1;
+        const size_t len = len0 - 2;
+        char out[MICROFLO_MAX_STR_BYTES + 1];
+        size_t used = 0;
+        for (size_t i = 0; i < len && used < MICROFLO_MAX_STR_BYTES; i++) {
+            if (s[i] == '\\' && i + 1 < len && s[i + 1] == '\'') {
+                i++; // \' -> '
+            }
+            out[used++] = s[i];
+        }
+        send(Packet::makeStr(out, used), outPortIndex("out"));
+    }
+};
+
+// text/JsonQuote: encodes text as a JSON string literal (the quotes
+// included), escaping backslash, double quote and control characters.
+// A Bytes packet carries its raw payload as text.
+const PortMeta JsonQuotePorts[] = {
+    { "in",  WireType::Str, PortDisposition::Trigger },
+    { "out", WireType::Str, PortDisposition::Trigger },
+    { "error", WireType::Bytes, PortDisposition::Trigger },
+};
+const ComponentMeta JsonQuoteMeta = {
+    "text/JsonQuote", "Encodes text as a JSON string literal, escaping quotes, backslashes and control characters",
+    1, 2, JsonQuotePorts
+};
+class TextJsonQuote : public TriggeredComponent<1> {
+public:
+    TextJsonQuote() : TriggeredComponent<1>(JsonQuoteMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        (void)port;
+        const char *s = 0;
+        size_t len = 0;
+        if (!text_detail::textOf(in, s, len)) {
+            send(Packet::makeError(ErrorCode::ERR_BAD_INPUT, metaTable().name, "input is not text"),
+                 outPortIndex("error"));
+            return;
+        }
+        char out[MICROFLO_MAX_STR_BYTES + 1];
+        size_t used = 0;
+        out[used++] = '"';
+        for (size_t i = 0; i < len && used + 7 < MICROFLO_MAX_STR_BYTES; i++) {
+            const unsigned char c = (unsigned char)s[i];
+            if (c == '"' || c == '\\') {
+                out[used++] = '\\';
+                out[used++] = (char)c;
+            } else if (c == '\n') {
+                out[used++] = '\\';
+                out[used++] = 'n';
+            } else if (c == '\t') {
+                out[used++] = '\\';
+                out[used++] = 't';
+            } else if (c == '\r') {
+                out[used++] = '\\';
+                out[used++] = 'r';
+            } else if (c < 0x20) {
+                static const char hex[] = "0123456789abcdef";
+                out[used++] = '\\';
+                out[used++] = 'u';
+                out[used++] = '0';
+                out[used++] = '0';
+                out[used++] = hex[(c >> 4) & 0xf];
+                out[used++] = hex[c & 0xf];
+            } else {
+                out[used++] = (char)c;
+            }
+        }
+        if (used + 1 >= MICROFLO_MAX_STR_BYTES) {
+            send(Packet::makeError(ErrorCode::ERR_LIMIT, metaTable().name, "quoted literal exceeds the string limit"),
+                 outPortIndex("error"));
+            return;
+        }
+        out[used++] = '"';
+        send(Packet::makeStr(out, used), outPortIndex("out"));
+    }
 };
 
 // text/Pick: three-way select. go emits test when non-empty, else the

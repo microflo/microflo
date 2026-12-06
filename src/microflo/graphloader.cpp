@@ -5,6 +5,7 @@
 
 #include "graphloader.hpp"
 #include <ArduinoJson.h>
+#include <stdio.h>
 #include <string.h>
 
 namespace {
@@ -188,11 +189,17 @@ MicroFlo::Error GraphLoader::load(const char *json, size_t length, Packet &out_e
 
                 const MicroFlo::PortId srcPort = network_.outPortIndex(srcNode, src["port"].as<const char *>());
                 if (srcPort < 0) {
-                    GRAPH_FAIL(ErrorCode::ERR_NOT_FOUND, "connection source port unknown");
+                    char detail[96];
+                    snprintf(detail, sizeof(detail), "connection source port unknown: %s.%s",
+                             src["process"].as<const char *>(), src["port"].as<const char *>());
+                    GRAPH_FAIL(ErrorCode::ERR_NOT_FOUND, detail);
                 }
                 const MicroFlo::PortId tgtPort = network_.inPortIndex(tgtNode, tgt["port"].as<const char *>());
                 if (tgtPort < 0) {
-                    GRAPH_FAIL(ErrorCode::ERR_NOT_FOUND, "connection target port unknown");
+                    char detail[96];
+                    snprintf(detail, sizeof(detail), "connection target port unknown: %s.%s",
+                             tgt["process"].as<const char *>(), tgt["port"].as<const char *>());
+                    GRAPH_FAIL(ErrorCode::ERR_NOT_FOUND, detail);
                 }
                 const MicroFlo::Error err = network_.connect(srcNode, srcPort, tgtNode, tgtPort);
                 if (err != MicroFlo::ErrorOk) {

@@ -157,11 +157,14 @@
   "SE1": {
    "component": "math/StrEqual"
   },
-  "NotI": {
-   "component": "logic/Not"
-  },
   "LatI": {
    "component": "flow/Latch"
+  },
+  "LatI2": {
+   "component": "flow/Latch"
+  },
+  "TbISplit": {
+   "component": "flow/ToBang"
   },
   "TbNotI": {
    "component": "flow/ToBang"
@@ -171,6 +174,9 @@
   },
   "GB": {
    "component": "msg/GetBytes"
+  },
+  "GBb": {
+   "component": "msg/GetBool"
   },
   "GateD": {
    "component": "flow/Latch"
@@ -214,20 +220,17 @@
   "MT2": {
    "component": "flow/Merge"
   },
-  "PickSrcN": {
-   "component": "text/Pick"
-  },
-  "PickSrcN2": {
-   "component": "text/Pick"
-  },
   "PickSrcP2": {
    "component": "text/Pick"
   },
   "PickSrcP": {
    "component": "text/Pick"
   },
-  "PickSrcP3": {
-   "component": "text/Pick"
+  "EmptyF": {
+   "component": "text/Format"
+  },
+  "CompM": {
+   "component": "flow/Merge"
   },
   "PickTgtN": {
    "component": "text/Pick"
@@ -238,19 +241,10 @@
   "PickNm": {
    "component": "text/Pick"
   },
-  "GoSrcN": {
-   "component": "flow/ToBang"
-  },
-  "GoSrcN2": {
-   "component": "flow/ToBang"
-  },
   "GoSrcP2": {
    "component": "flow/ToBang"
   },
   "GoSrcP": {
-   "component": "flow/ToBang"
-  },
-  "GoSrcP3": {
    "component": "flow/ToBang"
   },
   "GoTgtN": {
@@ -264,6 +258,9 @@
   },
   "TbName": {
    "component": "flow/ToBang"
+  },
+  "SplitTb": {
+   "component": "flow/Split"
   },
   "FromIntC": {
    "component": "text/FromInt"
@@ -316,17 +313,17 @@
   "Gs7": {
    "component": "msg/GetStr"
   },
-  "Gd": {
-   "component": "msg/GetBytes"
-  },
   "Gi": {
    "component": "msg/GetBool"
   },
+  "GBk": {
+   "component": "msg/GetStr"
+  },
+  "SEs": {
+   "component": "math/StrEqual"
+  },
   "TbGi": {
    "component": "flow/ToBang"
-  },
-  "LatD": {
-   "component": "flow/Latch"
   },
   "SrcF": {
    "component": "text/Format"
@@ -340,17 +337,44 @@
   "GoT": {
    "component": "flow/ToBang"
   },
-  "SwIip1": {
-   "component": "flow/Switch"
+  "NotGi": {
+   "component": "logic/Not"
   },
-  "SwIip2": {
-   "component": "flow/Switch"
+  "EdgeFNG": {
+   "component": "flow/Gate"
   },
-  "EdgeF": {
+  "GoV": {
+   "component": "flow/ToBang"
+  },
+  "EdgeFN": {
    "component": "text/Format"
   },
-  "GoE": {
-   "component": "flow/ToBang"
+  "EdgeFI": {
+   "component": "text/Format"
+  },
+  "EdgeM": {
+   "component": "flow/Merge"
+  },
+  "SplitV1": {
+   "component": "flow/Split"
+  },
+  "SplitV2": {
+   "component": "flow/Split"
+  },
+  "SwS": {
+   "component": "flow/Switch"
+  },
+  "Deq": {
+   "component": "text/Dequote"
+  },
+  "JQ": {
+   "component": "text/JsonQuote"
+  },
+  "DataM": {
+   "component": "flow/Merge"
+  },
+  "EdgeFIG": {
+   "component": "flow/Gate"
   },
   "EJoin": {
    "component": "text/Join"
@@ -457,6 +481,20 @@
    "tgt": {
     "process": "GB",
     "port": "key"
+   }
+  },
+  {
+   "data": "kind",
+   "tgt": {
+    "process": "GBk",
+    "port": "key"
+   }
+  },
+  {
+   "data": "string",
+   "tgt": {
+    "process": "SEs",
+    "port": "expected"
    }
   },
   {
@@ -719,13 +757,6 @@
    }
   },
   {
-   "data": "5",
-   "tgt": {
-    "process": "Gd",
-    "port": "key"
-   }
-  },
-  {
    "data": "6",
    "tgt": {
     "process": "Gi",
@@ -756,7 +787,14 @@
   {
    "data": "{\"src\": ~1, \"tgt\": ~2}",
    "tgt": {
-    "process": "EdgeF",
+    "process": "EdgeFN",
+    "port": "template"
+   }
+  },
+  {
+   "data": "{\"data\": ~1, \"tgt\": ~2}",
+   "tgt": {
+    "process": "EdgeFI",
     "port": "template"
    }
   },
@@ -1027,6 +1065,16 @@
    "tgt": {
     "process": "DefTb",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DefTb",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1",
+    "port": "in2"
    }
   },
   {
@@ -1391,16 +1439,6 @@
   },
   {
    "src": {
-    "process": "FirstIn",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "M3",
-    "port": "in1"
-   }
-  },
-  {
-   "src": {
     "process": "M3",
     "port": "out"
    },
@@ -1505,7 +1543,7 @@
     "port": "match"
    },
    "tgt": {
-    "process": "NotI",
+    "process": "TbNotI",
     "port": "in"
    }
   },
@@ -1520,23 +1558,10 @@
    }
   },
   {
-   "src": {
-    "process": "NotI",
-    "port": "out"
-   },
+   "data": "bin",
    "tgt": {
-    "process": "GateI",
-    "port": "open"
-   }
-  },
-  {
-   "src": {
-    "process": "NotI",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TbNotI",
-    "port": "in"
+    "process": "GBb",
+    "port": "key"
    }
   },
   {
@@ -1555,8 +1580,58 @@
     "port": "out"
    },
    "tgt": {
+    "process": "GBb",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "LatI",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LatI2",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "LatI",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbISplit",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbISplit",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LatI2",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "LatI2",
+    "port": "out"
+   },
+   "tgt": {
     "process": "GateI",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GBb",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "GateI",
+    "port": "open"
    }
   },
   {
@@ -1741,42 +1816,12 @@
   },
   {
    "src": {
-    "process": "FieldsB",
-    "port": "f0"
-   },
-   "tgt": {
-    "process": "MT0",
-    "port": "in0"
-   }
-  },
-  {
-   "src": {
-    "process": "FieldsB",
-    "port": "f1"
-   },
-   "tgt": {
-    "process": "MT1",
-    "port": "in0"
-   }
-  },
-  {
-   "src": {
-    "process": "FieldsB",
-    "port": "f2"
-   },
-   "tgt": {
-    "process": "MT2",
-    "port": "in0"
-   }
-  },
-  {
-   "src": {
     "process": "FieldsP",
     "port": "f0"
    },
    "tgt": {
     "process": "MT0",
-    "port": "in1"
+    "port": "in0"
    }
   },
   {
@@ -1797,6 +1842,13 @@
    "tgt": {
     "process": "MT2",
     "port": "in1"
+   }
+  },
+  {
+   "data": "",
+   "tgt": {
+    "process": "EmptyF",
+    "port": "template"
    }
   },
   {
@@ -1862,6 +1914,46 @@
     "port": "out"
    },
    "tgt": {
+    "process": "CompM",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "CP",
+    "port": "missing"
+   },
+   "tgt": {
+    "process": "EmptyF",
+    "port": "go"
+   }
+  },
+  {
+   "src": {
+    "process": "EmptyF",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CompM",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "CompM",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ERec",
+    "port": "v4"
+   }
+  },
+  {
+   "src": {
+    "process": "CompM",
+    "port": "out"
+   },
+   "tgt": {
     "process": "SEc",
     "port": "value"
    }
@@ -1902,6 +1994,16 @@
     "port": "out"
    },
    "tgt": {
+    "process": "SplitTb",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "SplitTb",
+    "port": "out0"
+   },
+   "tgt": {
     "process": "GateP",
     "port": "in"
    }
@@ -1928,7 +2030,7 @@
   },
   {
    "src": {
-    "process": "C2",
+    "process": "CompM",
     "port": "out"
    },
    "tgt": {
@@ -1978,16 +2080,6 @@
   },
   {
    "src": {
-    "process": "C2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "ERec",
-    "port": "v4"
-   }
-  },
-  {
-   "src": {
     "process": "GB",
     "port": "value"
    },
@@ -1998,8 +2090,8 @@
   },
   {
    "src": {
-    "process": "NotI",
-    "port": "out"
+    "process": "GBb",
+    "port": "value"
    },
    "tgt": {
     "process": "ERec",
@@ -2028,7 +2120,7 @@
   },
   {
    "src": {
-    "process": "MT2",
+    "process": "FromIntC",
     "port": "out"
    },
    "tgt": {
@@ -2162,16 +2254,6 @@
     "port": "value"
    },
    "tgt": {
-    "process": "Gd",
-    "port": "record"
-   }
-  },
-  {
-   "src": {
-    "process": "Gp",
-    "port": "value"
-   },
-   "tgt": {
     "process": "Gi",
     "port": "record"
    }
@@ -2222,146 +2304,6 @@
     "port": "value"
    },
    "tgt": {
-    "process": "PickSrcN",
-    "port": "test"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs2",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "GoSrcN",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs1",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "PickSrcN",
-    "port": "a"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs0",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "PickSrcN",
-    "port": "b"
-   }
-  },
-  {
-   "src": {
-    "process": "GoSrcN",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "PickSrcN",
-    "port": "go"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs7",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "PickSrcN2",
-    "port": "test"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs0",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "PickSrcN2",
-    "port": "a"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs7",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "GoSrcN2",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "GoSrcN2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "PickSrcN2",
-    "port": "go"
-   }
-  },
-  {
-   "src": {
-    "process": "PickSrcN",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "PickSrcN2",
-    "port": "b"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs7",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "PickSrcP3",
-    "port": "test"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs2",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "PickSrcP3",
-    "port": "a"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs7",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "GoSrcP3",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "GoSrcP3",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "PickSrcP3",
-    "port": "go"
-   }
-  },
-  {
-   "src": {
-    "process": "Gs2",
-    "port": "value"
-   },
-   "tgt": {
     "process": "PickSrcP",
     "port": "test"
    }
@@ -2454,16 +2396,6 @@
    "tgt": {
     "process": "PickSrcP",
     "port": "go"
-   }
-  },
-  {
-   "src": {
-    "process": "PickSrcP",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "PickSrcP3",
-    "port": "b"
    }
   },
   {
@@ -2572,38 +2504,8 @@
     "port": "value"
    },
    "tgt": {
-    "process": "SwIip1",
-    "port": "select"
-   }
-  },
-  {
-   "src": {
-    "process": "Gi",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "SwIip2",
-    "port": "select"
-   }
-  },
-  {
-   "src": {
-    "process": "Gi",
-    "port": "value"
-   },
-   "tgt": {
     "process": "TbGi",
     "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TbGi",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "LatD",
-    "port": "release"
    }
   },
   {
@@ -2628,28 +2530,8 @@
   },
   {
    "src": {
-    "process": "Gd",
+    "process": "Gs0",
     "port": "value"
-   },
-   "tgt": {
-    "process": "LatD",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "LatD",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "SwIip2",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "PickSrcN2",
-    "port": "out"
    },
    "tgt": {
     "process": "SrcF",
@@ -2658,7 +2540,7 @@
   },
   {
    "src": {
-    "process": "PickSrcP3",
+    "process": "PickSrcP",
     "port": "out"
    },
    "tgt": {
@@ -2668,7 +2550,7 @@
   },
   {
    "src": {
-    "process": "PickSrcP3",
+    "process": "PickSrcP",
     "port": "out"
    },
    "tgt": {
@@ -2688,107 +2570,237 @@
   },
   {
    "src": {
-    "process": "SrcF",
-    "port": "out"
+    "process": "Gi",
+    "port": "value"
    },
    "tgt": {
-    "process": "SwIip1",
+    "process": "NotGi",
     "port": "in"
    }
   },
   {
    "src": {
-    "process": "SwIip1",
-    "port": "falseOut"
+    "process": "NotGi",
+    "port": "out"
    },
    "tgt": {
-    "process": "EdgeF",
+    "process": "EdgeFNG",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "SrcF",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeFNG",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "EdgeFNG",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeFN",
     "port": "v1"
    }
   },
   {
    "src": {
-    "process": "SwIip2",
+    "process": "EdgeFNG",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GoV",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GoV",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeFN",
+    "port": "go"
+   }
+  },
+  {
+   "src": {
+    "process": "GateI",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GBk",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "GBk",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "SEs",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SEs",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "SwS",
+    "port": "select"
+   }
+  },
+  {
+   "src": {
+    "process": "GB",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "SplitV1",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "SplitV1",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "SplitV2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "SplitV2",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "SwS",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "SwS",
     "port": "trueOut"
    },
    "tgt": {
-    "process": "EdgeF",
-    "port": "v1"
-   }
-  },
-  {
-   "src": {
-    "process": "PickTgtN",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TgtF",
-    "port": "v1"
-   }
-  },
-  {
-   "src": {
-    "process": "PickTgtP",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TgtF",
-    "port": "v2"
-   }
-  },
-  {
-   "src": {
-    "process": "PickTgtP",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "GoT",
+    "process": "Deq",
     "port": "in"
    }
   },
   {
    "src": {
-    "process": "GoT",
-    "port": "out"
+    "process": "SwS",
+    "port": "falseOut"
    },
    "tgt": {
-    "process": "TgtF",
-    "port": "go"
+    "process": "DataM",
+    "port": "in0"
    }
   },
   {
    "src": {
-    "process": "TgtF",
+    "process": "Deq",
     "port": "out"
    },
    "tgt": {
-    "process": "EdgeF",
-    "port": "v2"
-   }
-  },
-  {
-   "src": {
-    "process": "TgtF",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "GoE",
+    "process": "JQ",
     "port": "in"
    }
   },
   {
    "src": {
-    "process": "GoE",
+    "process": "JQ",
     "port": "out"
    },
    "tgt": {
-    "process": "EdgeF",
+    "process": "DataM",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "DataM",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeFI",
+    "port": "v1"
+   }
+  },
+  {
+   "src": {
+    "process": "Gi",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "EdgeFIG",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "TgtF",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeFIG",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "EdgeFIG",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeFI",
+    "port": "v2"
+   }
+  },
+  {
+   "src": {
+    "process": "EdgeFIG",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeFI",
     "port": "go"
    }
   },
   {
    "src": {
-    "process": "EdgeF",
+    "process": "EdgeFN",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeM",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "EdgeFI",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeM",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "EdgeM",
     "port": "out"
    },
    "tgt": {
@@ -2798,12 +2810,62 @@
   },
   {
    "src": {
-    "process": "EdgeF",
+    "process": "EdgeM",
     "port": "out"
    },
    "tgt": {
     "process": "EdgeDone",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "PickTgtN",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TgtF",
+    "port": "v1"
+   }
+  },
+  {
+   "src": {
+    "process": "PickTgtP",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TgtF",
+    "port": "v2"
+   }
+  },
+  {
+   "src": {
+    "process": "PickTgtP",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GoT",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GoT",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TgtF",
+    "port": "go"
+   }
+  },
+  {
+   "src": {
+    "process": "TgtF",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EdgeFN",
+    "port": "v2"
    }
   },
   {
