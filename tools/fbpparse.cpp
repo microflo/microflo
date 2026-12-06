@@ -284,17 +284,26 @@ int main(int argc, char **argv) {
     }
 
     fprintf(stderr, "[trace] feeding source\n");
-    // Feed the source in 255-byte chunks (the Str wire cap), then end
+    // Feed the source in 255-byte chunks (the Str wire cap), pumping after
+    // each chunk: one pump drains every complete line buffered so far (the
+    // line queue is bounded, so feeding must interleave with draining).
+    // A fixed tick budget per chunk lets the self-paced line loop quiesce
+    // before the next pump (quiescent ticks are no-ops).
+    const int kDrainTicks = 2000;
     for (size_t pos = 0; pos < source.size(); pos += 255) {
         const size_t n = source.size() - pos < 255 ? source.size() - pos : 255;
         if (network.sendMessageTo(srcNode, srcPort, Packet::makeStr(source.c_str() + pos, n)) != MicroFlo::ErrorOk) {
             fprintf(stderr, "queue full feeding source\n");
             return 2;
         }
+        network.sendMessageTo(pumpNode, pumpPort, Packet::bang());
+        for (int tick = 0; tick < kDrainTicks; tick++) {
+            network.runTick();
+        }
     }
     network.sendMessageTo(endNode, endPort, Packet::bang());
     network.sendMessageTo(pumpNode, pumpPort, Packet::bang());
-    fprintf(stderr, "[trace] pump sent, ticking\n");
+    fprintf(stderr, "[trace] end sent, final drain\n");
     // The message queue double-buffers per tick and latch-only deliveries
     // produce no sends, so quiescence cannot be judged from notifications:
     // run a fixed tick budget (quiescent ticks are no-ops).
