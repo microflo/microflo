@@ -52,6 +52,26 @@ endforeach()
 # suites during shared-contract iteration.
 set(FBP_FBPSPEC_SUITE_DIR "${PROJECT_SOURCE_DIR}/test/fbpspec/suites" CACHE PATH
     "fbp-spec suite directory (default: the pinned snapshot)")
+# The .fbp parser graph (graphs/fbpparse.fbp) run in-process: the graph's
+# own FBP JSON is generated from the .fbp source with the reference
+# @noflo/fbp parser at tools/fbp2json.mjs (dev-time bootstrap, checked in)
+# and embedded into the test binary as a C string.
+set(FBPPARSE_GRAPH_JSON "${PROJECT_SOURCE_DIR}/graphs/fbpparse.fbp.json")
+add_custom_command(
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/fbpparse_graph.cpp"
+    COMMAND python3 "${PROJECT_SOURCE_DIR}/tools/fbpparse_graph_cpp.py"
+            "${FBPPARSE_GRAPH_JSON}"
+            "${CMAKE_CURRENT_BINARY_DIR}/fbpparse_graph.cpp"
+    DEPENDS "${FBPPARSE_GRAPH_JSON}"
+            "${PROJECT_SOURCE_DIR}/tools/fbpparse_graph_cpp.py"
+    COMMENT "Embedding graphs/fbpparse.fbp.json for test_fbpparse")
+add_executable(test_fbpparse test/test_fbpparse/test_fbpparse.cpp
+    "${CMAKE_CURRENT_BINARY_DIR}/fbpparse_graph.cpp")
+target_link_libraries(test_fbpparse PRIVATE MicroFlo unity)
+target_include_directories(test_fbpparse PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test_fbpparse")
+target_compile_definitions(test_fbpparse PRIVATE PIO_UNIT_TESTING)
+add_test(NAME test_fbpparse COMMAND test_fbpparse)
+
 if(IS_DIRECTORY "${FBP_FBPSPEC_SUITE_DIR}")
     add_executable(test_fbpspec test_fbpspec/test_fbpspec.cpp)
     target_include_directories(test_fbpspec PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test_fbpspec")
