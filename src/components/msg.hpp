@@ -37,7 +37,9 @@ protected:
     MsgGetBase(const ComponentMeta &meta) : TriggeredComponent<2>(meta) {}
 
     // Bytes extraction carries the field's raw MsgPack encoding whatever
-    // its type (the decoded-value graph-port representation)
+    // its type (the decoded-value graph-port representation). Bin fields
+    // unwrap to their payload so the wire shape matches the NoFlo variant
+    // (a Uint8Array of the bin contents, not its envelope).
     void runRaw(const Packet &keyPacket, const Packet &record)
     {
         const char *key = keyPacket.isStr() ? keyPacket.asStr() : "";
@@ -70,7 +72,17 @@ protected:
                     send(Packet::makeError(ErrorCode::ERR_PARSE, name, "malformed record value"), errorPort);
                     return;
                 }
-                send(Packet::makeBytes(record.asBytes() + start, r.position() - start), valuePort);
+                size_t spanStart = start;
+                size_t spanLen = r.position() - start;
+                const uint8_t first = record.asBytes()[start];
+                if (first == 0xC4 && spanLen >= 2) {
+                    spanStart = start + 2;
+                    spanLen -= 2;
+                } else if (first == 0xC5 && spanLen >= 3) {
+                    spanStart = start + 3;
+                    spanLen -= 3;
+                }
+                send(Packet::makeBytes(record.asBytes() + spanStart, spanLen), valuePort);
                 return;
             }
             if (!r.skip()) {
