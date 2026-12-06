@@ -19,15 +19,20 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
   own .fbp compiles via the reference `@noflo/fbp` parser), and an
   in-process `test_fbpparse` suite. Working today: declarations, exported
   ports, comments, empty inputs, multi-element connection chains, IIP edges
-  (string literals dequoted and re-encoded as JSON, other literals passed
-  through raw), INPORT/OUTPORT and DEFAULT_INPORT/DEFAULT_OUTPORT lines —
-  verified against the reference `@noflo/fbp` parser on a 22-case parity
-  corpus. Not yet: JSON-object and numeric bare-ident IIPs, component/edge
-  metadata, array ports, trailing comments, re-declaration semantics,
-  annotations, true/false/null IIPs, multi-line JSON IIP literals,
-  >2048-byte sources. Requires raised network limits in the host build
-  (`MICROFLO_NODE_LIMIT=255`, `MICROFLO_EDGE_LIMIT=512`,
-  `MICROFLO_MESSAGE_LIMIT=1024`).
+  (JSON literals parsed and re-encoded, string literals dequoted, other
+  literals passed through raw), INPORT/OUTPORT and DEFAULT_INPORT/DEFAULT_OUTPORT
+  lines, runtime and other annotations as comments — verified against the
+  reference `@noflo/fbp` parser on a 65-case parity corpus (60 matching;
+  known gaps: process metadata, multi-line JSON IIP literals, anonymous
+  node redeclared with space before component) and by self-hosting: the
+  parser graph parses its own source into a structurally identical graph.
+  Sources of any length stream through: `tools/fbpparse` feeds 255-byte
+  chunks and pumps the self-paced line queue per chunk, `text/Join` streams
+  its concatenation instead of erroring on overflow, and its buffer capacity
+  is compile-time configurable (`MICROFLO_TEXT_JOIN_CAPACITY`, 2048 default;
+  the host driver raises it to assemble whole documents). Requires raised
+  network limits in the host build (`MICROFLO_NODE_LIMIT=255`,
+  `MICROFLO_EDGE_LIMIT=512`, `MICROFLO_MESSAGE_LIMIT=1024`).
 * Engine fixes surfaced by the parser: `FixedMessageQueue` now double-buffers
   per tick with two swapped queues — the old single-ring implementation let
   the write index grow across the whole run and eventually overwrite
