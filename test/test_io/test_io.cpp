@@ -227,6 +227,36 @@ void testTimerEmitsPerInterval(void) {
     TEST_ASSERT_EQUAL_INT(2, c.count(0));
 }
 
+void testTimerPollsOnTick(void) {
+    // Standalone mode: with no poll loop wired, the engine tick polls the
+    // timer. This is what makes blink-style graphs run on any board.
+    TestHarness h;
+    Capture c;
+    h.network.setNotificationHandler(&c);
+    const MicroFlo::NodeId timer = h.create("io/Timer");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(timer, 0, true));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    h.in(timer, 0, Packet::makeInt(100)); // interval 100 ms; harness ticks arm the timer
+    TEST_ASSERT_EQUAL_INT(0, c.count(0));
+
+    h.io.nowMs = 50;
+    h.network.runTick();
+    h.network.runTick(); // poll, then deliver
+    TEST_ASSERT_EQUAL_INT(0, c.count(0)); // mid-interval: silent
+
+    h.io.nowMs = 100;
+    h.network.runTick(); // tick poll emits (queued)
+    h.network.runTick(); // delivers the bang
+    TEST_ASSERT_EQUAL_INT(1, c.count(0));
+    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::bang());
+
+    h.io.nowMs = 150;
+    h.network.runTick();
+    h.network.runTick();
+    TEST_ASSERT_EQUAL_INT(1, c.count(0)); // drift-corrected: no double fire
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(testDigitalWrite);
@@ -234,5 +264,6 @@ int main(void) {
     RUN_TEST(testAnalogReadPolls);
     RUN_TEST(testPwmWriteClamps);
     RUN_TEST(testTimerEmitsPerInterval);
+    RUN_TEST(testTimerPollsOnTick);
     return UNITY_END();
 }
