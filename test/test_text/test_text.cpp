@@ -461,7 +461,44 @@ void testFromIntRendersDecimal(void) {
     TEST_ASSERT_TRUE(strEq(c.at(0, 2), "0"));
 }
 
-// text/Join: outports out(0), done(1), error(2)
+// text/Replace: outport out(0), error(1)
+void testReplaceSubstitutesCharset(void) {
+    TestHarness h;
+    Capture c;
+    h.network.setNotificationHandler(&c);
+    const MicroFlo::NodeId rep = h.create("text/Replace");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(rep, 0, true));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    h.in(rep, 0, Packet::makeStr("/."));
+    h.in(rep, 1, Packet::makeStr("_"));
+    h.in(rep, 2, Packet::makeStr("a/b.c"));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 0), "a_b_c"));
+    h.in(rep, 2, Packet::makeStr("plain"));
+    TEST_ASSERT_TRUE(strEq(c.at(0, 1), "plain"));
+}
+
+// text/ToInt: outports out(0), valid(1)
+void testToIntParsesSignedDecimal(void) {
+    TestHarness h;
+    Capture c;
+    h.network.setNotificationHandler(&c);
+    const MicroFlo::NodeId ti = h.create("text/ToInt");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(ti, 0, true));
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(ti, 1, true));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    h.in(ti, 0, Packet::makeStr("42"));
+    TEST_ASSERT_EQUAL_INT(42, c.at(0, 0).asInt());
+    TEST_ASSERT_TRUE(c.at(1, 0).asBool());
+    h.in(ti, 0, Packet::makeStr("-7"));
+    TEST_ASSERT_EQUAL_INT(-7, c.at(0, 1).asInt());
+    h.in(ti, 0, Packet::makeStr("x"));
+    TEST_ASSERT_EQUAL_INT(3, c.count(1));
+    TEST_ASSERT_FALSE(c.at(1, 2).asBool());
+}
+
+// text/Join: outports out(0), done(1)
 void testJoinAccumulatesAndChunks(void) {
     TestHarness h;
     Capture c;
@@ -469,7 +506,6 @@ void testJoinAccumulatesAndChunks(void) {
     const MicroFlo::NodeId join = h.create("text/Join");
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(join, 0, true));
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(join, 1, true));
-    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(join, 2, true));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
     h.in(join, 0, Packet::makeStr(", "));
@@ -506,14 +542,13 @@ void testJoinAccumulatesAndChunks(void) {
     TEST_ASSERT_TRUE(strEq(c.at(0, 3), "next"));
 }
 
-void testJoinLimitResets(void) {
+void testJoinStreamsWhenFull(void) {
     TestHarness h;
     Capture c;
     h.network.setNotificationHandler(&c);
     const MicroFlo::NodeId join = h.create("text/Join");
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(join, 0, true));
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(join, 1, true));
-    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(join, 2, true));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
     char big[256];
@@ -524,13 +559,19 @@ void testJoinLimitResets(void) {
     h.in(join, 2, Packet::bang());
     TEST_ASSERT_EQUAL_INT(1, c.count(0)); // one 255-byte chunk
 
-    // 9 packets of 255 bytes exceed the 2048-byte buffer on the ninth
+    // 8 packets of 255 bytes fill the 2048-byte buffer; the ninth streams
+    // the accumulated bytes out as full chunks and keeps appending
     for (int i = 0; i < 9; i++) {
         h.in(join, 1, Packet::makeStr(big, 255));
     }
-    TEST_ASSERT_EQUAL_INT(1, c.count(2));
+    TEST_ASSERT_EQUAL_INT(1 + 8, c.count(0)); // 8 streamed chunks of 255
+    for (int i = 1; i <= 8; i++) {
+        TEST_ASSERT_EQUAL_INT(255, (int)c.at(0, i).strLength());
+    }
+    TEST_ASSERT_EQUAL_INT(1, c.count(1)); // only the first flush's done so far
     h.in(join, 2, Packet::bang());
-    TEST_ASSERT_EQUAL_INT(1, c.count(0)); // accumulator was reset: no new chunks
+    TEST_ASSERT_EQUAL_INT(1 + 8 + 1, c.count(0)); // remainder chunk
+    TEST_ASSERT_EQUAL_INT(255, (int)c.at(0, 9).strLength());
     TEST_ASSERT_EQUAL_INT(2, c.count(1)); // done on each flush
 }
 
@@ -814,7 +855,7 @@ int main(void) {
     RUN_TEST(testReplaceSubstitutesCharset);
     RUN_TEST(testToIntParsesSignedDecimal);
     RUN_TEST(testJoinAccumulatesAndChunks);
-    RUN_TEST(testJoinLimitResets);
+    RUN_TEST(testJoinStreamsWhenFull);
     RUN_TEST(testCutExtractsFieldsPositionally);
     RUN_TEST(testCutPreservesEmptyFields);
     RUN_TEST(testDequoteDecodesSingleQuotedLiteral);

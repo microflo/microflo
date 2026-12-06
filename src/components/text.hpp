@@ -729,22 +729,25 @@ public:
     }
 };
 
-// text/Join: accumulates Str packets, emitting the concatenation
-// (separated by the latched separator) as 255-byte chunks on flush.
-// Accumulation over the 2048-byte internal buffer is an error envelope
-// with code 4 (ERR_LIMIT); the accumulator resets on it, matching
-// msg/PackList's bounded-clear behaviour.
+// text/Join: streams the separator-joined concatenation of Str packets as
+// 255-byte chunks. Filling the internal buffer emits the accumulated bytes
+// as full chunks (no done bang) and keeps appending, so arbitrarily long
+// streams pass through in order; flush emits the remainder followed by
+// done. Buffer capacity is MICROFLO_TEXT_JOIN_CAPACITY (2048 default;
+// host tools that assemble whole documents can raise it at compile time).
+#ifndef MICROFLO_TEXT_JOIN_CAPACITY
+#define MICROFLO_TEXT_JOIN_CAPACITY 2048
+#endif
 const PortMeta TextJoinPorts[] = {
     { "sep",    WireType::Str,   PortDisposition::Latch },
     { "in",     WireType::Str,   PortDisposition::Trigger },
     { "flush",  WireType::Bang,  PortDisposition::Trigger },
     { "out",    WireType::Str,   PortDisposition::Trigger },
     { "done",   WireType::Bang,  PortDisposition::Trigger },
-    { "error",  WireType::Bytes, PortDisposition::Trigger },
 };
 const ComponentMeta TextJoinMeta = {
-    "text/Join", "Accumulates strings and emits the separator-joined concatenation in chunks on flush",
-    3, 3, TextJoinPorts
+    "text/Join", "Streams the separator-joined concatenation of strings in 255-byte chunks",
+    3, 2, TextJoinPorts
 };
 class TextJoin : public TriggeredComponent<3> {
 public:
@@ -763,13 +766,9 @@ public:
         const size_t n = in.strLength();
         const size_t sep = count_ > 0 ? sepLen_ : 0;
         if (used_ + sep + n > sizeof(buf_)) {
-            send(Packet::makeError(ErrorCode::ERR_LIMIT, metaTable().name, "accumulation exceeds 2048 bytes"),
-                 outPortIndex("error"));
-            used_ = 0;
-            count_ = 0;
-            return;
+            streamOut(); // buffer full: emit what we have, then keep going
         }
-        if (sep > 0) {
+        if (count_ > 0) {
             memcpy(buf_ + used_, sep_, sep);
             used_ += sep;
         }
@@ -786,6 +785,16 @@ public:
     }
 
 private:
+    // Emits the accumulated bytes as full 255-byte chunks without resetting
+    void streamOut() {
+        size_t pos = 0;
+        while (pos < used_) {
+            const size_t n = used_ - pos < MICROFLO_MAX_STR_BYTES ? used_ - pos : MICROFLO_MAX_STR_BYTES;
+            send(Packet::makeStr(buf_ + pos, n), outPortIndex("out"));
+            pos += n;
+        }
+        used_ = 0;
+    }
     void emit() {
         size_t pos = 0;
         while (pos < used_) {
@@ -800,7 +809,7 @@ private:
 
     char sep_[MICROFLO_MAX_STR_BYTES + 1];
     size_t sepLen_ = 0;
-    char buf_[2048];
+    char buf_[MICROFLO_TEXT_JOIN_CAPACITY];
     size_t used_ = 0;
     size_t count_ = 0;
 };
