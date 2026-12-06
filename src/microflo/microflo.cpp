@@ -361,39 +361,42 @@ MicroFlo::Error Network::addExport(const char *name, MicroFlo::NodeId nodeId, Mi
 
 void FixedMessageQueue::newTick()
 {
-    // Messages may be emitted during delivery, so copy the range we intend to deliver
-    previous = current;
+    // Swap: the queue that accepted last tick's emissions now delivers (its
+    // read restarts at the first message of the tick), and the drained
+    // delivery queue is reset for the new tick's emissions.
+    delivering = 1 - delivering;
+    ranges[delivering].read = 0;
+    ranges[1 - delivering].read = 0;
+    ranges[1 - delivering].write = 0;
 }
 
 void FixedMessageQueue::clear()
 {
-    previous = MessageRange();
-    current = MessageRange();
+    ranges[0] = MessageRange();
+    ranges[1] = MessageRange();
+    delivering = 0;
 }
 
 bool FixedMessageQueue::push(const Message &msg)
 {
-    if (current.write >= maxMessages-1) {
-        current.write = 0;
+    const uint8_t accepting = 1 - delivering;
+    if (ranges[accepting].write >= maxMessages) {
+        return false; // this tick's burst exceeds the queue: dropped
     }
-    const MessageId msgIndex = current.write++;
-    // FIXME: prevent overwriting
-    messages[msgIndex] = msg;
+    const MessageId msgIndex = ranges[accepting].write++;
+    messages[accepting][msgIndex] = msg;
     return true;
 }
 
 bool FixedMessageQueue::pop(Message &msg)
 {
-    if (previous.read == previous.write) {
+    MessageRange &r = ranges[delivering];
+    if (r.read == r.write) {
         // no more messages
-        current.read = previous.write;
         return false;
     }
-    if (previous.read >= maxMessages-1) {
-        previous.read = 0;
-    }
-    const MessageId msgIndex = previous.read++;
-    msg = messages[msgIndex];
+    const MessageId msgIndex = r.read++;
+    msg = messages[delivering][msgIndex];
     return true;
 }
 

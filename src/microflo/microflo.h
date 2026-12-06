@@ -208,7 +208,7 @@ public:
 // Simple statically allocated, fixed size queue
 // Configure size using MICROFLO_MAX_MESSAGES
 class FixedMessageQueue : public MessageQueue {
-    typedef uint8_t MessageId;
+    typedef uint16_t MessageId;
 
     struct MessageRange {
         MessageRange()
@@ -223,6 +223,7 @@ class FixedMessageQueue : public MessageQueue {
 
 public:
     FixedMessageQueue()
+        : delivering(0)
     {
         maxMessages = MICROFLO_MAX_MESSAGES;
     }
@@ -233,9 +234,13 @@ public:
     virtual void clear();
 private:
     MessageId maxMessages;
-    Message messages[MICROFLO_MAX_MESSAGES];
-    MessageRange current;
-    MessageRange previous;
+    // Double-buffered per tick: one queue delivers this tick's messages,
+    // the other accepts what components emit during the tick. newTick()
+    // swaps them, so a write index can never wrap over still-undelivered
+    // messages (each side only holds one tick's traffic).
+    Message messages[2][MICROFLO_MAX_MESSAGES];
+    MessageRange ranges[2];
+    uint8_t delivering;
 };
 
 
