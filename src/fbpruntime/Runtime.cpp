@@ -329,8 +329,8 @@ bool FbpRuntime::loadMainGraph(const char *json, size_t len)
         JsonObject conn = c.as<JsonObject>();
         char idBuf[MICROFLO_MAX_NODE_NAME + 8];
         snprintf(idBuf, sizeof(idBuf), "w%d", autoId++);
-        if (!conn["src"].isNull() && !conn["src"]["data"].isNull()) {
-            JsonVariant d = conn["src"]["data"];
+        if (!conn["data"].isNull()) {
+            JsonVariant d = conn["data"];
             Packet p;
             if (d.is<bool>()) {
                 p = Packet::makeBool(d.as<bool>());

@@ -151,10 +151,8 @@ MicroFlo::Error GraphLoader::load(const char *json, size_t length, Packet &out_e
 
             if (src.isNull() || !src["process"].is<const char *>()) {
                 // --- IIP -----------------------------------------------------
-                JsonVariant data;
-                if (!src.isNull()) {
-                    data = src["data"];
-                }
+                // Standard FBP JSON: the data rides at the connection root
+                JsonVariant data = conn["data"];
                 if (data.isUnbound()) {
                     GRAPH_FAIL(ErrorCode::ERR_PARSE, "IIP missing data");
                 }

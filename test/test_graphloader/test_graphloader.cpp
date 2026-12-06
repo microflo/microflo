@@ -94,8 +94,8 @@ const char *VALID_GRAPH =
     "  \"sink\": {\"component\": \"test/Sink\"}"
     "},"
     "\"connections\": ["
-    "  {\"src\": {\"data\": 21}, \"tgt\": {\"process\": \"math\", \"port\": \"value\"}},"
-    "  {\"src\": {\"data\": 2}, \"tgt\": {\"process\": \"math\", \"port\": \"factor\"}},"
+    "  {\"data\": 21, \"tgt\": {\"process\": \"math\", \"port\": \"value\"}},"
+    "  {\"data\": 2, \"tgt\": {\"process\": \"math\", \"port\": \"factor\"}},"
     "  {\"src\": {\"process\": \"math\", \"port\": \"out\"}, \"tgt\": {\"process\": \"sink\", \"port\": \"in\"}}"
     "],"
     "\"inports\": {"
@@ -173,7 +173,7 @@ void testIipToTriggerPortRejected(void) {
     const char *graph =
         "{\"processes\": {\"m\": {\"component\": \"test/LatchMath\"}},"
         "\"connections\": ["
-        "  {\"src\": {\"data\": true}, \"tgt\": {\"process\": \"m\", \"port\": \"trigger\"}}"
+        "  {\"data\": true, \"tgt\": {\"process\": \"m\", \"port\": \"trigger\"}}"
         "]}";
     TestHarness h;
     Packet err;
@@ -188,7 +188,7 @@ void testIipObjectPayloadRejected(void) {
     const char *graph =
         "{\"processes\": {\"m\": {\"component\": \"test/LatchMath\"}},"
         "\"connections\": ["
-        "  {\"src\": {\"data\": {\"x\": 1}}, \"tgt\": {\"process\": \"m\", \"port\": \"value\"}}"
+        "  {\"data\": {\"x\": 1}, \"tgt\": {\"process\": \"m\", \"port\": \"value\"}}"
         "]}";
     TestHarness h;
     Packet err;
@@ -203,7 +203,7 @@ void testIipFractionalNumberRejected(void) {
     const char *graph =
         "{\"processes\": {\"m\": {\"component\": \"test/LatchMath\"}},"
         "\"connections\": ["
-        "  {\"src\": {\"data\": 1.5}, \"tgt\": {\"process\": \"m\", \"port\": \"value\"}}"
+        "  {\"data\": 1.5, \"tgt\": {\"process\": \"m\", \"port\": \"value\"}}"
         "]}";
     TestHarness h;
     Packet err;
@@ -224,7 +224,7 @@ void testIipNullIsBang(void) {
     const char *graph2 =
         "{\"processes\": {\"m\": {\"component\": \"test/LatchMath\"}},"
         "\"connections\": ["
-        "  {\"src\": {\"data\": null}, \"tgt\": {\"process\": \"m\", \"port\": \"value\"}}"
+        "  {\"data\": null, \"tgt\": {\"process\": \"m\", \"port\": \"value\"}}"
         "]}";
     TestHarness h;
     Packet err;
@@ -239,7 +239,7 @@ void testIipTooLongStringRejected(void) {
     const char *graph =
         "{\"processes\": {\"m\": {\"component\": \"test/LatchMath\"}},"
         "\"connections\": ["
-        "  {\"src\": {\"data\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},"
+        "  {\"data\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\","
         "   \"tgt\": {\"process\": \"m\", \"port\": \"value\"}}"
         "]}";
     TestHarness h;
@@ -255,7 +255,7 @@ void testUnknownPortsRejected(void) {
     const char *graph =
         "{\"processes\": {\"s\": {\"component\": \"test/Sink\"}},"
         "\"connections\": ["
-        "  {\"src\": {\"data\": true}, \"tgt\": {\"process\": \"s\", \"port\": \"nope\"}}"
+        "  {\"data\": true, \"tgt\": {\"process\": \"s\", \"port\": \"nope\"}}"
         "]}";
     TestHarness h;
     Packet err;
