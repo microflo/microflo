@@ -15,14 +15,17 @@
 # order.
 #
 # Working: process declarations with components, exported ports, comments
-# and blank lines, multi-element connection chains, IIP edges (string
-# literals dequoted and re-encoded as JSON, other literals passed through
-# raw), INPORT/OUTPORT and DEFAULT_INPORT/DEFAULT_OUTPORT lines. Verified
-# against the @noflo/fbp reference parser on a parity corpus (22 cases).
-# Not yet: JSON-object IIPs (passed through as raw strings rather than
-# parsed), numeric bare-ident IIPs, component/edge metadata, array ports,
-# trailing comments, re-declaration "keeps earlier" semantics, annotations,
-# true/false/null IIPs, multi-line JSON IIP literals, >2048-byte sources.
+# and blank lines, multi-element connection chains, IIP edges (JSON
+# literals parsed and re-encoded, string literals dequoted, other
+# literals passed through raw), INPORT/OUTPORT and
+# DEFAULT_INPORT/DEFAULT_OUTPORT lines, runtime/other annotations as
+# comments. Verified against the @noflo/fbp reference parser on a parity
+# corpus (65 cases, 60 matching) and by self-hosting: the graph parses
+# its own source into a structurally identical graph. Sources of any
+# length stream through (the driver feeds in chunks and pumps per
+# chunk). Known gaps: process metadata (numeric coordinates, default
+# route key, multiple values), multi-line JSON IIP literals, and
+# anonymous nodes redeclared with a space before the component.
 
 INPORT=Src.append:source
 INPORT=Src.end:end
@@ -48,13 +51,17 @@ DefTb(flow/ToBang)
 M1(flow/Merge)
 ExM(flow/Merge)
 ExTrim(text/Trim)
-ConstT(flow/Const)
-ConstF(flow/Const)
 ExC1(text/Cut)
 ExC2(text/Cut)
 ExC3(text/Cut)
 ExC4(text/Cut)
+ExC5(text/Cut)
+ExC6(text/Cut)
+ExC7(text/Cut)
+PShard2(text/Format)
+ExGo2(flow/ToBang)
 ExShard(text/Format)
+ExSS(text/StartsWith)
 ExGo(flow/ToBang)
 ExSw(flow/Switch)
 IJoin(text/Join)
@@ -78,6 +85,38 @@ SE1(math/StrEqual)
 LatI(flow/Latch)
 LatI2(flow/Latch)
 TbISplit(flow/ToBang)
+Gs4(msg/GetStr)
+AnSS(text/StartsWith)
+OrAn(logic/Or)
+NotAn(logic/Not)
+Rep(text/Replace)
+Cnt(msg/Count)
+FromIntAn(text/FromInt)
+AnGo2(flow/ToBang)
+AnFmt(text/Format)
+AnGate(flow/Gate)
+AnGo(flow/ToBang)
+GateGo(flow/Gate)
+Gnm0(flow/ToBang)
+GnmM(flow/Merge)
+PickNmSrcI(text/Pick)
+PickSrcNameC(text/Pick)
+PickSrcName(text/Pick)
+PickSrcP3(text/Pick)
+SrcPortCut(text/Cut)
+SrcIdx1(text/Cut)
+SrcIdx2(text/Cut)
+SrcToInt(text/ToInt)
+SrcIdxFmt(text/Format)
+SrcIdxEmpty(text/Format)
+SrcIdxM(flow/Merge)
+TgtPortCut(text/Cut)
+TgtIdx1(text/Cut)
+TgtIdx2(text/Cut)
+TgtToInt(text/ToInt)
+TgtIdxFmt(text/Format)
+TgtIdxEmpty(text/Format)
+TgtIdxM(flow/Merge)
 TbNotI(flow/ToBang)
 GateI(flow/Gate)
 GB(msg/GetBytes)
@@ -107,7 +146,6 @@ GoSrcP2(flow/ToBang)
 GoSrcP(flow/ToBang)
 GoTgtN(flow/ToBang)
 GoTgtP(flow/ToBang)
-GoNm(flow/ToBang)
 TbName(flow/ToBang)
 SplitTb(flow/Split)
 FromIntC(text/FromInt)
@@ -134,7 +172,6 @@ TbGi(flow/ToBang)
 SrcF(text/Format)
 GoS(flow/ToBang)
 TgtF(text/Format)
-GoT(flow/ToBang)
 NotGi(logic/Not)
 EdgeFNG(flow/Gate)
 GoV(flow/ToBang)
@@ -177,19 +214,34 @@ ErrM(flow/Merge)
 ':' -> delim ExC2
 '.' -> delim ExC3
 '.' -> delim ExC4
+'(' -> delim ExC5
+'(' -> delim ExC6
+')' -> delim ExC7
+0 -> index ExC5
+1 -> index ExC6
+0 -> index ExC7
 0 -> index ExC1
 1 -> index ExC2
 0 -> index ExC3
 1 -> index ExC4
+'"~1": {"component": "~2"}' -> template PShard2
 '"~1": {"process": "~2", "port": "~3"}' -> template ExShard
+'INPORT=' -> prefix ExSS
 ', ' -> sep IJoin
 ', ' -> sep OJoin
 ', ' -> delim CS
-'-' -> delim AS
+'on' -> nest CS
+'->' -> delim AS
+'on' -> nest AS
 '>' -> prefix SSGt
 'kind' -> key KQ
 'ident' -> expected SE1
 '(' -> delim CP0
+'4' -> key Gs4
+'/.' -> from Rep
+'_' -> to Rep
+'_~1_~2' -> template AnFmt
+'(' -> prefix AnSS
 0 -> index CP0
 '(' -> delim CP
 1 -> index CP
@@ -212,8 +264,24 @@ ErrM(flow/Merge)
 '4' -> key Gt2
 '6' -> key Gi
 '7' -> key Gs7
-'{"process": "~1", "port": "~2"}' -> template SrcF
-'{"process": "~1", "port": "~2"}' -> template TgtF
+'{"process": "~1", "port": "~2"~3}' -> template SrcF
+'{"process": "~1", "port": "~2"~3}' -> template TgtF
+', "index": ~1' -> template SrcIdxFmt
+', "index": ~1' -> template TgtIdxFmt
+'' -> template SrcIdxEmpty
+'' -> template TgtIdxEmpty
+'[' -> delim SrcPortCut
+'[' -> delim SrcIdx1
+'[' -> delim TgtPortCut
+'[' -> delim TgtIdx1
+']' -> delim SrcIdx2
+']' -> delim TgtIdx2
+0 -> index SrcPortCut
+1 -> index SrcIdx1
+0 -> index SrcIdx2
+0 -> index TgtPortCut
+1 -> index TgtIdx1
+0 -> index TgtIdx2
 '{"src": ~1, "tgt": ~2}' -> template EdgeFN
 '{"data": ~1, "tgt": ~2}' -> template EdgeFI
 ', ' -> sep EJoin
@@ -263,10 +331,8 @@ M1 out -> next Src
 
 # --- Export lines -------------------------------------------------------------------
 ExM out -> in ExTrim
-D1 out0 -> trigger ConstT
-D1 out1 -> trigger ConstF
-ConstT out -> select ExSw
-ConstF out -> select ExSw
+Trim0 out -> value ExSS
+ExSS match -> select ExSw
 ExTrim out -> text ExC1
 ExTrim out -> cut ExC1
 ExTrim out -> text ExC2
@@ -275,10 +341,22 @@ ExC1 out -> text ExC3
 ExC1 out -> cut ExC3
 ExC1 out -> text ExC4
 ExC1 out -> cut ExC4
+ExC3 out -> text ExC5
+ExC3 out -> cut ExC5
+ExC5 out -> v2 ExShard
+ExC3 out -> text ExC6
+ExC3 out -> cut ExC6
+ExC6 out -> text ExC7
+ExC6 out -> cut ExC7
+ExC5 out -> v2 ExShard
+ExC5 out -> v1 PShard2
+ExC7 out -> v2 PShard2
+ExC7 out -> in ExGo2
+ExGo2 out -> go PShard2
+PShard2 out -> in PJoin
 ExC2 out -> v1 ExShard
-ExC3 out -> v2 ExShard
 ExC4 out -> v3 ExShard
-ExC4 out -> in ExGo
+ExC5 out -> in ExGo
 ExGo out -> go ExShard
 ExShard out -> in ExSw
 ExSw trueOut -> in IJoin
@@ -310,7 +388,10 @@ Tr2b out -> value GateD
 Scan out -> record KQ
 Scan out -> value LatI
 KQ value -> value SE1
-SE1 match -> open GateE
+Tr2b out -> value AnSS
+SE1 match -> a OrAn
+AnSS match -> b OrAn
+OrAn out -> open GateE
 SE1 match -> in TbNotI
 SE1 match -> in TbMatch
 'bin' -> key GBb
@@ -338,6 +419,25 @@ CP out -> text C3
 CP out -> cut C3
 C1 out -> text C2
 C1 out -> cut C2
+C1 out -> in Rep
+C1 out -> key Cnt
+Rep out -> v1 AnFmt
+Cnt count -> in FromIntAn
+FromIntAn out -> v2 AnFmt
+FromIntAn out -> in AnGo2
+AnGo2 out -> go AnFmt
+AnSS match -> open AnGate
+AnFmt out -> in AnGate
+AnGate out -> in1 MT0
+AnGate out -> in AnGo
+AnGo out -> in1 GnmM
+AnGo out -> in2 RecM
+FromIntC out -> in GateGo
+AnSS match -> in NotAn
+NotAn out -> open GateGo
+GateGo out -> in Gnm0
+GateGo out -> in GoRec
+Gnm0 out -> in0 GnmM
 C3 out -> in TR2
 FieldsP f0 -> in0 MT0
 FieldsP f1 -> in1 MT1
@@ -355,12 +455,12 @@ EmptyF(text/Format)
 '' -> expected SEc
 MT1 out -> test PickNm
 MT1 out -> a PickNm
-MT1 out -> in GoNm
 MT0 out -> b PickNm
-GoNm out -> go PickNm
+GnmM out -> go PickNm
 C2 out -> in0 CompM
 CP missing -> go EmptyF
 EmptyF out -> in1 CompM
+EmptyF out -> in0 MT2
 CompM out -> v4 ERec
 CompM out -> value SEc
 SEc match -> in NotP
@@ -383,7 +483,6 @@ GB value -> v5 ERec
 GBb value -> v6 ERec
 FieldsP count -> in FromIntC
 FromIntC out -> v7 ERec
-FromIntC out -> in GoRec
 GB value -> in TbGB
 GoRec out -> in0 RecM
 TbGB out -> in1 RecM
@@ -398,24 +497,45 @@ Pair out -> record Gc
 Gp value -> record Gs0
 Gp value -> record Gs1
 Gp value -> record Gs2
+Gp value -> record Gs4
 Gp value -> record Gi
 Gp value -> record Gs7
 Gc value -> record Gt0
 Gc value -> record Gt1
 Gc value -> record Gt2
 
-# src side (prev element). Name is always t0; port falls back
-# t2 -> t1 -> the declared default port.
+# src side (prev element). Parenthesized elements carry the node name in
+# t1 when a leading port is present ("IN B(b) OUT"); bare references keep
+# name=t0 with t1 as the trailing port ("A OUT"). Port falls back
+# t2 -> default (parenthesized) or t1 -> default (bare).
 Gs2 value -> test PickSrcP
 Gs2 value -> a PickSrcP
-Gs1 value -> test PickSrcP2
-Gs1 value -> a PickSrcP2
-DefOutL out -> b PickSrcP2
+Gs4 value -> test PickSrcP2
+DefOutL out -> a PickSrcP2
 DefOutL out -> in GoSrcP2
-GoSrcP2 out -> go PickSrcP2
+Gs1 value -> test PickSrcP3
+Gs1 value -> a PickSrcP3
+DefOutL out -> b PickSrcP3
+GoSrcP2 out -> go PickSrcP3
+PickSrcP3 out -> b PickSrcP2
+PickSrcP3 out -> go PickSrcP2
 PickSrcP2 out -> b PickSrcP
-PickSrcP2 out -> in GoSrcP
-GoSrcP out -> go PickSrcP
+PickSrcP2 out -> go PickSrcP
+
+# src name: t2 or a declared component selects the t1?t1:t0 form
+Gs1 value -> test PickNmSrcI
+Gs1 value -> a PickNmSrcI
+Gs0 value -> b PickNmSrcI
+Gs4 value -> test PickSrcNameC
+Gs0 value -> b PickSrcNameC
+Gs2 value -> test PickSrcName
+PickNmSrcI out -> a PickSrcName
+# go cascade: after the port pick, all prev-element getters have settled
+PickSrcP out -> go PickNmSrcI
+PickNmSrcI out -> a PickSrcNameC
+PickNmSrcI out -> go PickSrcNameC
+PickSrcNameC out -> b PickSrcName
+PickSrcNameC out -> go PickSrcName
 
 # tgt side (cur element): name = t1 ? t1 : t0; port = t1 ? t0 : IN
 Gt1 value -> test PickTgtN
@@ -433,10 +553,24 @@ GoTgtP out -> go PickTgtP
 Gi value -> in TbGi
 TbGi out -> release DefInL
 TbGi out -> release DefOutL
-Gs0 value -> v1 SrcF
-PickSrcP out -> v2 SrcF
-PickSrcP out -> in GoS
-GoS out -> go SrcF
+PickSrcName out -> v1 SrcF
+# array-port index: split the port at '[', parse the digits, splice
+# an ", \"index\": N" fragment into the endpoint record (empty when absent)
+PickSrcP out -> text SrcPortCut
+PickSrcP out -> cut SrcPortCut
+SrcPortCut out -> v2 SrcF
+PickSrcP out -> text SrcIdx1
+PickSrcP out -> cut SrcIdx1
+SrcIdx1 out -> text SrcIdx2
+SrcIdx1 out -> cut SrcIdx2
+SrcIdx2 out -> in SrcToInt
+SrcToInt out -> v1 SrcIdxFmt
+SrcToInt out -> go SrcIdxFmt
+SrcIdxFmt out -> in0 SrcIdxM
+SrcIdx1 missing -> go SrcIdxEmpty
+SrcIdxEmpty out -> in1 SrcIdxM
+SrcIdxM out -> v3 SrcF
+SrcIdxM out -> go SrcF
 
 # Node pairs: the src fragment goes through a gate closed on IIP prevs
 # (SrcF's latches are stale for IIP elements). The gate's out both latches
@@ -472,9 +606,21 @@ EdgeFI out -> in1 EdgeM
 EdgeM out -> in EJoin
 EdgeM out -> in EdgeDone
 PickTgtN out -> v1 TgtF
-PickTgtP out -> v2 TgtF
-PickTgtP out -> in GoT
-GoT out -> go TgtF
+PickTgtP out -> text TgtPortCut
+PickTgtP out -> cut TgtPortCut
+TgtPortCut out -> v2 TgtF
+PickTgtP out -> text TgtIdx1
+PickTgtP out -> cut TgtIdx1
+TgtIdx1 out -> text TgtIdx2
+TgtIdx1 out -> cut TgtIdx2
+TgtIdx2 out -> in TgtToInt
+TgtToInt out -> v1 TgtIdxFmt
+TgtToInt out -> go TgtIdxFmt
+TgtIdxFmt out -> in0 TgtIdxM
+TgtIdx1 missing -> go TgtIdxEmpty
+TgtIdxEmpty out -> in1 TgtIdxM
+TgtIdxM out -> v3 TgtF
+TgtIdxM out -> go TgtF
 TgtF out -> v2 EdgeFN
 
 # --- Document assembly ---------------------------------------------------------------------
