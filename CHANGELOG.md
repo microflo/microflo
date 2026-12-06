@@ -50,6 +50,10 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
 * `io/Timer` is polled by the engine tick: standalone graphs no longer need
   to wire a poll loop (the tick broadcast polls it); explicit `poll`
   triggers keep working for driven tests.
+* New `examples/blink.fbp`: blinks an LED on any board with one GPIO (the
+  timer needs no poll loop thanks to tick polling), with the converted
+  `blink.fbp.json` committed alongside and an end-to-end graph test driving
+  a scripted clock in `test_graphloader`.
 * PlatformIO library manifest and board environments (native, ESP32-S3 Tier 1, nRF52840 Tier 2), kept in lockstep with the Dacar C++/microReticulum dependency stack.
 * CMake native build with Unity test suites under `test/test_*`, plus engine suites for Packet, Network, Component, MsgPack, components, msg, format, io, GraphLoader and the in-process fbp-spec runner.
 * Engine 2.0: value model (bang/bool/int32/str/bytes + bracket framing, bounded error envelope), global edge table (64 nodes / 128 edges / 128 messages), string-id component registry with in-header port metadata tables and latch/trigger base classes, runtime FBP JSON graph loader with exported ports.

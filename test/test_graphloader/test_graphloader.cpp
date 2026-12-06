@@ -15,6 +15,7 @@
 #include "microflo/component.hpp"
 #include "microflo/graphloader.hpp"
 #include "microflo/io.hpp"
+#include "components/components.hpp"
 #include <string.h>
 
 void setUp(void) {}
@@ -280,6 +281,101 @@ void testReloadClearsPreviousGraph(void) {
     TEST_ASSERT_EQUAL_INT(1, h.network.exports().count() == 0 ? 1 : 0);
 }
 
+// End-to-end: the examples/blink.fbp graph (JSON mirrored here so the test
+// does not depend on a path) runs standalone on the engine tick alone.
+// Covers io/Timer tick-polling, logic/Toggle state and io/DigitalWrite.
+const char *BLINK_GRAPH =
+    "{"
+    "\"processes\": {"
+    "  \"timer\": {\"component\": \"io/Timer\"},"
+    "  \"toggle\": {\"component\": \"logic/Toggle\"},"
+    "  \"led\": {\"component\": \"io/DigitalWrite\"}"
+    "},"
+    "\"connections\": ["
+    "  {\"src\": {\"process\": \"timer\", \"port\": \"out\"}, \"tgt\": {\"process\": \"toggle\", \"port\": \"in\"}},"
+    "  {\"src\": {\"process\": \"toggle\", \"port\": \"out\"}, \"tgt\": {\"process\": \"led\", \"port\": \"in\"}},"
+    "  {\"data\": 500, \"tgt\": {\"process\": \"timer\", \"port\": \"interval\"}},"
+    "  {\"data\": 13, \"tgt\": {\"process\": \"led\", \"port\": \"pin\"}}"
+    "]"
+    "}";
+
+class ClockIO : public IO {
+public:
+    // Serial
+    virtual void SerialBegin(uint8_t, int) {}
+    virtual long SerialDataAvailable(uint8_t) { return 0; }
+    virtual unsigned char SerialRead(uint8_t) { return 0; }
+    virtual void SerialWrite(uint8_t, unsigned char) {}
+    // Pin config
+    virtual void PinSetMode(MicroFlo::PinId, PinMode) {}
+    virtual void PinSetPullup(MicroFlo::PinId, PullupMode) {}
+    // Digital
+    virtual void DigitalWrite(MicroFlo::PinId pin, bool val) {
+        writePin_[writeCount] = pin;
+        writeLevel_[writeCount] = val;
+        writeCount++;
+    }
+    virtual bool DigitalRead(MicroFlo::PinId) { return false; }
+    // Analog / Pwm / Timer
+    virtual long AnalogRead(MicroFlo::PinId) { return 0; }
+    virtual void PwmWrite(MicroFlo::PinId, long) {}
+    virtual long TimerCurrentMs() { return nowMs; }
+    virtual void AttachExternalInterrupt(uint8_t, IO::Interrupt::Mode, IOInterruptFunction, void *) {}
+
+    // Test state
+    long nowMs = 0;
+    int writeCount = 0;
+    MicroFlo::PinId writePin_[16];
+    bool writeLevel_[16];
+};
+
+void testBlinkGraphTogglesPin(void) {
+    ComponentRegistry registry;
+    TEST_ASSERT_TRUE(registerPureComponents(registry));
+    ClockIO io;
+    FixedMessageQueue queue;
+    Network network(&io, &queue, &registry);
+    GraphLoader loader(network);
+    Packet err;
+    TEST_ASSERT_EQUAL(0, loader.load(BLINK_GRAPH, strlen(BLINK_GRAPH), err));
+    TEST_ASSERT_TRUE(err.isVoid());
+    TEST_ASSERT_EQUAL(0, network.start());
+
+    // Three ticks per time step: the chain is one hop per tick
+    // (timer emits, toggle flips, led writes)
+    const int step = 3;
+    for (int i = 0; i < step; i++) {
+        network.runTick(); // t=0: arms the timer, no emission
+    }
+    io.nowMs = 250;
+    for (int i = 0; i < step; i++) {
+        network.runTick(); // mid-interval: silent
+    }
+    TEST_ASSERT_EQUAL_INT(0, io.writeCount);
+
+    io.nowMs = 500;
+    for (int i = 0; i < step; i++) {
+        network.runTick(); // interval elapsed: toggle flips to true
+    }
+    TEST_ASSERT_EQUAL_INT(1, io.writeCount);
+    TEST_ASSERT_EQUAL_UINT8(13, io.writePin_[0]);
+    TEST_ASSERT_EQUAL_INT(1, io.writeLevel_[0]); // led on
+
+    io.nowMs = 1000;
+    for (int i = 0; i < step; i++) {
+        network.runTick(); // off
+    }
+    TEST_ASSERT_EQUAL_INT(2, io.writeCount);
+    TEST_ASSERT_EQUAL_INT(0, io.writeLevel_[1]);
+
+    io.nowMs = 1500;
+    for (int i = 0; i < step; i++) {
+        network.runTick(); // on again
+    }
+    TEST_ASSERT_EQUAL_INT(3, io.writeCount);
+    TEST_ASSERT_EQUAL_INT(1, io.writeLevel_[2]);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(testValidGraphLoadsAndRuns);
@@ -293,5 +389,6 @@ int main(void) {
     RUN_TEST(testIipTooLongStringRejected);
     RUN_TEST(testUnknownPortsRejected);
     RUN_TEST(testReloadClearsPreviousGraph);
+    RUN_TEST(testBlinkGraphTogglesPin);
     return UNITY_END();
 }
