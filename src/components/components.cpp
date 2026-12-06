@@ -11,6 +11,7 @@
 #include "msg.hpp"
 #include "format.hpp"
 #include "io.hpp"
+#include "text.hpp"
 
 bool registerPureComponents(ComponentRegistry &registry)
 {
@@ -55,6 +56,22 @@ bool registerPureComponents(ComponentRegistry &registry)
     // format/*
     ok &= registry.add(&RecordMeta, []() -> Component * { return new Record(); });
     ok &= registry.add(&TableMeta, []() -> Component * { return new Table(); });
+
+    // text/*
+    ok &= registry.add(&TextLinesMeta, []() -> Component * { return new TextLines(); });
+    ok &= registry.add(&TextSplitMeta, []() -> Component * { return new TextSplit(); });
+    ok &= registry.add(&TextScanMeta, []() -> Component * { return new TextScan(); });
+    ok &= registry.add(&TextTrimMeta, []() -> Component * { return new TextTrim(); });
+    ok &= registry.add(&TextStartsWithMeta, []() -> Component * { return new TextStartsWith(); });
+    ok &= registry.add(&TextConcatMeta, []() -> Component * { return new TextConcat(); });
+    ok &= registry.add(&TextFromIntMeta, []() -> Component * { return new TextFromInt(); });
+    ok &= registry.add(&TextJoinMeta, []() -> Component * { return new TextJoin(); });
+    ok &= registry.add(&TextCutMeta, []() -> Component * { return new TextCut(); });
+    ok &= registry.add(&DispatchMeta, []() -> Component * { return new TextDispatch(); });
+    ok &= registry.add(&PairMeta, []() -> Component * { return new TextPair(); });
+    ok &= registry.add(&FieldsMeta, []() -> Component * { return new TextFields(); });
+    ok &= registry.add(&PickMeta, []() -> Component * { return new TextPick(); });
+    ok &= registry.add(&FormatMeta, []() -> Component * { return new TextFormat(); });
 
     // io/* (retained from microflo-core for standalone use)
     ok &= registry.add(&DigitalReadMeta, []() -> Component * { return new DigitalRead(); });
