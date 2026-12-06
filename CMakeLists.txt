@@ -100,6 +100,15 @@ target_include_directories(MicroFlo PUBLIC
 
 target_link_libraries(MicroFlo PUBLIC ArduinoJson MicroFloCrypto microReticulum)
 
+# Host (native) engine limits — mirrors platformio.ini [env:native]: the
+# .fbp parser graph (~115 nodes, ~270 edges, per-tick bursts over 250)
+# exceeds the embedded defaults. PUBLIC so every host target that links
+# MicroFlo (tests, examples, interop) shares the same engine layout.
+target_compile_definitions(MicroFlo PUBLIC
+    MICROFLO_NODE_LIMIT=255
+    MICROFLO_EDGE_LIMIT=512
+    MICROFLO_MESSAGE_LIMIT=1024)
+
 target_compile_options(MicroFlo PRIVATE
     -Wall
     -Wno-missing-field-initializers

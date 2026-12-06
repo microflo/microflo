@@ -22,8 +22,8 @@ foreach(test_dir IN LISTS MICROFLO_TEST_DIRS)
     if(NOT IS_DIRECTORY "${abs_dir}")
         continue()
     endif()
-    if(test_dir STREQUAL "test_fbpspec")
-        continue() # built separately below with the suite directory argument
+    if(test_dir STREQUAL "test_fbpspec" OR test_dir STREQUAL "test_fbpparse")
+        continue() # both are built separately below with suite-specific setup
     endif()
 
     file(GLOB suite_sources CONFIGURE_DEPENDS "${abs_dir}/*.cpp")
@@ -65,17 +65,14 @@ add_custom_command(
     DEPENDS "${FBPPARSE_GRAPH_JSON}"
             "${PROJECT_SOURCE_DIR}/tools/fbpparse_graph_cpp.py"
     COMMENT "Embedding graphs/fbpparse.fbp.json for test_fbpparse")
-add_executable(test_fbpparse test/test_fbpparse/test_fbpparse.cpp
+add_executable(test_fbpparse test_fbpparse/test_fbpparse.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/fbpparse_graph.cpp")
 target_link_libraries(test_fbpparse PRIVATE MicroFlo unity)
 target_include_directories(test_fbpparse PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test_fbpparse")
-target_compile_definitions(test_fbpparse PRIVATE
-    PIO_UNIT_TESTING
-    # The parser graph (~115 nodes, ~270 edges, per-tick bursts over 250)
-    # exceeds the embedded defaults; the host build raises the limits.
-    MICROFLO_NODE_LIMIT=255
-    MICROFLO_EDGE_LIMIT=512
-    MICROFLO_MESSAGE_LIMIT=1024)
+target_compile_definitions(test_fbpparse PRIVATE PIO_UNIT_TESTING)
+# Engine limits come from the PUBLIC definitions on the MicroFlo library
+# (CMakeLists.txt, mirroring platformio.ini [env:native]) — both this TU
+# and the library must agree on the engine layout.
 add_test(NAME test_fbpparse COMMAND test_fbpparse)
 
 if(IS_DIRECTORY "${FBP_FBPSPEC_SUITE_DIR}")

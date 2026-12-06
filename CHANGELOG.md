@@ -76,6 +76,10 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
 * The JavaScript/CoffeeScript host and the `microflo generate` code generator.
 * SubGraph support. The FBP 2.0 runtime serves ephemeral fixture planes (`planes: "ephemeral"`) for device-level fbp-spec suites; subgraph planes, breakpoints, the schema layer and component source write/read answer `0x17 UNSUPPORTED`.
 
+### Fixed
+
+* CI: the CMake build created the `test_fbpparse` target twice (the `test_*` glob loop and the suite-specific declaration below it), failing configuration; the suite now opts out of the glob loop. Its source path was also relative to the wrong directory, and the engine limits (`MICROFLO_NODE_LIMIT`/`EDGE_LIMIT`/`MESSAGE_LIMIT`) that the parser graph needs were applied only to the test TU while the `MicroFlo` library kept the embedded defaults — they are now PUBLIC on the library target, mirroring `platformio.ini [env:native]`. The PlatformIO native runner had no equivalent of the CMake custom command embedding the parser graph, so `test_fbpparse` failed to link on `FBPPARSE_GRAPH_JSON`; a `pre:` extra script (`tools/pio_fbpparse.py`) now generates and links the same translation unit for test builds.
+
 ## [0.6.4] - 2018-02-25
 
 ### Added
