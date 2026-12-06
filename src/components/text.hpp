@@ -362,22 +362,26 @@ private:
 
 // text/Split: streams fields out of the latched text, one per next.
 // delim is the field separator; an empty or never-latched delim splits
-// on runs of whitespace and drops empty fields. With a delimiter,
-// empty fields are dropped. Cursor state resets when text is re-latched.
+// on runs of whitespace and drops empty fields. With a delimiter the
+// full delimiter string (possibly multi-character) is matched;
+// empty fields are dropped. A non-empty nest latch makes separators
+// inside quoted spans or brackets inert. Cursor state resets when text
+// is re-latched.
 const PortMeta TextSplitPorts[] = {
     { "text",  WireType::Str,  PortDisposition::Latch },
     { "delim", WireType::Str,  PortDisposition::Latch },
+    { "nest",  WireType::Str,  PortDisposition::Latch },
     { "next",  WireType::Bang, PortDisposition::Trigger },
     { "field", WireType::Str,  PortDisposition::Trigger },
     { "done",  WireType::Bang, PortDisposition::Trigger },
 };
 const ComponentMeta TextSplitMeta = {
     "text/Split", "Streams fields out of latched text, one per next trigger",
-    3, 2, TextSplitPorts
+    4, 2, TextSplitPorts
 };
-class TextSplit : public TriggeredComponent<3> {
+class TextSplit : public TriggeredComponent<4> {
 public:
-    TextSplit() : TriggeredComponent<3>(TextSplitMeta) {}
+    TextSplit() : TriggeredComponent<4>(TextSplitMeta) {}
     virtual void onLatched(MicroFlo::PortId port, Packet in) {
         (void)port;
         (void)in;
@@ -386,7 +390,7 @@ public:
     }
     virtual void onTrigger(Packet in, MicroFlo::PortId port) {
         (void)in;
-        if (port != 2) {
+        if (port != 3) {
             return; // next
         }
         const Packet text = latched(0, Packet());
@@ -400,24 +404,78 @@ public:
         const size_t len = text.strLength();
         const char *d = whitespaceMode ? 0 : delimPacket.asStr();
         const size_t dlen = whitespaceMode ? 0 : delimPacket.strLength();
+        // Nest mode: separators inside single/double-quoted spans or
+        // bracketed ([({) regions do not split. Enabled by a non-empty
+        // nest latch.
+        const Packet nestPacket = latched(2, Packet());
+        const bool nestMode = nestPacket.isStr() && nestPacket.strLength() > 0;
 
         while (pos_ < len) {
+            // Find the field start: skip separators (runs of whitespace,
+            // or top-level delimiters)
             size_t start = pos_;
-            size_t end;
-            if (whitespaceMode) {
-                while (start < len && text_detail::isWs(t[start])) {
+            while (start < len) {
+                if (whitespaceMode) {
+                    if (!text_detail::isWs(t[start])) {
+                        break;
+                    }
                     start++;
-                }
-                if (start >= len) {
+                } else if (nestMode) {
+                    if (t[start] != d[0]
+                        || !(dlen == 1 || (start + dlen <= len && memcmp(t + start, d, dlen) == 0))) {
+                        break;
+                    }
+                    start += dlen;
+                } else {
                     break;
                 }
-                end = start;
-                while (end < len && !text_detail::isWs(t[end])) {
-                    end++;
+            }
+            if (start >= len) {
+                break;
+            }
+            // Find the field end: the next separator, skipping quoted and
+            // bracketed spans in nest mode
+            size_t end = len;
+            int depth = 0;
+            char quote = 0;
+            for (size_t i = start; i < len; i++) {
+                const char c = t[i];
+                if (nestMode) {
+                    if (quote) {
+                        if (c == '\\' && i + 1 < len) {
+                            i++;
+                        } else if (c == quote) {
+                            quote = 0;
+                        }
+                        continue;
+                    }
+                    if (c == '\'' || c == '"') {
+                        quote = c;
+                        continue;
+                    }
+                    if (c == '(' || c == '[' || c == '{') {
+                        depth++;
+                        continue;
+                    }
+                    if (c == ')' || c == ']' || c == '}') {
+                        if (depth > 0) {
+                            depth--;
+                        }
+                        continue;
+                    }
+                    if (depth > 0) {
+                        continue;
+                    }
                 }
-            } else {
-                const char *hit = (const char *)memchr(t + start, d[0], len - start);
-                end = hit ? (size_t)(hit - t) : len;
+                if (whitespaceMode) {
+                    if (text_detail::isWs(c)) {
+                        end = i;
+                        break;
+                    }
+                } else if (c == d[0] && (dlen == 1 || (i + dlen <= len && memcmp(t + i, d, dlen) == 0))) {
+                    end = i;
+                    break;
+                }
             }
             // Advance past the delimiter; empty fields are dropped
             pos_ = end < len ? end + dlen : len;
@@ -441,11 +499,12 @@ private:
 
 // text/Scan: a lexical cursor over latched text. Each next trigger
 // produces one token as a {kind, value} MsgPack record: "ident"
-// ([0-9A-Za-z_/-]+, value Str), "punct" (single character, value Str),
-// "string" (single-quoted literal incl. quotes, value Bytes) or "json"
-// (balanced JSON literal, value Bytes). Whitespace between tokens is
-// skipped. Exhaustion yields kind "end"; a malformed token yields kind
-// "error" with a message and the scan continues past it.
+// ([A-Za-z_/-] start, [0-9A-Za-z_/-] body, value Str), "punct" (single
+// character, value Str), "string" (single-quoted literal incl. quotes,
+// value Bytes) or "json" (numbers and balanced JSON literals, value
+// Bytes). Whitespace between tokens is skipped. Exhaustion yields kind
+// "end"; a malformed token yields kind "error" with a message and the
+// scan continues past it.
 const PortMeta TextScanPorts[] = {
     { "text", WireType::Str,  PortDisposition::Latch },
     { "next", WireType::Bang, PortDisposition::Trigger },

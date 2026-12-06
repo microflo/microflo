@@ -230,15 +230,15 @@ void testSplitWhitespaceModeCollapsesRuns(void) {
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(split, 1, true));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    h.in(split, 0, Packet::makeStr("  a  b\tc  "));
-    h.in(split, 2, Packet::bang());
+    h.in(split, 0, Packet::makeStr("  a  b\tc  ")); // latch text
+    h.in(split, 3, Packet::bang()); // next (no delim latch: whitespace mode)
     TEST_ASSERT_EQUAL_INT(1, c.count(0));
     TEST_ASSERT_TRUE(strEq(c.at(0, 0), "a"));
-    h.in(split, 2, Packet::bang());
+    h.in(split, 3, Packet::bang());
     TEST_ASSERT_TRUE(strEq(c.at(0, 1), "b"));
-    h.in(split, 2, Packet::bang());
+    h.in(split, 3, Packet::bang());
     TEST_ASSERT_TRUE(strEq(c.at(0, 2), "c"));
-    h.in(split, 2, Packet::bang());
+    h.in(split, 3, Packet::bang());
     TEST_ASSERT_EQUAL_INT(1, c.count(1)); // done
     TEST_ASSERT_EQUAL_INT(3, c.count(0));
 }
@@ -252,13 +252,13 @@ void testSplitWithDelimiterDropsEmptyFields(void) {
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(split, 1, true));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    h.in(split, 0, Packet::makeStr("a,,b"));
-    h.in(split, 1, Packet::makeStr(","));
-    h.in(split, 2, Packet::bang());
+    h.in(split, 0, Packet::makeStr("a,,b")); // latch text
+    h.in(split, 1, Packet::makeStr(",")); // latch delim
+    h.in(split, 3, Packet::bang()); // next
     TEST_ASSERT_TRUE(strEq(c.at(0, 0), "a"));
-    h.in(split, 2, Packet::bang());
+    h.in(split, 3, Packet::bang());
     TEST_ASSERT_TRUE(strEq(c.at(0, 1), "b"));
-    h.in(split, 2, Packet::bang());
+    h.in(split, 3, Packet::bang());
     TEST_ASSERT_EQUAL_INT(1, c.count(1));
     TEST_ASSERT_EQUAL_INT(2, c.count(0));
 }
