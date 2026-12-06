@@ -52,6 +52,7 @@ bool registerPureComponents(ComponentRegistry &registry)
     ok &= registry.add(&GetBytesMeta, []() -> Component * { return new GetBytes(); });
     ok &= registry.add(&SetFieldMeta, []() -> Component * { return new SetField(); });
     ok &= registry.add(&PackListMeta, []() -> Component * { return new PackList(); });
+    ok &= registry.add(&KeyCountMeta, []() -> Component * { return new KeyCount(); });
 
     // format/*
     ok &= registry.add(&RecordMeta, []() -> Component * { return new Record(); });

@@ -334,6 +334,26 @@ void testPackListRejectsInvalidMaxItems(void) {
     TEST_ASSERT_EQUAL_UINT8(ErrorCode::ERR_BAD_INPUT, code);
 }
 
+void testCountCountsPerKey(void) {
+    TestHarness h;
+    Capture c;
+    h.network.setNotificationHandler(&c);
+    const MicroFlo::NodeId cnt = h.create("msg/Count");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(cnt, 0, true)); // count
+    TEST_ASSERT_EQUAL(0, h.network.start());
+
+    h.in(cnt, 0, Packet::makeStr("x/y"));
+    TEST_ASSERT_EQUAL_INT(1, c.at(0, 0).asInt());
+    h.in(cnt, 0, Packet::makeStr("other"));
+    TEST_ASSERT_EQUAL_INT(1, c.at(0, 1).asInt());
+    h.in(cnt, 0, Packet::makeStr("x/y"));
+    TEST_ASSERT_EQUAL_INT(2, c.at(0, 2).asInt());
+
+    h.in(cnt, 1, Packet::bang());
+    h.in(cnt, 0, Packet::makeStr("x/y"));
+    TEST_ASSERT_EQUAL_INT(1, c.at(0, 3).asInt());
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(testGetIntExtractsField);
@@ -345,5 +365,6 @@ int main(void) {
     RUN_TEST(testPackListFillsAndFlushes);
     RUN_TEST(testPackListRejectsNonMapItems);
     RUN_TEST(testPackListRejectsInvalidMaxItems);
+    RUN_TEST(testCountCountsPerKey);
     return UNITY_END();
 }

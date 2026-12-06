@@ -466,6 +466,65 @@ private:
     size_t count_ = 0;
 };
 
+// msg/Count: per-key running counter. Each key packet increments the
+// count stored for that key and emits the new value on count (the first
+// occurrence of a key emits 1). reset clears every key. Keyed entries
+// are bounded; exceeding the table is an error envelope with code 4.
+const PortMeta KeyCountPorts[] = {
+    { "key",   WireType::Str,   PortDisposition::Trigger },
+    { "reset", WireType::Bang,  PortDisposition::Trigger },
+    { "count", WireType::Int,   PortDisposition::Trigger },
+    { "error", WireType::Bytes, PortDisposition::Trigger },
+};
+const ComponentMeta KeyCountMeta = {
+    "msg/Count", "Per-key running counter; each key packet emits the incremented count",
+    2, 2, KeyCountPorts
+};
+class KeyCount : public TriggeredComponent<2> {
+public:
+    KeyCount() : TriggeredComponent<2>(KeyCountMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        if (port == 1) { // reset
+            entries_ = 0;
+            return;
+        }
+        if (!in.isStr() || in.strLength() == 0) {
+            return;
+        }
+        const char *key = in.asStr();
+        const size_t keyLen = in.strLength() >= sizeof(table_[0].key)
+            ? sizeof(table_[0].key) - 1 : in.strLength();
+        for (size_t i = 0; i < entries_; i++) {
+            if (table_[i].keyLen == keyLen && memcmp(table_[i].key, key, keyLen) == 0) {
+                table_[i].count++;
+                send(Packet::makeInt((int32_t)table_[i].count), outPortIndex("count"));
+                return;
+            }
+        }
+        if (entries_ >= MAX_ENTRIES) {
+            send(Packet::makeError(ErrorCode::ERR_LIMIT, metaTable().name, "key table is full"),
+                 outPortIndex("error"));
+            return;
+        }
+        Entry &e = table_[entries_++];
+        memcpy(e.key, key, keyLen);
+        e.key[keyLen] = '\0';
+        e.keyLen = keyLen;
+        e.count = 1;
+        send(Packet::makeInt(1), outPortIndex("count"));
+    }
+
+private:
+    static const size_t MAX_ENTRIES = 32;
+    struct Entry {
+        char key[64];
+        size_t keyLen;
+        uint32_t count;
+    };
+    Entry table_[MAX_ENTRIES];
+    size_t entries_ = 0;
+};
+
 } // namespace Components
 } // namespace MicroFlo
 
