@@ -11,11 +11,14 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 
-const require_ = createRequire(new URL(".", import.meta.url).pathname + "x.js");
+const require_ = createRequire(import.meta.url);
 let parse;
 try {
-    ({ parse } = require_("/data/data/com.termux/files/home/projects/noflo/packages/fbp/src/parse.js"));
+    const nofloFbp = path.join(fileURLToPath(new URL(".", import.meta.url)), "../../noflo/packages/fbp/src/parse.js");
+    ({ parse } = require_(nofloFbp));
 } catch {
     console.error("reference @noflo/fbp parser not found; expected the noflo checkout at ../noflo");
     process.exit(1);

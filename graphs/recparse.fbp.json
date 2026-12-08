@@ -1,0 +1,1635 @@
+{
+ "inports": {
+  "source": {
+   "process": "Src",
+   "port": "append"
+  },
+  "end": {
+   "process": "Src",
+   "port": "end"
+  },
+  "pump": {
+   "process": "Src",
+   "port": "next"
+  }
+ },
+ "outports": {
+  "out": {
+   "process": "DocJoin",
+   "port": "out"
+  },
+  "errorText": {
+   "process": "ErrM",
+   "port": "out"
+  }
+ },
+ "groups": [],
+ "processes": {
+  "Src": {
+   "component": "text/Lines"
+  },
+  "Trim0": {
+   "component": "text/Trim"
+  },
+  "SEb": {
+   "component": "math/StrEqual"
+  },
+  "TbP": {
+   "component": "flow/ToBang"
+  },
+  "LineL": {
+   "component": "flow/Latch"
+  },
+  "DispA": {
+   "component": "text/Dispatch"
+  },
+  "DispB1": {
+   "component": "text/Dispatch"
+  },
+  "DispB2": {
+   "component": "text/Dispatch"
+  },
+  "TbA0": {
+   "component": "flow/ToBang"
+  },
+  "LineB": {
+   "component": "flow/Latch"
+  },
+  "TbIdxA": {
+   "component": "flow/ToBang"
+  },
+  "RestAL": {
+   "component": "flow/Latch"
+  },
+  "TbIdxB": {
+   "component": "flow/ToBang"
+  },
+  "RestBL": {
+   "component": "flow/Latch"
+  },
+  "TbB0": {
+   "component": "flow/ToBang"
+  },
+  "LineC": {
+   "component": "flow/Latch"
+  },
+  "TbIdxC": {
+   "component": "flow/ToBang"
+  },
+  "RestCL": {
+   "component": "flow/Latch"
+  },
+  "D1": {
+   "component": "flow/Demux"
+  },
+  "D2a": {
+   "component": "flow/Demux"
+  },
+  "D2b": {
+   "component": "flow/Demux"
+  },
+  "TrimR": {
+   "component": "text/Trim"
+  },
+  "SErec": {
+   "component": "math/StrEqual"
+  },
+  "TbRecNo": {
+   "component": "flow/ToBang"
+  },
+  "ErrTypeC": {
+   "component": "flow/Const"
+  },
+  "TSSpace": {
+   "component": "text/StartsWith"
+  },
+  "GateTopicSet": {
+   "component": "flow/Gate"
+  },
+  "GateTopicNo": {
+   "component": "flow/Gate"
+  },
+  "NotTopicMatch": {
+   "component": "logic/Not"
+  },
+  "TbTopicNo": {
+   "component": "flow/ToBang"
+  },
+  "ErrTopicC": {
+   "component": "flow/Const"
+  },
+  "TbTopicSet": {
+   "component": "flow/ToBang"
+  },
+  "TopicL": {
+   "component": "flow/Latch"
+  },
+  "UKS": {
+   "component": "text/Split"
+  },
+  "TbUKF": {
+   "component": "flow/ToBang"
+  },
+  "UKKeyC": {
+   "component": "flow/Const"
+  },
+  "CountUK": {
+   "component": "msg/Count"
+  },
+  "UKCntL": {
+   "component": "flow/Latch"
+  },
+  "UKCmp": {
+   "component": "math/Compare"
+  },
+  "GateUKOk": {
+   "component": "flow/Gate"
+  },
+  "NotUK": {
+   "component": "logic/Not"
+  },
+  "GateUKErr": {
+   "component": "flow/Gate"
+  },
+  "TbUKOkBang": {
+   "component": "flow/ToBang"
+  },
+  "TbUKErrBang": {
+   "component": "flow/ToBang"
+  },
+  "TbUKOk": {
+   "component": "flow/ToBang"
+  },
+  "TbUKErr": {
+   "component": "flow/ToBang"
+  },
+  "ErrUKC": {
+   "component": "flow/Const"
+  },
+  "TbEof": {
+   "component": "flow/ToBang"
+  },
+  "TopicSeenC": {
+   "component": "msg/Count"
+  },
+  "TopicKeyC": {
+   "component": "flow/Const"
+  },
+  "TopicCntL": {
+   "component": "flow/Latch"
+  },
+  "TopicCmp": {
+   "component": "math/Compare"
+  },
+  "TbTopicOk": {
+   "component": "flow/ToBang"
+  },
+  "TbTopicOkBang": {
+   "component": "flow/ToBang"
+  },
+  "GateTopicOk": {
+   "component": "flow/Gate"
+  },
+  "NotTopicSeen": {
+   "component": "logic/Not"
+  },
+  "GateNoTopic": {
+   "component": "flow/Gate"
+  },
+  "TbNoTopic": {
+   "component": "flow/ToBang"
+  },
+  "ErrNoTopicC": {
+   "component": "flow/Const"
+  },
+  "BrO1": {
+   "component": "flow/Const"
+  },
+  "JQt": {
+   "component": "text/JsonQuote"
+  },
+  "TbTP": {
+   "component": "flow/ToBang"
+  },
+  "TopicFmt": {
+   "component": "text/Format"
+  },
+  "TbTO": {
+   "component": "flow/ToBang"
+  },
+  "CasesOpenC": {
+   "component": "flow/Const"
+  },
+  "TbCO": {
+   "component": "flow/ToBang"
+  },
+  "CasesCloseC": {
+   "component": "flow/Const"
+  },
+  "BrC1": {
+   "component": "flow/Const"
+  },
+  "TbDocFlush": {
+   "component": "flow/ToBang"
+  },
+  "DocJoin": {
+   "component": "text/Join"
+  },
+  "TbCase": {
+   "component": "flow/ToBang"
+  },
+  "TbSend": {
+   "component": "flow/ToBang"
+  },
+  "TbExpect": {
+   "component": "flow/ToBang"
+  },
+  "TbSkip": {
+   "component": "flow/ToBang"
+  },
+  "TbTimeout": {
+   "component": "flow/ToBang"
+  },
+  "TbFix": {
+   "component": "flow/ToBang"
+  },
+  "M1a": {
+   "component": "flow/Merge"
+  },
+  "M1b": {
+   "component": "flow/Merge"
+  },
+  "M1c": {
+   "component": "flow/Merge"
+  },
+  "M1": {
+   "component": "flow/Merge"
+  },
+  "ErrM": {
+   "component": "flow/Merge"
+  }
+ },
+ "connections": [
+  {
+   "data": "",
+   "tgt": {
+    "process": "SEb",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "%rec:|Case:|Send-|Expect-",
+   "tgt": {
+    "process": "DispA",
+    "port": "table"
+   }
+  },
+  {
+   "data": "#|Skip:|Timeout:",
+   "tgt": {
+    "process": "DispB1",
+    "port": "table"
+   }
+  },
+  {
+   "data": "Topic:|Fixture:",
+   "tgt": {
+    "process": "DispB2",
+    "port": "table"
+   }
+  },
+  {
+   "data": "FbpSpec",
+   "tgt": {
+    "process": "SErec",
+    "port": "expected"
+   }
+  },
+  {
+   "data": " ",
+   "tgt": {
+    "process": "TSSpace",
+    "port": "prefix"
+   }
+  },
+  {
+   "data": 1,
+   "tgt": {
+    "process": "UKCmp",
+    "port": "threshold"
+   }
+  },
+  {
+   "data": 0,
+   "tgt": {
+    "process": "TopicCmp",
+    "port": "threshold"
+   }
+  },
+  {
+   "data": "{",
+   "tgt": {
+    "process": "BrO1",
+    "port": "value"
+   }
+  },
+  {
+   "data": "\"topic\": ~1",
+   "tgt": {
+    "process": "TopicFmt",
+    "port": "template"
+   }
+  },
+  {
+   "data": "unsupported datasheet type",
+   "tgt": {
+    "process": "ErrTypeC",
+    "port": "value"
+   }
+  },
+  {
+   "data": ",\"cases\": [",
+   "tgt": {
+    "process": "CasesOpenC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "]",
+   "tgt": {
+    "process": "CasesCloseC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "}",
+   "tgt": {
+    "process": "BrC1",
+    "port": "value"
+   }
+  },
+  {
+   "data": "topic",
+   "tgt": {
+    "process": "TopicKeyC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "uk",
+   "tgt": {
+    "process": "UKKeyC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "expected a Key: Value field",
+   "tgt": {
+    "process": "ErrUKC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "missing Topic field",
+   "tgt": {
+    "process": "ErrNoTopicC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "duplicate Topic field",
+   "tgt": {
+    "process": "ErrTopicC",
+    "port": "value"
+   }
+  },
+  {
+   "data": ":",
+   "tgt": {
+    "process": "UKS",
+    "port": "delim"
+   }
+  },
+  {
+   "src": {
+    "process": "Src",
+    "port": "line"
+   },
+   "tgt": {
+    "process": "Trim0",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "Trim0",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SEb",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "Trim0",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SEb",
+    "port": "yes"
+   },
+   "tgt": {
+    "process": "M1a",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "SEb",
+    "port": "no"
+   },
+   "tgt": {
+    "process": "TbP",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbP",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "LineL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DispA",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispA",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "RestAL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispA",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "TbIdxA",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispA",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "D1",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "TbIdxA",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RestAL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "DispA",
+    "port": "none"
+   },
+   "tgt": {
+    "process": "TbA0",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbA0",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineB",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "LineL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineB",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "LineB",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DispB1",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "RestAL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "D1",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB1",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "RestBL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB1",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "TbIdxB",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB1",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "D2a",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "TbIdxB",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RestBL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB1",
+    "port": "none"
+   },
+   "tgt": {
+    "process": "TbB0",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbB0",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineC",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "LineB",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineC",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "LineC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DispB2",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "RestBL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "D2a",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB2",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "RestCL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB2",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "TbIdxC",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB2",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "D2b",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "TbIdxC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RestCL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "RestCL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "D2b",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "LineL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "UKS",
+    "port": "text"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB2",
+    "port": "none"
+   },
+   "tgt": {
+    "process": "UKS",
+    "port": "next"
+   }
+  },
+  {
+   "src": {
+    "process": "D1",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "TrimR",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "D1",
+    "port": "out1"
+   },
+   "tgt": {
+    "process": "TbCase",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "D1",
+    "port": "out2"
+   },
+   "tgt": {
+    "process": "TbSend",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "D1",
+    "port": "out3"
+   },
+   "tgt": {
+    "process": "TbExpect",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCase",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1a",
+    "port": "in2"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSend",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1a",
+    "port": "in3"
+   }
+  },
+  {
+   "src": {
+    "process": "TbExpect",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1b",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "D2a",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "M1a",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "D2a",
+    "port": "out1"
+   },
+   "tgt": {
+    "process": "TbSkip",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "D2a",
+    "port": "out2"
+   },
+   "tgt": {
+    "process": "TbTimeout",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "D2b",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "TSSpace",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "D2b",
+    "port": "out1"
+   },
+   "tgt": {
+    "process": "TbFix",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSkip",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1b",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTimeout",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1b",
+    "port": "in2"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFix",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1b",
+    "port": "in3"
+   }
+  },
+  {
+   "src": {
+    "process": "TrimR",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SErec",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SErec",
+    "port": "yes"
+   },
+   "tgt": {
+    "process": "M1a",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "SErec",
+    "port": "no"
+   },
+   "tgt": {
+    "process": "TbRecNo",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbRecNo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrTypeC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "ErrTypeC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrM",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "ErrTypeC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1a",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "TSSpace",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "GateTopicSet",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "TSSpace",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "GateTopicSet",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateTopicSet",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "GateTopicSet",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTopicSet",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TSSpace",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "NotTopicMatch",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "NotTopicMatch",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateTopicNo",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "NotTopicMatch",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTopicNo",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTopicNo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateTopicNo",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateTopicNo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrTopicC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "ErrTopicC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrM",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "ErrTopicC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1a",
+    "port": "in3"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTopicSet",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicKeyC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicKeyC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicSeenC",
+    "port": "key"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicSeenC",
+    "port": "count"
+   },
+   "tgt": {
+    "process": "TopicCntL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "UKS",
+    "port": "field"
+   },
+   "tgt": {
+    "process": "TbUKF",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUKF",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "UKKeyC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "UKKeyC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CountUK",
+    "port": "key"
+   }
+  },
+  {
+   "src": {
+    "process": "UKKeyC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "UKS",
+    "port": "next"
+   }
+  },
+  {
+   "src": {
+    "process": "CountUK",
+    "port": "count"
+   },
+   "tgt": {
+    "process": "UKCntL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "UKS",
+    "port": "done"
+   },
+   "tgt": {
+    "process": "UKCntL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "UKCntL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "UKCmp",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "UKCmp",
+    "port": "above"
+   },
+   "tgt": {
+    "process": "GateUKOk",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "UKCmp",
+    "port": "above"
+   },
+   "tgt": {
+    "process": "NotUK",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "UKCmp",
+    "port": "above"
+   },
+   "tgt": {
+    "process": "TbUKOkBang",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "NotUK",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateUKErr",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "NotUK",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbUKErrBang",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUKOkBang",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateUKOk",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUKErrBang",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateUKErr",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateUKOk",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbUKOk",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateUKErr",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrUKC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUKErr",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrUKC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUKOk",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1c",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "ErrUKC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrM",
+    "port": "in2"
+   }
+  },
+  {
+   "src": {
+    "process": "ErrUKC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1c",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "Src",
+    "port": "done"
+   },
+   "tgt": {
+    "process": "TbEof",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEof",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicCntL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicCntL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicCmp",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicCmp",
+    "port": "above"
+   },
+   "tgt": {
+    "process": "GateTopicOk",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicCmp",
+    "port": "above"
+   },
+   "tgt": {
+    "process": "TbTopicOkBang",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicCmp",
+    "port": "above"
+   },
+   "tgt": {
+    "process": "NotTopicSeen",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "NotTopicSeen",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateNoTopic",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "NotTopicSeen",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbNoTopic",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTopicOkBang",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateTopicOk",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbNoTopic",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateNoTopic",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateTopicOk",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTopicOk",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateNoTopic",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrNoTopicC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "ErrNoTopicC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ErrM",
+    "port": "in3"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTopicOk",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "BrO1",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTopicOk",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "BrO1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "JQt",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "JQt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicFmt",
+    "port": "v1"
+   }
+  },
+  {
+   "src": {
+    "process": "JQt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTP",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTP",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicFmt",
+    "port": "go"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicFmt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicFmt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTO",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTO",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CasesOpenC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesOpenC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesOpenC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbCO",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCO",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CasesCloseC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCO",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "BrC1",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesCloseC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "BrC1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "BrC1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbDocFlush",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbDocFlush",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "flush"
+   }
+  },
+  {
+   "src": {
+    "process": "M1a",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "M1b",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "M1c",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "M1",
+    "port": "in2"
+   }
+  },
+  {
+   "src": {
+    "process": "M1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "Src",
+    "port": "next"
+   }
+  }
+ ],
+ "caseSensitive": true
+}

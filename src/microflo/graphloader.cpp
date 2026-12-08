@@ -162,7 +162,10 @@ MicroFlo::Error GraphLoader::load(const char *json, size_t length, Packet &out_e
                     GRAPH_FAIL(ErrorCode::ERR_NOT_FOUND, "connection target port unknown");
                 }
                 if (!network_.isLatchInport(tgtNode, port)) {
-                    GRAPH_FAIL(ErrorCode::ERR_BAD_INPUT, "IIP target must be a latch inport");
+                    char detail[128];
+                    snprintf(detail, sizeof(detail), "IIP target must be a latch inport: %s.%s",
+                             tgt["process"].as<const char *>(), tgt["port"].as<const char *>());
+                    GRAPH_FAIL(ErrorCode::ERR_BAD_INPUT, detail);
                 }
                 // Over-long strings are a limit violation, not a model one
                 if (data.is<const char *>() && strlen(data.as<const char *>()) > MICROFLO_MAX_STR_BYTES) {

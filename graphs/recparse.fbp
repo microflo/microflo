@@ -1,0 +1,299 @@
+# MicroFlo 2.0 — .rec datasheet → fbp-spec suite model compiler, implemented
+# as a MicroFlo graph.
+# Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
+#
+# The compiler is dataflow end to end, in the same shape as the .fbp parser
+# (graphs/fbpparse.fbp): a line queue feeds a classifier; each line type runs
+# its processing chain; completions converge on the queue restart; the suite
+# model (the compiled JSON form the runner consumes) assembles through
+# bracketed text/Join accumulators as cases and steps close.
+#
+# Pacing: every stage feeds its completion back into the queue stage that
+# produced its input (strictly consuming completion feedback). Latch inputs
+# settle before trigger inputs because latch edges are declared before
+# trigger edges, and the engine delivers a packet to its edges in
+# declaration order.
+#
+# The line loop: one trimmed line at a time. A blank line (StrEqual against
+# '') short-circuits to the queue restart; every other line is held in LineL
+# until the blank decision settles, then released to the classifier. Two
+# text/Dispatch stages split the known field keys (the full key with its
+# colon is the match prefix; the Send-/Expect- family prefixes leave the port
+# name and value in the rest); the '#' comment kind routes as its own key;
+# no match anywhere is the additive unknown-field path: a colon-bearing line
+# is ignored, a colon-less line is an error. Demux inputs are latched and
+# released by the dispatch index so the index settles before the rest routes
+# (Dispatch emits rest on no-match as well).
+#
+# Stage 1: the line loop, blank lines and # comments, the %rec: descriptor
+# type check, Topic (last wins), unknown-field tolerance, and the document
+# assembly for a topic-only suite. The remaining fields, the step state
+# machine and the full expectation vocabulary follow in later stages.
+# Known gaps: field ordering relative to the descriptor is not checked,
+# duplicate fields overwrite silently, and values are not fully
+# JSON-validated (text/Scan's balanced-literal check is the only guard).
+
+INPORT=Src.append:source
+INPORT=Src.end:end
+INPORT=Src.next:pump
+OUTPORT=DocJoin.out:out
+OUTPORT=ErrM.out:errorText
+
+# --- Nodes --------------------------------------------------------------------
+Src(text/Lines)
+Trim0(text/Trim)
+SEb(math/StrEqual)
+TbP(flow/ToBang)
+LineL(flow/Latch)
+DispA(text/Dispatch)
+DispB1(text/Dispatch)
+DispB2(text/Dispatch)
+TbA0(flow/ToBang)
+LineB(flow/Latch)
+TbIdxA(flow/ToBang)
+RestAL(flow/Latch)
+TbIdxB(flow/ToBang)
+RestBL(flow/Latch)
+TbB0(flow/ToBang)
+LineC(flow/Latch)
+TbIdxC(flow/ToBang)
+RestCL(flow/Latch)
+D1(flow/Demux)
+D2a(flow/Demux)
+D2b(flow/Demux)
+TrimR(text/Trim)
+SErec(math/StrEqual)
+TbRecNo(flow/ToBang)
+ErrTypeC(flow/Const)
+TSSpace(text/StartsWith)
+GateTopicSet(flow/Gate)
+GateTopicNo(flow/Gate)
+NotTopicMatch(logic/Not)
+TbTopicNo(flow/ToBang)
+ErrTopicC(flow/Const)
+TbTopicSet(flow/ToBang)
+TopicL(flow/Latch)
+UKS(text/Split)
+TbUKF(flow/ToBang)
+UKKeyC(flow/Const)
+CountUK(msg/Count)
+UKCntL(flow/Latch)
+UKCmp(math/Compare)
+GateUKOk(flow/Gate)
+NotUK(logic/Not)
+GateUKErr(flow/Gate)
+TbUKOkBang(flow/ToBang)
+TbUKErrBang(flow/ToBang)
+TbUKOk(flow/ToBang)
+TbUKErr(flow/ToBang)
+ErrUKC(flow/Const)
+TbEof(flow/ToBang)
+TopicSeenC(msg/Count)
+TopicKeyC(flow/Const)
+TopicCntL(flow/Latch)
+TopicCmp(math/Compare)
+TbTopicOk(flow/ToBang)
+TbTopicOkBang(flow/ToBang)
+GateTopicOk(flow/Gate)
+NotTopicSeen(logic/Not)
+GateNoTopic(flow/Gate)
+TbNoTopic(flow/ToBang)
+ErrNoTopicC(flow/Const)
+BrO1(flow/Const)
+JQt(text/JsonQuote)
+TbTP(flow/ToBang)
+TopicFmt(text/Format)
+TbTO(flow/ToBang)
+CasesOpenC(flow/Const)
+TbCO(flow/ToBang)
+CasesCloseC(flow/Const)
+BrC1(flow/Const)
+TbDocFlush(flow/ToBang)
+DocJoin(text/Join)
+TbCase(flow/ToBang)
+TbSend(flow/ToBang)
+TbExpect(flow/ToBang)
+TbSkip(flow/ToBang)
+TbTimeout(flow/ToBang)
+TbFix(flow/ToBang)
+M1a(flow/Merge)
+M1b(flow/Merge)
+M1c(flow/Merge)
+M1(flow/Merge)
+ErrM(flow/Merge)
+
+# --- Initial information packets --------------------------------------------------
+'' -> expected SEb
+'%rec:|Case:|Send-|Expect-' -> table DispA
+'#|Skip:|Timeout:' -> table DispB1
+'Topic:|Fixture:' -> table DispB2
+'FbpSpec' -> expected SErec
+' ' -> prefix TSSpace
+1 -> threshold UKCmp
+0 -> threshold TopicCmp
+'{' -> value BrO1
+'"topic": ~1' -> template TopicFmt
+'unsupported datasheet type' -> value ErrTypeC
+',"cases": [' -> value CasesOpenC
+']' -> value CasesCloseC
+'}' -> value BrC1
+'topic' -> value TopicKeyC
+'uk' -> value UKKeyC
+'expected a Key: Value field' -> value ErrUKC
+'missing Topic field' -> value ErrNoTopicC
+'duplicate Topic field' -> value ErrTopicC
+':' -> delim UKS
+
+# --- Line classification ----------------------------------------------------------
+# One trimmed line at a time. A blank line short-circuits to the queue
+# restart; every other line is held in LineL until the blank decision
+# settles, then released to the classifier.
+Src line -> in Trim0
+Trim0 out -> value SEb
+Trim0 out -> value LineL
+SEb yes -> in0 M1a
+SEb no -> in TbP
+TbP out -> release LineL
+LineL out -> value DispA
+
+# --- Dispatch tables ---------------------------------------------------------------
+# The full key with its colon is the match prefix. index 0 = %rec:; 1 = Case:;
+# 2 = Send-; 3 = Expect-. No match falls to the second table (whose indices
+# are '#' comment / Skip: / Timeout: / Topic: / Fixture:); its none path is
+# the additive unknown-field handling. The demux inputs are latched and
+# released by the index bangs so the index settles before the rest routes
+# (Dispatch emits rest on no-match as well).
+DispA rest -> value RestAL
+DispA index -> in TbIdxA
+DispA index -> index D1
+TbIdxA out -> release RestAL
+DispA none -> in TbA0
+TbA0 out -> release LineB
+LineL out -> value LineB
+LineB out -> value DispB1
+RestAL out -> in D1
+DispB1 rest -> value RestBL
+DispB1 index -> in TbIdxB
+DispB1 index -> index D2a
+TbIdxB out -> release RestBL
+DispB1 none -> in TbB0
+TbB0 out -> release LineC
+LineB out -> value LineC
+LineC out -> value DispB2
+RestBL out -> in D2a
+DispB2 rest -> value RestCL
+DispB2 index -> in TbIdxC
+DispB2 index -> index D2b
+TbIdxC out -> release RestCL
+RestCL out -> in D2b
+LineL out -> text UKS
+DispB2 none -> next UKS
+
+# index 0 = %rec:; 1 = Case:; 2 = Send-; 3 = Expect-
+D1 out0 -> in TrimR
+D1 out1 -> in TbCase
+D1 out2 -> in TbSend
+D1 out3 -> in TbExpect
+TbCase out -> in2 M1a
+TbSend out -> in3 M1a
+TbExpect out -> in0 M1b
+# '#' comment = D2a.out0; Skip: = out1; Timeout: = out2
+D2a out0 -> in1 M1a
+D2a out1 -> in TbSkip
+D2a out2 -> in TbTimeout
+# Topic: = D2b.out0; Fixture: = out1
+D2b out0 -> value TSSpace
+D2b out1 -> in TbFix
+TbSkip out -> in1 M1b
+TbTimeout out -> in2 M1b
+TbFix out -> in3 M1b
+
+# --- %rec: descriptor ----------------------------------------------------------------
+TrimR out -> value SErec
+SErec yes -> in0 M1a
+SErec no -> in TbRecNo
+TbRecNo out -> trigger ErrTypeC
+ErrTypeC out -> in0 ErrM
+ErrTypeC out -> in1 M1a
+
+# --- Topic ---------------------------------------------------------------------------
+# The value after one leading space; its absence (no value, or no space
+# before it) is an error.
+TSSpace match -> open GateTopicSet
+TSSpace rest -> in GateTopicSet
+GateTopicSet out -> value TopicL
+GateTopicSet out -> in TbTopicSet
+TSSpace match -> in NotTopicMatch
+NotTopicMatch out -> open GateTopicNo
+NotTopicMatch out -> in TbTopicNo
+TbTopicNo out -> in GateTopicNo
+GateTopicNo out -> trigger ErrTopicC
+ErrTopicC out -> in1 ErrM
+ErrTopicC out -> in3 M1a
+TbTopicSet out -> trigger TopicKeyC
+TopicKeyC out -> key TopicSeenC
+TopicSeenC count -> value TopicCntL
+
+# --- Unknown fields --------------------------------------------------------------------
+UKS field -> in TbUKF
+TbUKF out -> trigger UKKeyC
+UKKeyC out -> key CountUK
+UKKeyC out -> next UKS
+CountUK count -> value UKCntL
+UKS done -> release UKCntL
+UKCntL out -> value UKCmp
+UKCmp above -> open GateUKOk
+UKCmp above -> in NotUK
+UKCmp above -> in TbUKOkBang
+NotUK out -> open GateUKErr
+NotUK out -> in TbUKErrBang
+TbUKOkBang out -> in GateUKOk
+TbUKErrBang out -> in GateUKErr
+GateUKOk out -> in TbUKOk
+GateUKErr out -> trigger ErrUKC
+TbUKErr out -> trigger ErrUKC
+TbUKOk out -> in1 M1c
+ErrUKC out -> in2 ErrM
+ErrUKC out -> in0 M1c
+
+# --- Document assembly (EOF) ------------------------------------------------------------
+# The compiled model: {"topic": ..., "cases": [...]}. Cases and steps
+# assemble through bracketed joiners in later stages; here only the topic
+# flows into the document. A datasheet with no Topic errors instead.
+Src done -> in TbEof
+TbEof out -> release TopicCntL
+TopicCntL out -> value TopicCmp
+TopicCmp above -> open GateTopicOk
+TopicCmp above -> in TbTopicOkBang
+TopicCmp above -> in NotTopicSeen
+NotTopicSeen out -> open GateNoTopic
+NotTopicSeen out -> in TbNoTopic
+TbTopicOkBang out -> in GateTopicOk
+TbNoTopic out -> in GateNoTopic
+GateTopicOk out -> in TbTopicOk
+GateNoTopic out -> trigger ErrNoTopicC
+ErrNoTopicC out -> in3 ErrM
+TbTopicOk out -> trigger BrO1
+TbTopicOk out -> release TopicL
+BrO1 out -> in DocJoin
+TopicL out -> in JQt
+JQt out -> v1 TopicFmt
+JQt out -> in TbTP
+TbTP out -> go TopicFmt
+TopicFmt out -> in DocJoin
+TopicFmt out -> in TbTO
+TbTO out -> trigger CasesOpenC
+CasesOpenC out -> in DocJoin
+CasesOpenC out -> in TbCO
+TbCO out -> trigger CasesCloseC
+TbCO out -> trigger BrC1
+CasesCloseC out -> in DocJoin
+BrC1 out -> in DocJoin
+BrC1 out -> in TbDocFlush
+TbDocFlush out -> flush DocJoin
+
+# --- Completion fan-in -------------------------------------------------------------------
+M1a out -> in0 M1
+M1b out -> in1 M1
+M1c out -> in2 M1
+M1 out -> next Src
