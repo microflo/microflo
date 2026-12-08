@@ -1,0 +1,163 @@
+# MicroFlo 2.0 — .rec datasheet compiler, assembly-message shape (prototype).
+# Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
+#
+# Same contract as graphs/recparse.fbp (the compiled suite model, the
+# source/end/pump/out/errorText exports) but built on the assembly-line
+# convention: one parser-state record circulates through the graph — the
+# line source pumps a line, the state latch releases the record, the
+# classifier routes both the record and the line's rest by line type, and
+# each branch reads its fields, mutates with msg/SetField and relays the
+# record back. The record is the message; sequencing is stage order, not
+# kick chains.
+#
+# The record is a MsgPack map with named fields; missing fields mean
+# "default/absent" (the Get* components answer missing), so no initial
+# population is needed beyond msg/Record's empty map at the first pump.
+#
+# Pacing: the record is stored into StateL before the line's ToBang fires
+# (edge order); each branch relays the mutated record to StateL; the branch
+# completion bangs the line queue. Loops keep their internal pump feedback.
+#
+# Milestone 1: the message cycle for the %rec/Topic lines and the EOF
+# assembly (a topic-only suite). The remaining line types follow.
+
+INPORT=Src.append:source
+INPORT=Src.end:end
+INPORT=Src.next:pump
+OUTPORT=DocJoin.out:out
+OUTPORT=ErrM.out:errorText
+
+# --- Nodes --------------------------------------------------------------------
+Src(text/Lines)
+Trim(text/Trim)
+MsgRec(msg/Record)
+OnceRec(flow/Once)
+TbLine(flow/ToBang)
+TbLineDone(flow/ToBang)
+StateL(flow/Latch)
+DispA(text/Dispatch)
+DispB(text/Dispatch)
+TbIdxA(flow/ToBang)
+TbIdxB(flow/ToBang)
+D1(flow/Demux)
+D1r(flow/Demux)
+D2(flow/Demux)
+D2r(flow/Demux)
+TSSpace(text/StartsWith)
+SetTopic(msg/SetField)
+SetHasTopic(msg/SetField)
+ErrM(flow/Merge)
+EofL(flow/Latch)
+GetTopic(msg/GetStr)
+JQt(text/JsonQuote)
+TopicFmt(text/Format)
+TbTGo(flow/ToBang)
+TbTQ(flow/ToBang)
+TbTopicDone(flow/ToBang)
+BrO1(flow/Const)
+CasesOpenC(flow/Const)
+CasesEndC(flow/Const)
+TbCO(flow/ToBang)
+BrC1(flow/Const)
+DocJoin(text/Join)
+TbDocFlush(flow/ToBang)
+TbEof(flow/ToBang)
+TbEofGo(flow/ToBang)
+TbUnknown(flow/ToBang)
+TbA0(flow/ToBang)
+LineB(flow/Latch)
+RecL1(flow/Latch)
+RecL2(flow/Latch)
+RecL3(flow/Latch)
+RestL1(flow/Latch)
+RestL2(flow/Latch)
+TbUnknownRelay(flow/ToBang)
+# Per-dispatch-stage record/rest latches: released by that table's index
+# bang, so only the matching branch ever fires.
+StateL out -> value RecL1
+StateL out -> value RecL2
+StateL out -> value RecL3
+DispA rest -> value RestL1
+DispB rest -> value RestL2
+DispA index -> in TbIdxA
+DispB index -> in TbIdxB
+DispA index -> index D1
+DispA index -> index D1r
+DispB index -> index D2
+DispB index -> index D2r
+TbIdxA out -> release RecL1
+TbIdxA out -> release RestL1
+TbIdxB out -> release RecL2
+TbIdxB out -> release RestL2
+RecL1 out -> in D1
+RecL2 out -> in D2
+RestL1 out -> in D1r
+RestL2 out -> in D2r
+DispB none -> in TbUnknown
+
+# --- Initial information packets --------------------------------------------------
+'%rec:|Case:|Send-|Expect-' -> table DispA
+'Topic:|Fixture:|Skip:|Timeout:' -> table DispB
+'{' -> value BrO1
+'"topic": ~1' -> template TopicFmt
+',"cases": [' -> value CasesOpenC
+']}' -> value CasesEndC
+'topic' -> key SetTopic
+'topic-seen' -> key SetHasTopic
+'topic' -> key GetTopic
+' ' -> prefix TSSpace
+
+
+# The message cycle: the first line's ToBang fires the Once, which
+# triggers msg/Record once to construct the empty state record into
+# StateL; the record settles before the latch releases it.
+MsgRec out -> value StateL
+Src line -> in Trim
+Trim out -> in TbLine
+TbLine out -> in OnceRec
+OnceRec out -> trigger MsgRec
+TbLine out -> in TbLineDone
+TbLineDone out -> release StateL
+Trim out -> value DispA
+Trim out -> value DispB
+TbUnknown out -> release RecL3
+RecL3 out -> value StateL
+RecL3 out -> in TbUnknownRelay
+TbUnknownRelay out -> next Src
+
+# The %rec branch relays the record unchanged (the descriptor type check
+# follows in a later stage).
+D1 out0 -> value StateL
+D1 out0 -> in TbTopicDone
+
+# The Topic branch: strip the one leading space from the rest, set the
+# record's topic field and its seen flag, relay the record into StateL.
+D2r out0 -> value TSSpace
+D2 out0 -> record SetTopic
+TSSpace rest -> value SetTopic
+SetTopic record -> record SetHasTopic
+TSSpace match -> value SetHasTopic
+SetTopic record -> value StateL
+SetTopic record -> in TbTopicDone
+TbTopicDone out -> next Src
+
+# --- EOF assembly --------------------------------------------------------------------
+Src done -> in TbEof
+TbEof out -> release StateL
+StateL out -> value EofL
+TbEof out -> in TbEofGo
+TbEofGo out -> release EofL
+EofL out -> record GetTopic
+GetTopic value -> in JQt
+JQt out -> v1 TopicFmt
+JQt out -> in TbTGo
+TbTGo out -> go TopicFmt
+TopicFmt out -> in DocJoin
+TopicFmt out -> in TbTQ
+TbTQ out -> trigger CasesOpenC
+CasesOpenC out -> in DocJoin
+CasesOpenC out -> in TbCO
+TbCO out -> trigger CasesEndC
+CasesEndC out -> in DocJoin
+CasesEndC out -> in TbDocFlush
+TbDocFlush out -> flush DocJoin

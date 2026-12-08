@@ -1,0 +1,854 @@
+{
+ "inports": {
+  "source": {
+   "process": "Src",
+   "port": "append"
+  },
+  "end": {
+   "process": "Src",
+   "port": "end"
+  },
+  "pump": {
+   "process": "Src",
+   "port": "next"
+  }
+ },
+ "outports": {
+  "out": {
+   "process": "DocJoin",
+   "port": "out"
+  },
+  "errorText": {
+   "process": "ErrM",
+   "port": "out"
+  }
+ },
+ "groups": [],
+ "processes": {
+  "Src": {
+   "component": "text/Lines"
+  },
+  "Trim": {
+   "component": "text/Trim"
+  },
+  "MsgRec": {
+   "component": "msg/Record"
+  },
+  "OnceRec": {
+   "component": "flow/Once"
+  },
+  "TbLine": {
+   "component": "flow/ToBang"
+  },
+  "TbLineDone": {
+   "component": "flow/ToBang"
+  },
+  "StateL": {
+   "component": "flow/Latch"
+  },
+  "DispA": {
+   "component": "text/Dispatch"
+  },
+  "DispB": {
+   "component": "text/Dispatch"
+  },
+  "TbIdxA": {
+   "component": "flow/ToBang"
+  },
+  "TbIdxB": {
+   "component": "flow/ToBang"
+  },
+  "D1": {
+   "component": "flow/Demux"
+  },
+  "D1r": {
+   "component": "flow/Demux"
+  },
+  "D2": {
+   "component": "flow/Demux"
+  },
+  "D2r": {
+   "component": "flow/Demux"
+  },
+  "TSSpace": {
+   "component": "text/StartsWith"
+  },
+  "SetTopic": {
+   "component": "msg/SetField"
+  },
+  "SetHasTopic": {
+   "component": "msg/SetField"
+  },
+  "ErrM": {
+   "component": "flow/Merge"
+  },
+  "EofL": {
+   "component": "flow/Latch"
+  },
+  "GetTopic": {
+   "component": "msg/GetStr"
+  },
+  "JQt": {
+   "component": "text/JsonQuote"
+  },
+  "TopicFmt": {
+   "component": "text/Format"
+  },
+  "TbTGo": {
+   "component": "flow/ToBang"
+  },
+  "TbTQ": {
+   "component": "flow/ToBang"
+  },
+  "TbTopicDone": {
+   "component": "flow/ToBang"
+  },
+  "BrO1": {
+   "component": "flow/Const"
+  },
+  "CasesOpenC": {
+   "component": "flow/Const"
+  },
+  "CasesEndC": {
+   "component": "flow/Const"
+  },
+  "TbCO": {
+   "component": "flow/ToBang"
+  },
+  "BrC1": {
+   "component": "flow/Const"
+  },
+  "DocJoin": {
+   "component": "text/Join"
+  },
+  "TbDocFlush": {
+   "component": "flow/ToBang"
+  },
+  "TbEof": {
+   "component": "flow/ToBang"
+  },
+  "TbEofGo": {
+   "component": "flow/ToBang"
+  },
+  "TbUnknown": {
+   "component": "flow/ToBang"
+  },
+  "TbA0": {
+   "component": "flow/ToBang"
+  },
+  "LineB": {
+   "component": "flow/Latch"
+  },
+  "RecL1": {
+   "component": "flow/Latch"
+  },
+  "RecL2": {
+   "component": "flow/Latch"
+  },
+  "RecL3": {
+   "component": "flow/Latch"
+  },
+  "RestL1": {
+   "component": "flow/Latch"
+  },
+  "RestL2": {
+   "component": "flow/Latch"
+  },
+  "TbUnknownRelay": {
+   "component": "flow/ToBang"
+  }
+ },
+ "connections": [
+  {
+   "src": {
+    "process": "StateL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RecL1",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "StateL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RecL2",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "StateL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RecL3",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispA",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "RestL1",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "RestL2",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispA",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "TbIdxA",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "TbIdxB",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispA",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "D1",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "DispA",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "D1r",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "D2",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB",
+    "port": "index"
+   },
+   "tgt": {
+    "process": "D2r",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "TbIdxA",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RecL1",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "TbIdxA",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RestL1",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "TbIdxB",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RecL2",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "TbIdxB",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RestL2",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "RecL1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "D1",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "RecL2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "D2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "RestL1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "D1r",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "RestL2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "D2r",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispB",
+    "port": "none"
+   },
+   "tgt": {
+    "process": "TbUnknown",
+    "port": "in"
+   }
+  },
+  {
+   "data": "%rec:|Case:|Send-|Expect-",
+   "tgt": {
+    "process": "DispA",
+    "port": "table"
+   }
+  },
+  {
+   "data": "Topic:|Fixture:|Skip:|Timeout:",
+   "tgt": {
+    "process": "DispB",
+    "port": "table"
+   }
+  },
+  {
+   "data": "{",
+   "tgt": {
+    "process": "BrO1",
+    "port": "value"
+   }
+  },
+  {
+   "data": "\"topic\": ~1",
+   "tgt": {
+    "process": "TopicFmt",
+    "port": "template"
+   }
+  },
+  {
+   "data": ",\"cases\": [",
+   "tgt": {
+    "process": "CasesOpenC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "]}",
+   "tgt": {
+    "process": "CasesEndC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "topic",
+   "tgt": {
+    "process": "SetTopic",
+    "port": "key"
+   }
+  },
+  {
+   "data": "topic-seen",
+   "tgt": {
+    "process": "SetHasTopic",
+    "port": "key"
+   }
+  },
+  {
+   "data": "topic",
+   "tgt": {
+    "process": "GetTopic",
+    "port": "key"
+   }
+  },
+  {
+   "data": " ",
+   "tgt": {
+    "process": "TSSpace",
+    "port": "prefix"
+   }
+  },
+  {
+   "src": {
+    "process": "MsgRec",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "Src",
+    "port": "line"
+   },
+   "tgt": {
+    "process": "Trim",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "Trim",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbLine",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbLine",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "OnceRec",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "OnceRec",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "MsgRec",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbLine",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbLineDone",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbLineDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "Trim",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DispA",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "Trim",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DispB",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUnknown",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "RecL3",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "RecL3",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "RecL3",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbUnknownRelay",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUnknownRelay",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "Src",
+    "port": "next"
+   }
+  },
+  {
+   "src": {
+    "process": "D1",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "D1",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "TbTopicDone",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "D2r",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "TSSpace",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "D2",
+    "port": "out0"
+   },
+   "tgt": {
+    "process": "SetTopic",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "TSSpace",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "SetTopic",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetTopic",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "SetHasTopic",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "TSSpace",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "SetHasTopic",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetTopic",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetTopic",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "TbTopicDone",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTopicDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "Src",
+    "port": "next"
+   }
+  },
+  {
+   "src": {
+    "process": "Src",
+    "port": "done"
+   },
+   "tgt": {
+    "process": "TbEof",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEof",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "StateL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEof",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofGo",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofGo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "EofL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GetTopic",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "GetTopic",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "JQt",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "JQt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicFmt",
+    "port": "v1"
+   }
+  },
+  {
+   "src": {
+    "process": "JQt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTGo",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTGo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TopicFmt",
+    "port": "go"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicFmt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicFmt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTQ",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTQ",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CasesOpenC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesOpenC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesOpenC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbCO",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCO",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CasesEndC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesEndC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesEndC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbDocFlush",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbDocFlush",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "flush"
+   }
+  }
+ ],
+ "caseSensitive": true
+}

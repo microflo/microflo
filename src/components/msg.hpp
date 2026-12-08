@@ -525,6 +525,28 @@ private:
     size_t entries_ = 0;
 };
 
+// msg/Record: emits an empty MsgPack map — the assembly-message constructor
+// (the source type of the assembly-line convention): pipeline stages carry
+// the parser state in one record and mutate it with msg/SetField.
+const PortMeta MsgRecordPorts[] = {
+    { "trigger", WireType::Bang,  PortDisposition::Trigger },
+    { "out",     WireType::Bytes, PortDisposition::Trigger },
+};
+const ComponentMeta MsgRecordMeta = {
+    "msg/Record", "Emits an empty MsgPack map record",
+    1, 1, MsgRecordPorts
+};
+class MsgRecord : public TriggeredComponent<1> {
+public:
+    MsgRecord() : TriggeredComponent<1>(MsgRecordMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        (void)in;
+        (void)port;
+        uint8_t empty[] = { 0x80 }; // fixmap(0)
+        send(Packet::makeBytes(empty, sizeof(empty)), outPortIndex("out"));
+    }
+};
+
 } // namespace Components
 } // namespace MicroFlo
 
