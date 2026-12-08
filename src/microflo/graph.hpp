@@ -14,7 +14,10 @@
 #include <stdint.h>
 
 namespace MicroFlo {
-    typedef uint8_t NodeId;
+    // NodeId is 16-bit: the engine limit is a memory choice, not a type
+    // cap (the FBP 2.0 runtime's per-node name table is sized by
+    // MICROFLO_MAX_NODES, and the graph loader maps names to ids)
+    typedef uint16_t NodeId;
     typedef int8_t PortId;
     typedef int8_t PinId;
 }
@@ -25,6 +28,9 @@ const int MICROFLO_MAX_NODES = MICROFLO_NODE_LIMIT;
 #else
 const int MICROFLO_MAX_NODES = 64;
 #endif
+// The NodeId is a uint8_t: any loop bound by MICROFLO_MAX_NODES (e.g.
+// Network::distributePacket) wraps when the limit exceeds 255, so the
+// limit is structurally capped until NodeId widens.
 
 #ifdef MICROFLO_EDGE_LIMIT
 const int MICROFLO_MAX_EDGES = MICROFLO_EDGE_LIMIT;
