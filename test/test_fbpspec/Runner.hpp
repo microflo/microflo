@@ -2,10 +2,29 @@
  * MicroFlo 2.0 — in-process fbp-spec runner (doc/modernization.md §8.2).
  *
  * Loads the shared volvelle fbp-spec suite files (JSON form) as-is and
- * runs them against the compiled-in MicroFlo components: inputs posted in
- * port order with single-activation semantics, expectations evaluated per
- * outport (equals / empty / error envelope). Suite files are not copied;
- * the volvelle checkout is the conformance contract.
+ * runs them against the compiled-in MicroFlo components.
+ *
+ * Input forms: a port-map object (single-activation semantics), the
+ * legacy [port, value] pair sequence (the pinned snapshot's sequence
+ * form), and the datasheet step form — an array of port-map objects with
+ * a pairwise expect array, each step's expectations evaluated against the
+ * packets received during that step's window (the reference runner's
+ * sequence semantics, work document #56).
+ *
+ * Expectation vocabulary: the full datasheet operator set — equals,
+ * approx, above, below, type, contains, haveKeys, includeKeys, noterror,
+ * the volvelle envelope operator — evaluated per step against the
+ * packet's payload (Bytes packets decode their MsgPack payload), plus
+ * silence ([]), AND-lists on a port (all applied to the same packet),
+ * and the error-port rule: a packet on a port named 'error' fails the
+ * case unless the step expects data on it. The legacy sequence-equals
+ * deviation (an array under equals spanning the whole case) is kept for
+ * the pinned snapshot and applies only to the legacy input form. The
+ * `path` JSONPath modifier is not implemented: the shared suites do not
+ * use it, and the evaluator fails loudly rather than skipping.
+ *
+ * Suite files are not copied; the volvelle checkout is the conformance
+ * contract.
  */
 
 #ifndef MICROFLO_FBPSPEC_RUNNER_H
@@ -17,6 +36,8 @@
 #include <ArduinoJson.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
+#include <algorithm>
 
 #include <string>
 #include <vector>
@@ -265,6 +286,138 @@ bool packetMatches(const Packet &got, const Packet &expected)
     return got == expected;
 }
 
+// ---- Packet payloads as JSON values (predicate evaluation) ---------------
+//
+// The predicate operators evaluate against the packet's payload in the
+// shared JSON value model: scalars surface as their value (bang as null),
+// Bytes packets decode their MsgPack payload. Bin payloads decode as
+// strings — byte-transparent and predicate-compatible; the equality path
+// above stays on the binary form. ArduinoJson 7 copies every string into
+// its pool, so the decoder's std::string temporaries are safe.
+
+bool decodeMsgPackInto(MsgPack::Reader &r, JsonVariant out, int depth)
+{
+    if (depth > 16) {
+        return false;
+    }
+    switch (r.peek()) {
+    case MsgPack::Type::Nil: {
+        if (!r.readNil()) {
+            return false;
+        }
+        out.set(nullptr);
+        return true;
+    }
+    case MsgPack::Type::Bool: {
+        bool v = false;
+        if (!r.readBool(v)) {
+            return false;
+        }
+        out.set(v);
+        return true;
+    }
+    case MsgPack::Type::Int: {
+        int32_t v = 0;
+        if (!r.readInt(v)) {
+            return false;
+        }
+        out.set(v);
+        return true;
+    }
+    case MsgPack::Type::Float: {
+        double v = 0;
+        if (!r.readFloat(v)) {
+            return false;
+        }
+        out.set(v);
+        return true;
+    }
+    case MsgPack::Type::Str: {
+        const char *s = 0;
+        size_t l = 0;
+        if (!r.readStr(s, l)) {
+            return false;
+        }
+        out.set(std::string(s, l));
+        return true;
+    }
+    case MsgPack::Type::Bin: {
+        const uint8_t *d = 0;
+        size_t l = 0;
+        if (!r.readBin(d, l)) {
+            return false;
+        }
+        out.set(std::string((const char *)d, l));
+        return true;
+    }
+    case MsgPack::Type::Array: {
+        size_t n = 0;
+        if (!r.readArrayHeader(n)) {
+            return false;
+        }
+        JsonArray arr = out.to<JsonArray>();
+        for (size_t i = 0; i < n; i++) {
+            // Materialize the element slot before binding: a JsonVariant
+            // copied from an unmaterialized MemberProxy does not write
+            // through
+            arr.add(nullptr);
+            if (!decodeMsgPackInto(r, arr[arr.size() - 1], depth + 1)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    case MsgPack::Type::Map: {
+        size_t n = 0;
+        if (!r.readMapHeader(n)) {
+            return false;
+        }
+        JsonObject obj = out.to<JsonObject>();
+        for (size_t i = 0; i < n; i++) {
+            const char *k = 0;
+            size_t kl = 0;
+            if (!r.readStr(k, kl)) {
+                return false;
+            }
+            const std::string key(k, kl);
+            // Materialize the member slot before binding (as above)
+            obj[key.c_str()] = nullptr;
+            if (!decodeMsgPackInto(r, obj[key.c_str()], depth + 1)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+// The JSON view of a packet's payload for predicate evaluation.
+bool packetPayloadJson(const Packet &p, JsonDocument &doc)
+{
+    switch (p.type()) {
+    case Packet::Type::Bang:
+        doc.set(nullptr);
+        return true;
+    case Packet::Type::Bool:
+        doc.set(p.asBool());
+        return true;
+    case Packet::Type::Int:
+        doc.set(p.asInt());
+        return true;
+    case Packet::Type::Str:
+        doc.set(std::string(p.asStr(), p.strLength()));
+        return true;
+    case Packet::Type::Bytes: {
+        MsgPack::Reader r(p.asBytes(), p.bytesLength());
+        return decodeMsgPackInto(r, doc.to<JsonVariant>(), 0);
+    }
+    default:
+        return false;
+    }
+}
+
 // ---- Case execution -------------------------------------------------------
 
 struct Recorded {
@@ -401,56 +554,113 @@ private:
         }
         network.start();
 
-        // Post inputs in order (single-activation semantics). Scratch is
-        // double the packet bound: record field values may exceed it before
-        // the component applies its own limit.
+        // Post inputs step by step. Scratch is double the packet bound:
+        // record field values may exceed it before the component applies
+        // its own limit.
         uint8_t scratch[MICROFLO_MAX_PACKET_BYTES * 2];
         JsonVariant inputs = caseVar["inputs"];
-        struct TimedInput {
+        JsonVariant expect = caseVar["expect"];
+
+        struct TimedSend {
             std::string port;
-            Packet packet;
+            Packet pkt;
             long waitMs; // the virtual clock advances this much before delivery
         };
-        std::vector<TimedInput> inputPackets;
+        struct StepSpec {
+            std::vector<TimedSend> sends;
+            JsonVariant expect; // null when the step carries none
+        };
+        std::vector<StepSpec> steps;
         long pendingWaitMs = 0;
-        auto pushInput = [&](const char *port, Packet p) {
-            inputPackets.push_back({port, p, pendingWaitMs});
+
+        // Whether the case uses the legacy deviations (array input values
+        // are packet lists; array equals values are packet sequences
+        // spanning the whole case). Only the bare-object and pair-sequence
+        // input forms carry them; the datasheet step form uses the
+        // reference semantics.
+        bool legacySequence = false;
+
+        auto pushInput = [&](StepSpec &step, const char *port, Packet p) {
+            step.sends.push_back({port, p, pendingWaitMs});
             pendingWaitMs = 0;
         };
-        if (inputs.is<JsonObject>()) {
-            for (JsonPair kv : inputs.as<JsonObject>()) {
+        auto buildObjectStep = [&](JsonVariant map, JsonVariant stepExpect) {
+            StepSpec step;
+            for (JsonPair kv : map.as<JsonObject>()) {
                 if (kv.value().is<JsonArray>()) {
-                    // A list value is a sequence of packets on that port
-                    for (JsonVariant e : kv.value().as<JsonArray>()) {
-                        pushInput(kv.key().c_str(), packetFromJson(e, scratch, sizeof(scratch)));
+                    if (legacySequence) {
+                        // Legacy deviation: an array value is a sequence
+                        // of packets on that port
+                        for (JsonVariant e : kv.value().as<JsonArray>()) {
+                            pushInput(step, kv.key().c_str(), packetFromJson(e, scratch, sizeof(scratch)));
+                        }
+                    } else {
+                        // Reference semantics: an array value is one
+                        // packet whose payload is the array
+                        pushInput(step, kv.key().c_str(), packetFromJson(kv.value(), scratch, sizeof(scratch)));
                     }
                 } else {
-                    pushInput(kv.key().c_str(), packetFromJson(kv.value(), scratch, sizeof(scratch)));
+                    pushInput(step, kv.key().c_str(), packetFromJson(kv.value(), scratch, sizeof(scratch)));
                 }
             }
+            step.expect = stepExpect;
+            return step;
+        };
+        if (inputs.is<JsonObject>()) {
+            legacySequence = true;
+            steps.push_back(buildObjectStep(inputs, expect));
         } else if (inputs.is<JsonArray>()) {
-            // Sequence form: [[port, value], ...]
+            bool objectSteps = true;
             for (JsonVariant e : inputs.as<JsonArray>()) {
-                JsonArray pair = e.as<JsonArray>();
-                const char *port = pair[0] | "";
-                // The io suites' clock directive: advance the virtual clock
-                // between steps (the Timer cases' pacing)
-                if (strcmp(port, "__wait") == 0) {
-                    // The clock advances at send time: attach the wait to
-                    // the next packet (the pairs form keeps the ordering)
-                    pendingWaitMs += pair[1].as<long>();
-                    continue;
+                if (!e.is<JsonObject>()) {
+                    objectSteps = false;
                 }
-                if (pair[1].is<JsonArray>() && !pair[1].isNull()) {
-                    // Distinguish a sequence-of-packets from a packet that
-                    // IS an array payload: fbp-spec sequences carry the
-                    // port first, so a list here is always a packet list
-                    // only when the case says so; in the sequence form each
-                    // entry is one packet.
-                    pushInput(port, packetFromJson(pair[1], scratch, sizeof(scratch)));
-                } else {
-                    pushInput(port, packetFromJson(pair[1], scratch, sizeof(scratch)));
+            }
+            if (objectSteps) {
+                // The datasheet step form: expectations zip pairwise
+                for (JsonVariant e : inputs.as<JsonArray>()) {
+                    steps.push_back(buildObjectStep(e, JsonVariant()));
                 }
+                if (expect.is<JsonArray>()) {
+                    JsonArray expSteps = expect.as<JsonArray>();
+                    if (expSteps.size() != steps.size()) {
+                        result.ok = false;
+                        result.detail = "mismatch between number of inputs and expect steps";
+                        return result;
+                    }
+                    size_t i = 0;
+                    for (JsonVariant e : expSteps) {
+                        steps[i++].expect = e;
+                    }
+                } else if (!expect.isNull()) {
+                    if (steps.size() != 1) {
+                        result.ok = false;
+                        result.detail = "mismatch between number of inputs and expect steps";
+                        return result;
+                    }
+                    steps[0].expect = expect;
+                }
+            } else {
+                // Legacy sequence form: [[port, value], ...] — one
+                // pseudo-step, expectations accumulate over the whole case
+                legacySequence = true;
+                StepSpec step;
+                for (JsonVariant e : inputs.as<JsonArray>()) {
+                    JsonArray pair = e.as<JsonArray>();
+                    const char *port = pair[0] | "";
+                    // The io suites' clock directive: advance the virtual
+                    // clock between steps (the Timer cases' pacing)
+                    if (strcmp(port, "__wait") == 0) {
+                        // The clock advances at send time: attach the wait
+                        // to the next packet (the pairs form keeps the
+                        // ordering)
+                        pendingWaitMs += pair[1].as<long>();
+                        continue;
+                    }
+                    pushInput(step, port, packetFromJson(pair[1], scratch, sizeof(scratch)));
+                }
+                step.expect = expect;
+                steps.push_back(step);
             }
         }
 
@@ -471,166 +681,461 @@ private:
             }
         }
 
-        std::vector<std::pair<MicroFlo::PortId, Packet>> sent;
-        for (const auto &in : inputPackets) {
-            if (in.waitMs > 0) {
-                io.advanceTime(in.waitMs);
-            }
-            const MicroFlo::PortId port = network.inPortIndex(nodeId, in.port.c_str());
-            if (port < 0) {
-                result.ok = false;
-                result.detail = "unknown input port " + in.port;
-                return result;
-            }
-            if (in.packet.isVoid()) {
-                result.ok = false;
-                result.detail = "input value outside the value model on " + in.port;
-                return result;
-            }
-            const size_t before = capture.records.size();
-            (void)before;
-            if (network.sendMessageTo(nodeId, port, in.packet) != MicroFlo::ErrorOk) {
-                result.ok = false;
-                result.detail = "input rejected on " + in.port;
-                return result;
-            }
-            network.runTick();
-            network.runTick(); // flush sends from this activation
-        }
-
-        // Evaluate expectations per outport; the __io key asserts the
-        // TestIO's recorded writes instead of packets
-        JsonVariant expect = caseVar["expect"];
-        if (!expect.isNull()) {
-            for (JsonPair kv : expect.as<JsonObject>()) {
-                const char *outName = kv.key().c_str();
-                if (strcmp(outName, "__io") == 0) {
-                    evaluateIoExpectation(kv.value(), io, result);
-                    if (!result.ok) {
-                        return result;
-                    }
-                    continue;
+        // Run the steps: each step's sends execute, then its expectations
+        // evaluate against that step's packet window. The __io key asserts
+        // the TestIO's recorded writes instead of packets.
+        for (const StepSpec &step : steps) {
+            const size_t windowBase = capture.records.size();
+            for (const TimedSend &in : step.sends) {
+                if (in.waitMs > 0) {
+                    io.advanceTime(in.waitMs);
                 }
-                MicroFlo::PortId outPort = -1;
-                for (int o = 0; o < meta->outPortCount; o++) {
-                    if (strcmp(meta->ports[meta->inPortCount + o].name, outName) == 0) {
-                        outPort = (MicroFlo::PortId)o;
-                        break;
-                    }
-                }
-                if (outPort < 0) {
+                const MicroFlo::PortId port = network.inPortIndex(nodeId, in.port.c_str());
+                if (port < 0) {
                     result.ok = false;
-                    result.detail = std::string("unknown expected port ") + outName;
+                    result.detail = "unknown input port " + in.port;
                     return result;
                 }
-                evaluateExpectation(kv.value(), outName, outPort, capture, result);
-                if (!result.ok) {
+                if (in.pkt.isVoid()) {
+                    result.ok = false;
+                    result.detail = "input value outside the value model on " + in.port;
                     return result;
                 }
+                if (network.sendMessageTo(nodeId, port, in.pkt) != MicroFlo::ErrorOk) {
+                    result.ok = false;
+                    result.detail = "input rejected on " + in.port;
+                    return result;
+                }
+                network.runTick();
+                network.runTick(); // flush sends from this activation
+            }
+            if (step.expect.isNull()) {
+                continue;
+            }
+            evaluateStepExpect(step.expect, windowBase, legacySequence, capture, meta, io, result);
+            if (!result.ok) {
+                return result;
             }
         }
         return result;
     }
 
-    std::vector<Recorded> packetsOn(const SendCapture &capture, MicroFlo::PortId port) const
+    std::vector<Recorded> packetsOn(const SendCapture &capture, MicroFlo::PortId port,
+                                    size_t windowBase = 0) const
     {
         std::vector<Recorded> out;
-        for (const Recorded &r : capture.records) {
-            if (r.port == port) {
-                out.push_back(r);
+        for (size_t i = windowBase; i < capture.records.size(); i++) {
+            if (capture.records[i].port == port) {
+                out.push_back(capture.records[i]);
             }
         }
         return out;
     }
 
-    void evaluateExpectation(JsonVariant exp, const char *outName, MicroFlo::PortId outPort,
-                             const SendCapture &capture, CaseResult &result)
+    // The operator of an expectation object: the first key that is a known
+    // operator (`path` is a modifier carried alongside and is skipped —
+    // the native evaluator rejects it before operator lookup). Returns 0
+    // when the object carries no known operator.
+    static const char *expectOperator(JsonVariant exp)
     {
-        const std::vector<Recorded> got = packetsOn(capture, outPort);
+        static const char *const kOps[] = {
+            "equals", "approx", "above", "below", "type", "contains",
+            "haveKeys", "includeKeys", "noterror", "envelope"
+        };
+        for (JsonPair kv : exp.as<JsonObject>()) {
+            const char *key = kv.key().c_str();
+            if (strcmp(key, "path") == 0) {
+                continue;
+            }
+            for (const char *op : kOps) {
+                if (strcmp(key, op) == 0) {
+                    return op;
+                }
+            }
+        }
+        return 0;
+    }
 
-        if (exp.is<JsonArray>() && exp.as<JsonArray>().size() == 0) {
-            // Empty expectation: no packets
-            if (!got.empty()) {
-                result.ok = false;
-                char buf[64];
-                snprintf(buf, sizeof(buf), "%s: expected no packets, got %d", outName, (int)got.size());
-                result.detail = buf;
+    // The chai-compatible type names the reference runner's `type` operator
+    // uses (arrays and null keep their names; the value model has no
+    // date/regexp forms)
+    static const char *typeNameOf(JsonVariant v)
+    {
+        if (v.isNull()) {
+            return "null";
+        }
+        if (v.is<JsonArray>()) {
+            return "array";
+        }
+        if (v.is<JsonObject>()) {
+            return "object";
+        }
+        if (v.is<bool>()) {
+            return "boolean";
+        }
+        if (v.is<double>() || v.is<int>()) {
+            return "number";
+        }
+        return "string";
+    }
+
+    // Number check covering the integer and float spellings
+    static bool isNum(JsonVariant v)
+    {
+        return v.is<double>() || v.is<int>();
+    }
+
+    // Actual keys in Object.keys order semantics: object keys, array
+    // indices as strings, an empty list for scalars
+    static void keysOf(JsonVariant v, std::vector<std::string> &out)
+    {
+        if (v.is<JsonObject>()) {
+            for (JsonPair kv : v.as<JsonObject>()) {
+                out.push_back(kv.key().c_str());
+            }
+        } else if (v.is<JsonArray>()) {
+            char buf[16];
+            const size_t n = v.as<JsonArray>().size();
+            for (size_t i = 0; i < n; i++) {
+                snprintf(buf, sizeof(buf), "%d", (int)i);
+                out.push_back(buf);
+            }
+        }
+    }
+
+    // One predicate against a decoded payload. `expected` is the operator's
+    // value from the suite (the envelope object for `envelope`, the epsilon
+    // object for `approx`, the key list for haveKeys/includeKeys).
+    void evaluatePredicate(const char *op, JsonVariant actual, JsonVariant expected,
+                           const char *outName, CaseResult &result)
+    {
+        const auto failWith = [&](const std::string &detail) {
+            result.ok = false;
+            result.detail = std::string(outName) + ": " + detail;
+        };
+        if (strcmp(op, "equals") == 0) {
+            if (!(actual == expected)) {
+                std::string gotJson, wantJson;
+                serializeJson(actual, gotJson);
+                serializeJson(expected, wantJson);
+                failWith("expected deep equality with " + wantJson + ", got " + gotJson);
             }
             return;
         }
-        if (exp["envelope"].is<JsonObject>()) {
-            JsonObject env = exp["envelope"];
-            const int code = env["code"] | 0;
-            const char *source = env["source"] | "";
-            if (got.size() != 1) {
-                result.ok = false;
+        if (strcmp(op, "approx") == 0) {
+            JsonVariant value = expected["value"];
+            JsonVariant epsilon = expected["epsilon"];
+            if (!isNum(value) || !isNum(epsilon)) {
+                failWith("approx expects a numeric 'value' and non-negative 'epsilon'");
+                return;
+            }
+            if (epsilon.as<double>() < 0) {
+                failWith("approx expects a non-negative 'epsilon'");
+                return;
+            }
+            if (!isNum(actual)) {
+                failWith("expected a finite number");
+                return;
+            }
+            if (fabs(actual.as<double>() - value.as<double>()) > epsilon.as<double>()) {
+                failWith("value outside the approx window");
+            }
+            return;
+        }
+        if (strcmp(op, "above") == 0 || strcmp(op, "below") == 0) {
+            if (!isNum(actual) || !isNum(expected)) {
+                failWith(std::string(op) + " expects numbers");
+                return;
+            }
+            const double a = actual.as<double>();
+            const double e = expected.as<double>();
+            const bool ok = strcmp(op, "above") == 0 ? a > e : a < e;
+            if (!ok) {
+                failWith("value outside the bound");
+            }
+            return;
+        }
+        if (strcmp(op, "type") == 0) {
+            const char *got = typeNameOf(actual);
+            if (strcmp(got, expected | "") != 0) {
                 char buf[96];
-                snprintf(buf, sizeof(buf), "%s: expected one error envelope, got %d", outName, (int)got.size());
-                result.detail = buf;
+                snprintf(buf, sizeof(buf), "expected type '%s', got '%s'", (const char *)(expected | ""), got);
+                failWith(buf);
+            }
+            return;
+        }
+        if (strcmp(op, "contains") == 0) {
+            const char *tn = typeNameOf(actual);
+            if (strcmp(tn, "string") == 0) {
+                const std::string hay = actual.as<std::string>();
+                if (!expected.is<std::string>() || hay.find(expected.as<std::string>()) == std::string::npos) {
+                    failWith("string does not contain the expected value");
+                }
+                return;
+            }
+            if (strcmp(tn, "array") == 0) {
+                bool found = false;
+                for (JsonVariant member : actual.as<JsonArray>()) {
+                    if (member == expected) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    failWith("array does not contain the expected value");
+                }
+                return;
+            }
+            if (strcmp(tn, "object") == 0) {
+                if (!expected.is<JsonObject>()) {
+                    failWith("contains on an object expects an object");
+                    return;
+                }
+                for (JsonPair kv : expected.as<JsonObject>()) {
+                    if (!(actual[kv.key()] == kv.value())) {
+                        failWith("object does not contain the expected value");
+                        return;
+                    }
+                }
+                return;
+            }
+            failWith("cannot check contains on " + std::string(tn));
+            return;
+        }
+        if (strcmp(op, "haveKeys") == 0 || strcmp(op, "includeKeys") == 0) {
+            if (!expected.is<JsonArray>()) {
+                failWith(std::string(op) + " expects a key list");
+                return;
+            }
+            std::vector<std::string> got;
+            keysOf(actual, got);
+            std::vector<std::string> want;
+            for (JsonVariant e : expected.as<JsonArray>()) {
+                want.push_back(e.as<std::string>());
+            }
+            if (strcmp(op, "haveKeys") == 0) {
+                std::sort(got.begin(), got.end());
+                std::sort(want.begin(), want.end());
+                if (got != want) {
+                    failWith("keys do not match");
+                }
+            } else {
+                for (const std::string &key : want) {
+                    if (std::find(got.begin(), got.end(), key) == got.end()) {
+                        failWith("key list does not include '" + key + "'");
+                        return;
+                    }
+                }
+            }
+            return;
+        }
+        failWith(std::string("unsupported operator '") + op + "'");
+    }
+
+    // One expectation object against a port's step window.
+    void evaluateExpectationObject(JsonVariant exp, const std::vector<Recorded> &window,
+                                   const char *outName, bool legacySequence,
+                                   const Packet &gotPacket, CaseResult &result)
+    {
+        const auto failWith = [&](const std::string &detail) {
+            result.ok = false;
+            result.detail = std::string(outName) + ": " + detail;
+        };
+        if (!exp.is<JsonObject>()) {
+            failWith("expectation must be an object");
+            return;
+        }
+        if (!exp["path"].isNull()) {
+            // JSONPath targeting is deliberately not in the native
+            // evaluator (the shared suites do not use it); fail loudly
+            failWith("the path operator is not supported by the native evaluator");
+            return;
+        }
+        const char *op = expectOperator(exp);
+        if (!op) {
+            failWith("no known operator in expectation");
+            return;
+        }
+
+        // Envelope expectations keep the binary-form check: the packet
+        // must be the standard error envelope
+        if (strcmp(op, "envelope") == 0) {
+            if (window.size() != 1) {
+                char buf[96];
+                snprintf(buf, sizeof(buf), "expected one error envelope, got %d", (int)window.size());
+                failWith(buf);
                 return;
             }
             uint8_t gotCode = 0;
             char gotSource[MICROFLO_MAX_STR_BYTES + 1];
             char gotMessage[MICROFLO_MAX_STR_BYTES + 1];
-            if (!Packet::errorEnvelope(got[0].pkt, gotCode, gotSource, sizeof(gotSource), gotMessage, sizeof(gotMessage))) {
-                result.ok = false;
-                result.detail = std::string(outName) + ": packet is not an error envelope";
+            if (!Packet::errorEnvelope(window[0].pkt, gotCode, gotSource, sizeof(gotSource), gotMessage, sizeof(gotMessage))) {
+                failWith("packet is not an error envelope");
                 return;
             }
+            const int code = exp["envelope"]["code"] | 0;
+            const char *source = exp["envelope"]["source"] | "";
             if (gotCode != code || strcmp(gotSource, source) != 0) {
                 char buf[160];
-                snprintf(buf, sizeof(buf), "%s: envelope code %d source %s, expected code %d source %s",
-                         outName, (int)gotCode, gotSource, code, source);
-                result.ok = false;
-                result.detail = buf;
+                snprintf(buf, sizeof(buf), "envelope code %d source %s, expected code %d source %s",
+                         (int)gotCode, gotSource, code, source);
+                failWith(buf);
             }
             return;
         }
-        if (exp["equals"].is<JsonArray>()) {
-            // Sequence expectation
+
+        // noterror operates on the packet form (an error envelope is the
+        // error-like value); every other predicate evaluates the payload
+        if (strcmp(op, "noterror") == 0) {
+            uint8_t code = 0;
+            char source[MICROFLO_MAX_STR_BYTES + 1];
+            char message[MICROFLO_MAX_STR_BYTES + 1];
+            if (Packet::errorEnvelope(gotPacket, code, source, sizeof(source), message, sizeof(message))) {
+                failWith("unexpected error envelope");
+            }
+            return;
+        }
+
+        if (strcmp(op, "equals") == 0 && legacySequence && exp["equals"].is<JsonArray>()) {
+            // The legacy deviation: an array equals value is a packet
+            // sequence on the port, matched in order across the window
             JsonArray seq = exp["equals"].as<JsonArray>();
-            if (got.size() != seq.size()) {
+            if (window.size() != seq.size()) {
                 char buf[96];
-                snprintf(buf, sizeof(buf), "%s: expected %d packets, got %d",
-                         outName, (int)seq.size(), (int)got.size());
-                result.ok = false;
-                result.detail = buf;
+                snprintf(buf, sizeof(buf), "expected %d packets, got %d", (int)seq.size(), (int)window.size());
+                failWith(buf);
                 return;
             }
             size_t i = 0;
             uint8_t scratch[MICROFLO_MAX_PACKET_BYTES * 2];
             for (JsonVariant e : seq) {
                 const Packet expected = packetFromJson(e, scratch, sizeof(scratch));
-                if (!packetMatches(got[i].pkt, expected)) {
+                if (!packetMatches(window[i].pkt, expected)) {
                     char buf[96];
-                    snprintf(buf, sizeof(buf), "%s: packet %d mismatch", outName, (int)i);
-                    result.ok = false;
-                    result.detail = buf;
+                    snprintf(buf, sizeof(buf), "packet %d mismatch", (int)i);
+                    failWith(buf);
                     return;
                 }
                 i++;
             }
             return;
         }
-        // Single-packet expectation (null = a bang); objects travel as
-        // MsgPack payloads in Bytes packets
-        if (got.size() != 1) {
-            char buf[96];
-            snprintf(buf, sizeof(buf), "%s: expected one packet, got %d", outName, (int)got.size());
-            result.ok = false;
-            result.detail = buf;
+
+        // Data predicates apply to the same packet: the last one received
+        // in the window (the reference runner keeps the last received
+        // value per port)
+        if (window.empty()) {
+            failWith("no data received");
             return;
         }
-        uint8_t scratch[MICROFLO_MAX_PACKET_BYTES * 2];
-        const Packet expected = packetFromJson(exp["equals"], scratch, sizeof(scratch));
-        if (expected.isVoid()) {
-            result.ok = false;
-            result.detail = std::string(outName) + ": expectation outside the value model";
+        JsonDocument payload;
+        if (!packetPayloadJson(window.back().pkt, payload)) {
+            failWith("packet payload not evaluable");
             return;
         }
-        if (!packetMatches(got[0].pkt, expected)) {
+        evaluatePredicate(op, payload.as<JsonVariant>(), exp[op], outName, result);
+    }
+
+    // One port's expectation against its step window. Shapes:
+    // - []: silence — the port must have received no packets in the window
+    // - an object: one expectation (single operator, optional path)
+    // - a non-empty array of expectation objects: the AND list — every
+    //   expectation applies to the same packet (the last received in the
+    //   window, per the reference runner)
+    void evaluateExpectationList(JsonVariant exp, const std::vector<Recorded> &window,
+                                 const char *outName, bool legacySequence,
+                                 const Packet &gotPacket, CaseResult &result)
+    {
+        const auto failWith = [&](const std::string &detail) {
             result.ok = false;
-            result.detail = std::string(outName) + ": packet value mismatch";
+            result.detail = std::string(outName) + ": " + detail;
+        };
+        if (exp.is<JsonArray>() && exp.as<JsonArray>().size() == 0) {
+            if (!window.empty()) {
+                char buf[64];
+                snprintf(buf, sizeof(buf), "expected no packets, got %d", (int)window.size());
+                failWith(buf);
+            }
+            return;
+        }
+        if (exp.is<JsonArray>()) {
+            for (JsonVariant e : exp.as<JsonArray>()) {
+                if (!e.is<JsonObject>()) {
+                    failWith("expectation list entries must be objects");
+                    return;
+                }
+                evaluateExpectationObject(e, window, outName, legacySequence, gotPacket, result);
+                if (!result.ok) {
+                    return;
+                }
+            }
+            return;
+        }
+        evaluateExpectationObject(exp, window, outName, legacySequence, gotPacket, result);
+    }
+
+    // One step's expectations against that step's packet window. Also
+    // applies the reference runner's error-port rule: a data packet on a
+    // port named 'error' fails the case unless the step expects data on
+    // it. The __io key asserts the TestIO's recorded writes.
+    void evaluateStepExpect(JsonVariant expStep, size_t windowBase, bool legacySequence,
+                            const SendCapture &capture, const MicroFlo::ComponentMeta *meta,
+                            const TestIO &io, CaseResult &result)
+    {
+        if (!expStep.is<JsonObject>()) {
+            result.ok = false;
+            result.detail = "expect step must be an object";
+            return;
+        }
+        // The error-port rule runs before the port loop so an unexpected
+        // error envelope fails regardless of what the step asserts
+        MicroFlo::PortId errorPort = (MicroFlo::PortId)-1;
+        for (int o = 0; o < meta->outPortCount; o++) {
+            if (strcmp(meta->ports[meta->inPortCount + o].name, "error") == 0) {
+                errorPort = (MicroFlo::PortId)o;
+                break;
+            }
+        }
+        bool errorExpected = !expStep["error"].isNull();
+        if (errorPort >= 0 && !errorExpected) {
+            for (size_t i = windowBase; i < capture.records.size(); i++) {
+                if (capture.records[i].port == errorPort) {
+                    result.ok = false;
+                    result.detail = "unexpected error packet on port 'error'";
+                    return;
+                }
+            }
+        }
+
+        for (JsonPair kv : expStep.as<JsonObject>()) {
+            const char *outName = kv.key().c_str();
+            if (strcmp(outName, "__io") == 0) {
+                evaluateIoExpectation(kv.value(), io, result);
+                if (!result.ok) {
+                    return;
+                }
+                continue;
+            }
+            MicroFlo::PortId outPort = (MicroFlo::PortId)-1;
+            for (int o = 0; o < meta->outPortCount; o++) {
+                if (strcmp(meta->ports[meta->inPortCount + o].name, outName) == 0) {
+                    outPort = (MicroFlo::PortId)o;
+                    break;
+                }
+            }
+            if (outPort < 0) {
+                result.ok = false;
+                result.detail = std::string("unknown expected port ") + outName;
+                return;
+            }
+            const std::vector<Recorded> window = packetsOn(capture, outPort, windowBase);
+            // The packet the AND list and the single-object form bind to:
+            // the last one received in the window
+            const Packet lastPacket = window.empty() ? Packet() : window.back().pkt;
+            evaluateExpectationList(kv.value(), window, outName, legacySequence, lastPacket, result);
+            if (!result.ok) {
+                return;
+            }
         }
     }
 

@@ -1,0 +1,72 @@
+{
+  "name": "microflo/runner-predicates",
+  "topic": "math/Add",
+  "component": "math/Add",
+  "description": "MicroFlo-native suite pinning the datasheet-model semantics of the fbp-spec runner: the full expectation-operator vocabulary, AND-lists on a port, per-step expectation windows (stateful and silence), and the datasheet step form.",
+  "cases": [
+    {
+      "name": "approx accepts a value within the epsilon window",
+      "inputs": { "b": 0, "a": 5 },
+      "expect": { "out": { "approx": { "value": 5.0, "epsilon": 0.01 } } }
+    },
+    {
+      "name": "above and below as an AND-list apply to the same packet",
+      "inputs": { "b": 0, "a": 5 },
+      "expect": { "out": [ { "above": 4 }, { "below": 6 } ] }
+    },
+    {
+      "name": "above as a single expectation",
+      "inputs": { "b": 0, "a": 5 },
+      "expect": { "out": { "above": 4 } }
+    },
+    {
+      "name": "type and contains as an AND-list on a string payload",
+      "component": "flow/Split",
+      "inputs": { "in": "hello world" },
+      "expect": { "out0": [ { "type": "string" }, { "contains": "world" } ] }
+    },
+    {
+      "name": "haveKeys and includeKeys on a record payload",
+      "component": "msg/SetField",
+      "inputs": { "record": { "a": 1, "b": 2 }, "key": "c", "value": 3 },
+      "expect": { "record": [ { "haveKeys": [ "a", "b", "c" ] }, { "includeKeys": [ "a" ] } ] }
+    },
+    {
+      "name": "noterror passes on a non-error payload",
+      "component": "flow/Split",
+      "inputs": { "in": "hello" },
+      "expect": { "out0": [ { "type": "string" }, { "noterror": true } ] }
+    },
+    {
+      "name": "array send value is one array payload in the step form",
+      "component": "flow/Split",
+      "inputs": [ { "in": [ 1, 2 ] } ],
+      "expect": [ { "out0": { "equals": [ 1, 2 ] } } ]
+    },
+    {
+      "name": "stateful sequence with per-step expectation windows",
+      "component": "math/Count",
+      "inputs": [ { "inc": null }, { "inc": null }, { "reset": null }, { "inc": null } ],
+      "expect": [
+        { "count": { "equals": 1 } },
+        { "count": { "equals": 2 } },
+        { "count": { "equals": 0 } },
+        { "count": { "equals": 1 } }
+      ]
+    },
+    {
+      "name": "silence expectation applies to its own step window",
+      "component": "flow/Gate",
+      "inputs": [ { "open": false, "in": "x" }, { "open": true, "in": "y" } ],
+      "expect": [
+        { "out": [] },
+        { "out": { "equals": "y" } }
+      ]
+    },
+    {
+      "name": "AND-list in the step form",
+      "inputs": [ { "b": 0, "a": 5 } ],
+      "expect": [ { "out": [ { "above": 4 }, { "below": 6 } ] } ]
+    }
+  ]
+}
