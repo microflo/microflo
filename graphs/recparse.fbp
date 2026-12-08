@@ -14,24 +14,34 @@
 # trigger edges, and the engine delivers a packet to its edges in
 # declaration order.
 #
-# The line loop: one trimmed line at a time. A blank line (StrEqual against
-# '') short-circuits to the queue restart; every other line is held in LineL
-# until the blank decision settles, then released to the classifier. Two
-# text/Dispatch stages split the known field keys (the full key with its
-# colon is the match prefix; the Send-/Expect- family prefixes leave the port
-# name and value in the rest); the '#' comment kind routes as its own key;
-# no match anywhere is the additive unknown-field path: a colon-bearing line
-# is ignored, a colon-less line is an error. Demux inputs are latched and
-# released by the dispatch index so the index settles before the rest routes
-# (Dispatch emits rest on no-match as well).
+# The line loop: one trimmed line at a time. A blank line short-circuits to
+# the queue restart; other lines are held in LineL until the blank decision
+# settles, then released to the classifier. Three text/Dispatch stages split
+# the known field keys; Send-/Expect- leave the port name and value in the
+# rest; the '#' comment kind routes as its own key; no match anywhere is the
+# additive unknown-field path.
 #
-# Stage 1: the line loop, blank lines and # comments, the %rec: descriptor
-# type check, Topic (last wins), unknown-field tolerance, and the document
-# assembly for a topic-only suite. The remaining fields, the step state
-# machine and the full expectation vocabulary follow in later stages.
-# Known gaps: field ordering relative to the descriptor is not checked,
-# duplicate fields overwrite silently, and values are not fully
-# JSON-validated (text/Scan's balanced-literal check is the only guard).
+# The Send-/Expect- port+value split: a Split(':') loop, the first field is
+# the port name (gated by the taken counter), the rest re-joined with ':'
+# then stripped of its one leading space (the recfile KEY_PATTERN grammar).
+# The shared value pipeline: a value is a JSON literal when text/Scan yields
+# exactly one balanced token — emitted verbatim; true/false/null verbatim;
+# anything else is a bareword string, JSON-quoted. The piece lands in VOutL
+# (last write wins); the consumers release it.
+#
+# The step state machine: Send- lines append to the step's send joiner; a
+# port repeated within the step (membership over the '|'-joined accumulator)
+# or any expectation closes the step. Expect- lines build the open
+# expectation group: consecutive same-port expectations accumulate into one
+# group that collapses to the bare expectation for a single entry and the
+# AND-list array form for two or more. Step and case closes feed bracketed
+# pieces into the case and suite accumulators; EOF assembles the document.
+#
+# Known gaps: field ordering relative to the descriptor is not checked;
+# duplicate fields overwrite silently; NaN/±Infinity literals surface as
+# bareword strings; fixtures larger than ~250 bytes cannot be quoted; values
+# are validated only for balanced structure (text/Scan), not full JSON
+# grammar.
 
 INPORT=Src.append:source
 INPORT=Src.end:end
@@ -49,13 +59,13 @@ DispA(text/Dispatch)
 DispB1(text/Dispatch)
 DispB2(text/Dispatch)
 TbA0(flow/ToBang)
+TbB0(flow/ToBang)
 LineB(flow/Latch)
+LineC(flow/Latch)
 TbIdxA(flow/ToBang)
 RestAL(flow/Latch)
 TbIdxB(flow/ToBang)
 RestBL(flow/Latch)
-TbB0(flow/ToBang)
-LineC(flow/Latch)
 TbIdxC(flow/ToBang)
 RestCL(flow/Latch)
 D1(flow/Demux)
@@ -73,7 +83,468 @@ TbTopicNo(flow/ToBang)
 ErrTopicC(flow/Const)
 TbTopicSet(flow/ToBang)
 TopicL(flow/Latch)
-UKS(text/Split)
+
+# --- Send port+value split ------------------------------------------------------
+PVS(text/Split)
+TbPVF(flow/ToBang)
+PVFlagCntL(flow/Latch)
+PVFlagCmp(math/Compare)
+TbPVFBang(flow/ToBang)
+GatePVPort(flow/Gate)
+GatePVVal(flow/Gate)
+PVPortL(flow/Latch)
+TbPVPortTaken(flow/ToBang)
+PVTakenKeyC(flow/Const)
+CountPVTaken(msg/Count)
+TbPVReset(flow/ToBang)
+PVEmpC(flow/Const)
+PVJ(text/Join)
+TbPVDone(flow/ToBang)
+TbPVPiece(flow/ToBang)
+PVSS(text/StartsWith)
+GatePVStrip(flow/Gate)
+GatePVNoSpace(flow/Gate)
+NotPVSS(logic/Not)
+TbPVNoSpace(flow/ToBang)
+ErrPVSpaceC(flow/Const)
+PVValL(flow/Latch)
+
+# --- Expect port+payload split ----------------------------------------------------
+EVS(text/Split)
+TbEVF(flow/ToBang)
+EVFlagCntL(flow/Latch)
+EVFlagCmp(math/Compare)
+TbEVFBang(flow/ToBang)
+GateEVPort(flow/Gate)
+GateEVPay(flow/Gate)
+EVPortL(flow/Latch)
+TbEVPortTaken(flow/ToBang)
+EVTakenKeyC(flow/Const)
+CountEVTaken(msg/Count)
+TbEVReset(flow/ToBang)
+EVEmpC(flow/Const)
+EVJ(text/Join)
+TbEVDone(flow/ToBang)
+TbEVPiece(flow/ToBang)
+EVSS(text/StartsWith)
+GateEVStrip(flow/Gate)
+GateEVNoSpace(flow/Gate)
+NotEVSS(logic/Not)
+TbEVNoSpace(flow/ToBang)
+ErrEVSpaceC(flow/Const)
+EVPayL(flow/Latch)
+
+# --- Value pipeline (shared) -----------------------------------------------------
+TbVPGo(flow/ToBang)
+VRawL(flow/Latch)
+VTrim(text/Trim)
+TbVGo(flow/ToBang)
+VScan(text/Scan)
+GKind(msg/GetStr)
+GVal(msg/GetStr)
+TokValL(flow/Latch)
+TokKindL(flow/Latch)
+TbVTok(flow/ToBang)
+VCntKeyC(flow/Const)
+CountV(msg/Count)
+VCntL(flow/Latch)
+SEend(math/StrEqual)
+TbVEnd(flow/ToBang)
+VCntCmp(math/Compare)
+TbVMulti(flow/ToBang)
+GateVMulti(flow/Gate)
+TbVSingle(flow/ToBang)
+GateVSingle(flow/Gate)
+TbVEmpty(flow/ToBang)
+GateVEmpty(flow/Gate)
+ErrVEmptyC(flow/Const)
+TbVKick(flow/ToBang)
+KndL(flow/Latch)
+SEjson(math/StrEqual)
+TbVJson(flow/ToBang)
+GateVJson(flow/Gate)
+TbVJsonKick(flow/ToBang)
+VtTrim(text/Trim)
+TbVTrim(flow/ToBang)
+SEident(math/StrEqual)
+TbVIdent(flow/ToBang)
+GateVIdent(flow/Gate)
+SEtrue(math/StrEqual)
+SEfalse(math/StrEqual)
+SEnull(math/StrEqual)
+TbVNoLit(flow/ToBang)
+JQv(text/JsonQuote)
+TbVQ(flow/ToBang)
+VOutL(flow/Latch)
+VPDoneM(flow/Merge)
+TbSendGo(flow/ToBang)
+TbSendGo2(flow/ToBang)
+TbSendGo3(flow/ToBang)
+TbSendGate2(flow/ToBang)
+TbSendGate3(flow/ToBang)
+GateRouteAppend(flow/Gate)
+GateRouteCase(flow/Gate)
+KickContKeyC(flow/Const)
+KickResetTb(flow/ToBang)
+TbStepDone(flow/ToBang)
+TbAppendStart(flow/ToBang)
+TbKickRoute(flow/ToBang)
+TbKickRead(flow/ToBang)
+TbKickReset(flow/ToBang)
+FirstStepCntL(flow/Latch)
+FirstStepCmp(math/Compare)
+TbStepGate(flow/ToBang)
+GateFirstStep(flow/Gate)
+TbAppendDone2(flow/ToBang)
+TbFirstSendBang(flow/ToBang)
+FirstSendC(msg/Count)
+FirstSendCntL(flow/Latch)
+FirstSendCmp(math/Compare)
+FirstSendKeyC(flow/Const)
+FirstSendResetC(flow/ToBang)
+TbCaseKick(flow/ToBang)
+
+# --- Send branch ------------------------------------------------------------------
+SendsJ(text/Join)
+StepPortsL(flow/Latch)
+PipeC(flow/Const)
+SplitM(text/Split)
+TbMPump(flow/ToBang)
+PortC(flow/Const)
+StrEqM(math/StrEqual)
+SeenL(flow/Latch)
+OrSeen(logic/Or)
+TbMDone(flow/ToBang)
+StepHasExpectL(flow/Latch)
+OrClose(logic/Or)
+NotClose(logic/Not)
+TbCloseBang(flow/ToBang)
+GateClose(flow/Gate)
+GateKeep(flow/Gate)
+TbKeepKick(flow/ToBang)
+TbCloseKick(flow/ToBang)
+KickContC(msg/Count)
+KickCntL(flow/Latch)
+KickCmp(math/Compare)
+KickContKeyC(flow/Const)
+KickM(flow/Merge)
+TbStepGo(flow/ToBang)
+GateSendCase(flow/Gate)
+NotSendCase(logic/Not)
+GateSendNoCase(flow/Gate)
+TbSendNoCase(flow/ToBang)
+ErrNoCaseC(flow/Const)
+TbSendDone(flow/ToBang)
+FirstSendC(msg/Count)
+FirstSendCntL(flow/Latch)
+FirstSendCmp(math/Compare)
+FirstSendKeyC(flow/Const)
+FirstSendResetC(flow/ToBang)
+NotFirstSend(logic/Not)
+TbSendGate(flow/ToBang)
+GateFirstSend(flow/Gate)
+CommaSendC(flow/Const)
+JQsp(text/JsonQuote)
+ColonSpaceC(flow/Const)
+TbAppendDone(flow/ToBang)
+ConcatP1(text/Concat)
+ConcatP2(text/Concat)
+HasExpectFalseC(flow/Const)
+FirstSendFalseC(flow/Const)
+
+# --- Expect branch: op dispatch and the group machinery ---------------------------
+ExpectsJ(text/Join)
+GroupJ(text/Join)
+FirstGroupL(flow/Latch)
+GroupPortL(flow/Latch)
+GrpSecondL(flow/Latch)
+SEgrp(math/StrEqual)
+TbGrpKick(flow/ToBang)
+GateGrpCont(flow/Gate)
+SEgrpEmpty(math/StrEqual)
+GateGrpNew(flow/Gate)
+GrpPortEmptyC(flow/Const)
+GateGrpCloseOld(flow/Gate)
+GrpContC(flow/Const)
+JQe(text/JsonQuote)
+ColonSpaceC2(flow/Const)
+CommaStepC(flow/Const)
+TbGrpSet(flow/ToBang)
+GrpSecondKickL(flow/Latch)
+GrpSecondC(msg/Count)
+GrpSecondCntL(flow/Latch)
+GrpSecondCmp(math/Compare)
+GrpSecondKeyC(flow/Const)
+GateEGrpNoErr(logic/Not)
+GateEGrpErr(flow/Gate)
+TbEGrpErrKick(flow/ToBang)
+ErrENoCaseC(flow/Const)
+TbEAppendDone(flow/ToBang)
+DispOp1(text/Dispatch)
+DOp1(flow/Demux)
+TbOpP1(flow/ToBang)
+OpRestL1(flow/Latch)
+DispOp2(text/Dispatch)
+DOp2(flow/Demux)
+TbOpP2(flow/ToBang)
+OpRestL2(flow/Latch)
+DispOp3(text/Dispatch)
+DOp3(flow/Demux)
+TbOpP3(flow/ToBang)
+OpRestL3(flow/Latch)
+OpNoneKick(flow/ToBang)
+SEbracket(math/StrEqual)
+GateSilence(flow/Gate)
+SilenceC(flow/Const)
+OpEqFmt(text/Format)
+GateEquals(flow/Gate)
+OpEqC(flow/Const)
+GenOpFmt(text/Format)
+OpAbC(flow/Const)
+OpBeC(flow/Const)
+OpCoC(flow/Const)
+GateOpJson(flow/Gate)
+TbOpJson(flow/ToBang)
+OpJsonKickL(flow/Latch)
+TbOpJson2(flow/ToBang)
+ApproxFmt(text/Format)
+ApproxKickL(flow/Latch)
+TbApproxKick(flow/ToBang)
+NotErrorC(flow/Const)
+EnvKickL(flow/Latch)
+TbEnvKick(flow/ToBang)
+EnvFmt(text/Format)
+TypeQuote(text/JsonQuote)
+TbTypeQ(flow/ToBang)
+TypeKickL(flow/Const)
+HKOpenC(flow/Const)
+HKOpenIKC(flow/Const)
+HKSplit(text/Split)
+HKTrim(text/Trim)
+HKQuote(text/JsonQuote)
+HKKeysJ(text/Join)
+HKPump(flow/ToBang)
+HKCloseC(flow/Const)
+TbHKDone(flow/ToBang)
+PathErrKick(flow/ToBang)
+ErrPathC(flow/Const)
+GrpCloseOldKickL(flow/Latch)
+GrpOpenFmt(text/Format)
+GrpFirstL(flow/Latch)
+NotGrpFirst(logic/Not)
+TbGrpKickB(flow/ToBang)
+GateGrpComma(flow/Gate)
+CommaGrpC(flow/Const)
+GateGrpBracket(flow/Gate)
+NotGrpSecond(logic/Not)
+GateGrpBare(flow/Gate)
+TbGrpBracket(flow/ToBang)
+TbGrpBare(flow/ToBang)
+GrpOpenBrC(flow/Const)
+GrpCloseBrC(flow/Const)
+TbGFlushDone(flow/ToBang)
+TbGrpReset(flow/ToBang)
+
+# --- Step close chain ---------------------------------------------------------------
+BraceO1(flow/Const)
+BraceC1(flow/Const)
+InputsJ(text/Join)
+TbSFlushDone(flow/ToBang)
+GrpDoneM(flow/Merge)
+TbGrpKickC(flow/ToBang)
+GrpCommaKickL(flow/Latch)
+GrpCommaCmp(math/Compare)
+NotGrpComma(logic/Not)
+TbGrpCommaGate(flow/ToBang)
+GateGrpComma(flow/Gate)
+CommaGrpC(flow/Const)
+TbGrpRead(flow/ToBang)
+GateGrpBracket(flow/Gate)
+NotGrpSecond(logic/Not)
+GateGrpBare(flow/Gate)
+TbGrpBracket(flow/ToBang)
+TbGrpBare(flow/ToBang)
+GrpOpenBrC(flow/Const)
+GrpCloseBrC(flow/Const)
+TbGFlushDone(flow/ToBang)
+GrpResetM(flow/Merge)
+GrpSecondResetC(flow/Const)
+GrpPortEmptyC(flow/Const)
+GrpSecondFalseC(flow/Const)
+TbGrpDone(flow/ToBang)
+BraceO2(flow/Const)
+ExpectsJ2(text/Join)
+BraceC2(flow/Const)
+TbEFlushDone(flow/ToBang)
+StepResetM(flow/Merge)
+EmptyC(flow/Const)
+FirstSendTrueC(flow/Const)
+FirstGroupTrueC(flow/Const)
+FirstStepC(msg/Count)
+FirstStepCntL(flow/Latch)
+FirstStepCmp(math/Compare)
+FirstStepKeyC(flow/Const)
+FirstGroupC(msg/Count)
+FirstGroupCntL(flow/Latch)
+FirstGroupCmp(math/Compare)
+FirstGroupKeyC(flow/Const)
+FirstCaseC(msg/Count)
+FirstCaseCntL(flow/Latch)
+FirstCaseCmp(math/Compare)
+FirstCaseKeyC(flow/Const)
+CaseModeC(msg/Count)
+CaseModeCntL(flow/Latch)
+CaseModeCmp(math/Compare)
+CaseModeKeyC(flow/Const)
+StepCountC(msg/Count)
+StepCountKeyC(flow/Const)
+TbStepCounted(flow/ToBang)
+
+# --- Case machinery ------------------------------------------------------------------
+CaseOpenTog(logic/Toggle)
+CaseOpenL(flow/Latch)
+CaseNameL(flow/Latch)
+CaseCloseModeL(flow/Latch)
+CloseTrueC(flow/Const)
+TbCaseGo(flow/ToBang)
+CaseCloseM(flow/Merge)
+TbCaseObjGo(flow/ToBang)
+BraceO3(flow/Const)
+BraceC3(flow/Const)
+NameKeyC(flow/Const)
+JQcn(text/JsonQuote)
+TbNameQ(flow/ToBang)
+GateCSkip(flow/Gate)
+NotCSkip(logic/Not)
+TbCSkipBang(flow/ToBang)
+SkipKeyC(flow/Const)
+JQsk(text/JsonQuote)
+GateCTimeout(flow/Gate)
+NotCTimeout(logic/Not)
+TbCTimeoutBang(flow/ToBang)
+TimeoutKeyC(flow/Const)
+InputsKeyC(flow/Const)
+TbInFlush(flow/ToBang)
+InputsCloseC(flow/Const)
+GateCE(flow/Gate)
+NotCE(logic/Not)
+TbCEBang(flow/ToBang)
+StepCntL(flow/Latch)
+StepCntCmp(math/Compare)
+AssertCntL(flow/Latch)
+AssertCmp(math/Compare)
+AssertKeyC(flow/Const)
+OrCE(logic/Or)
+ExpectKeyC(flow/Const)
+TbE2Flush(flow/ToBang)
+ExpectCloseC(flow/Const)
+TbCaseObjDone(flow/ToBang)
+TbCaseFlush(flow/ToBang)
+GateFirstCase(flow/Gate)
+NotFirstCase(logic/Not)
+TbCaseCommaGate(flow/ToBang)
+CommaCaseC(flow/Const)
+TbCaseReset(flow/ToBang)
+CaseTrueC(flow/Const)
+CaseNameSpace(text/StartsWith)
+GateCaseName(flow/Gate)
+GateCaseNoName(flow/Gate)
+NotCaseName(logic/Not)
+TbCaseNoName(flow/ToBang)
+ErrCaseNameC(flow/Const)
+TbCaseSet(flow/ToBang)
+ErrSkipC(flow/Const)
+ErrTimeoutC(flow/Const)
+
+# --- Skip/Timeout branches --------------------------------------------------------------
+SkipSpace(text/StartsWith)
+GateSkipCase(flow/Gate)
+NotSkipCase(logic/Not)
+GateSkipSuite(flow/Gate)
+SkipValL(flow/Latch)
+TimeoutSpace(text/StartsWith)
+GateTimeoutCase(flow/Gate)
+NotTimeoutCase(logic/Not)
+GateTimeoutSuite(flow/Gate)
+TimeoutValL(flow/Latch)
+CaseHasSkipC(msg/Count)
+CaseSkipKeyC(flow/Const)
+CaseSkipCntL(flow/Latch)
+CaseSkipCmp(math/Compare)
+CaseHasTimeoutC(msg/Count)
+CaseTimeoutKeyC(flow/Const)
+CaseTimeoutCntL(flow/Latch)
+CaseTimeoutCmp(math/Compare)
+SuiteHasSkipC(msg/Count)
+SuiteSkipKeyC(flow/Const)
+SuiteSkipCntL(flow/Latch)
+SuiteSkipCmp(math/Compare)
+SuiteHasTimeoutC(msg/Count)
+SuiteTimeoutKeyC(flow/Const)
+SuiteTimeoutCntL(flow/Latch)
+SuiteTimeoutCmp(math/Compare)
+TbSkipDone(flow/ToBang)
+TbTimeoutDone(flow/ToBang)
+
+# --- Fixture branch ------------------------------------------------------------------------
+FixSeenC(msg/Count)
+FixSeenKeyC(flow/Const)
+FixCntL(flow/Latch)
+FixCmp(math/Compare)
+FixSplit(text/Split)
+FixTrim(text/Trim)
+FixJoin(text/Join)
+TbFixF(flow/ToBang)
+TbFixDone(flow/ToBang)
+FixReJ(text/Join)
+TbFixReFlush(flow/ToBang)
+FixSS1(text/StartsWith)
+FixSS2(text/StartsWith)
+FixC1(text/Cut)
+FixC2(text/Cut)
+FixRep(text/Replace)
+FixExp(text/Format)
+FixNameL(flow/Latch)
+FixCompL(flow/Latch)
+TbFixDegenerate(flow/ToBang)
+GateFixDegenerate(flow/Gate)
+GateFixNotDegenerate(flow/Gate)
+NotFixDegenerate(logic/Not)
+TbFixSet(flow/ToBang)
+FixDataL(flow/Latch)
+FixErrKick(flow/ToBang)
+ErrFixC(flow/Const)
+TbFixReady(flow/ToBang)
+
+# --- Suite assembly (EOF) ---------------------------------------------------------------------
+TbEof(flow/ToBang)
+GateEofCase(flow/Gate)
+NotEofCase(logic/Not)
+GateEofSuite(flow/Gate)
+TbEofKick(flow/ToBang)
+TbEofSuite(flow/ToBang)
+TopicSeenC(msg/Count)
+TopicKeyC(flow/Const)
+TopicCntL(flow/Latch)
+TopicCmp(math/Compare)
+TbTopicOkBang(flow/ToBang)
+GateTopicOk(flow/Gate)
+NotTopicSeen(logic/Not)
+GateNoTopic(flow/Gate)
+TbNoTopic(flow/ToBang)
+ErrNoTopicC(flow/Const)
+TbTopicOk(flow/ToBang)
+BrO1(flow/Const)
+JQt(text/JsonQuote)
+TbTP(flow/ToBang)
+TopicFmt(text/Format)
+TbTO(flow/ToBang)
+CasesOpenC(flow/Const)
+TbCO(flow/ToBang)
+CasesCloseC(flow/Const)
+BrC1(flow/Const)
+TbDocFlush(flow/ToBang)
+DocJoin(text/Join)
 TbUKF(flow/ToBang)
 UKKeyC(flow/Const)
 CountUK(msg/Count)
@@ -87,38 +558,11 @@ TbUKErrBang(flow/ToBang)
 TbUKOk(flow/ToBang)
 TbUKErr(flow/ToBang)
 ErrUKC(flow/Const)
-TbEof(flow/ToBang)
-TopicSeenC(msg/Count)
-TopicKeyC(flow/Const)
-TopicCntL(flow/Latch)
-TopicCmp(math/Compare)
-TbTopicOk(flow/ToBang)
-TbTopicOkBang(flow/ToBang)
-GateTopicOk(flow/Gate)
-NotTopicSeen(logic/Not)
-GateNoTopic(flow/Gate)
-TbNoTopic(flow/ToBang)
-ErrNoTopicC(flow/Const)
-BrO1(flow/Const)
-JQt(text/JsonQuote)
-TbTP(flow/ToBang)
-TopicFmt(text/Format)
-TbTO(flow/ToBang)
-CasesOpenC(flow/Const)
-TbCO(flow/ToBang)
-CasesCloseC(flow/Const)
-BrC1(flow/Const)
-TbDocFlush(flow/ToBang)
-DocJoin(text/Join)
-TbCase(flow/ToBang)
-TbSend(flow/ToBang)
-TbExpect(flow/ToBang)
-TbSkip(flow/ToBang)
-TbTimeout(flow/ToBang)
-TbFix(flow/ToBang)
+UKS(text/Split)
 M1a(flow/Merge)
 M1b(flow/Merge)
 M1c(flow/Merge)
+M1d(flow/Merge)
 M1(flow/Merge)
 ErrM(flow/Merge)
 
@@ -128,26 +572,126 @@ ErrM(flow/Merge)
 '#|Skip:|Timeout:' -> table DispB1
 'Topic:|Fixture:' -> table DispB2
 'FbpSpec' -> expected SErec
+'unsupported datasheet type' -> value ErrTypeC
 ' ' -> prefix TSSpace
-1 -> threshold UKCmp
-0 -> threshold TopicCmp
+' ' -> prefix PVSS
+' ' -> prefix EVSS
+':' -> delim PVS
+':' -> sep PVJ
+':' -> delim EVS
+':' -> sep EVJ
+'kind' -> key GKind
+'value' -> key GVal
+'end' -> expected SEend
+'json' -> expected SEjson
+'ident' -> expected SEident
+'true' -> expected SEtrue
+'false' -> expected SEfalse
+'null' -> expected SEnull
+'' -> chars VtTrim
+'v' -> value VCntKeyC
+1 -> threshold VCntCmp
+'taken' -> value PVTakenKeyC
+'taken' -> value EVTakenKeyC
+'' -> value PVEmpC
+'' -> value EVEmpC
+0 -> threshold PVFlagCmp
+0 -> threshold EVFlagCmp
+'uk' -> value UKKeyC
+'expected a Key: Value field' -> value ErrUKC
+'topic' -> value TopicKeyC
+'duplicate Topic field' -> value ErrTopicC
+'a Send- port without a value' -> value ErrPVSpaceC
+'an Expect- port without a value' -> value ErrEVSpaceC
+'the value is empty' -> value ErrVEmptyC
+'Send- outside a Case record' -> value ErrNoCaseC
+'Expect- outside a Case record' -> value ErrENoCaseC
+'expected a Case name' -> value ErrCaseNameC
+'a Skip field without a value' -> value ErrSkipC
+'a Timeout field without a value' -> value ErrTimeoutC
+'|' -> value PipeC
+'|' -> delim SplitM
+'p' -> value PortC
+0 -> threshold KickCmp
+0 -> threshold CaseModeCmp
+0 -> threshold FirstSendCmp
+0 -> threshold FirstStepCmp
+0 -> threshold FirstGroupCmp
+0 -> threshold FirstCaseCmp
+0 -> threshold GrpSecondCmp
+0 -> threshold StepCntCmp
+0 -> threshold AssertCmp
+0 -> threshold CaseSkipCmp
+0 -> threshold CaseTimeoutCmp
+0 -> threshold SuiteSkipCmp
+0 -> threshold SuiteTimeoutCmp
+0 -> threshold FixCmp
+'fs' -> value FirstSendKeyC
+'fstep' -> value FirstStepKeyC
+'fgrp' -> value FirstGroupKeyC
+'fcase' -> value FirstCaseKeyC
+'kickcont' -> value KickContKeyC
+'casemode' -> value CaseModeKeyC
+'gs' -> value GrpSecondKeyC
+': ' -> value ColonSpaceC
+': ' -> value ColonSpaceC2
+',' -> value CommaSendC
+',' -> value CommaStepC
+',' -> value CommaCaseC
+',' -> value CommaGrpC
+'{' -> value BraceO1
+'}' -> value BraceC1
+'{' -> value BraceO2
+'}' -> value BraceC2
+'{' -> value BraceO3
+'}' -> value BraceC3
+'[' -> value GrpOpenBrC
+']' -> value GrpCloseBrC
+'"name": ' -> value NameKeyC
+'"skip": ' -> value SkipKeyC
+'"timeout": ' -> value TimeoutKeyC
+',"inputs": [' -> value InputsKeyC
+']' -> value InputsCloseC
+',"expect": [' -> value ExpectKeyC
+']' -> value ExpectCloseC
+'step' -> value StepCountKeyC
+'assert' -> value AssertKeyC
+'cskip' -> value CaseSkipKeyC
+'ctimeout' -> value CaseTimeoutKeyC
+'sskip' -> value SuiteSkipKeyC
+'stimeout' -> value SuiteTimeoutKeyC
+'"~1": ' -> template GrpOpenFmt
+'{"equals": ~1}' -> template OpEqFmt
+'{"approx": {"value": ~1, "epsilon": ~2}}' -> template ApproxFmt
+'{"noterror": true}' -> template NotErrorC
+'{"envelope": {"code": ~1}}' -> template EnvFmt
+'{"haveKeys": [' -> value HKOpenC
+'{"includeKeys": [' -> value HKOpenIKC
+']}' -> value HKCloseC
+' ' -> delim HKSplit
+', ' -> sep HKKeysJ
+'unknown operator in expectation' -> value ErrPathC
+'fix' -> value FixSeenKeyC
+';' -> delim FixSplit
+'-' -> sep FixJoin
+'INPORT=' -> prefix FixSS1
+'OUTPORT=' -> prefix FixSS2
+'(' -> delim FixC1
+0 -> index FixC1
+'(' -> delim FixC2
+1 -> index FixC2
+')' -> from FixRep
+'' -> to FixRep
+'INPORT=~1.in:in\nOUTPORT=~1.out:out\n~1(~2)' -> template FixExp
+'a fixture too large to quote' -> value ErrFixC
 '{' -> value BrO1
 '"topic": ~1' -> template TopicFmt
-'unsupported datasheet type' -> value ErrTypeC
 ',"cases": [' -> value CasesOpenC
 ']' -> value CasesCloseC
 '}' -> value BrC1
-'topic' -> value TopicKeyC
-'uk' -> value UKKeyC
-'expected a Key: Value field' -> value ErrUKC
 'missing Topic field' -> value ErrNoTopicC
-'duplicate Topic field' -> value ErrTopicC
-':' -> delim UKS
 
 # --- Line classification ----------------------------------------------------------
-# One trimmed line at a time. A blank line short-circuits to the queue
-# restart; every other line is held in LineL until the blank decision
-# settles, then released to the classifier.
 Src line -> in Trim0
 Trim0 out -> value SEb
 Trim0 out -> value LineL
@@ -156,57 +700,52 @@ SEb no -> in TbP
 TbP out -> release LineL
 LineL out -> value DispA
 
-# --- Dispatch tables ---------------------------------------------------------------
-# The full key with its colon is the match prefix. index 0 = %rec:; 1 = Case:;
-# 2 = Send-; 3 = Expect-. No match falls to the second table (whose indices
-# are '#' comment / Skip: / Timeout: / Topic: / Fixture:); its none path is
-# the additive unknown-field handling. The demux inputs are latched and
-# released by the index bangs so the index settles before the rest routes
-# (Dispatch emits rest on no-match as well).
+# Three-stage dispatch: A (%rec:, Case:, Send-, Expect-), B1 (#, Skip:,
+# Timeout:), B2 (Topic:, Fixture:). Demux inputs are latched and released by
+# the index bangs so the index settles before the rest routes (Dispatch
+# emits rest on no-match as well).
 DispA rest -> value RestAL
 DispA index -> in TbIdxA
 DispA index -> index D1
 TbIdxA out -> release RestAL
+RestAL out -> in D1
 DispA none -> in TbA0
 TbA0 out -> release LineB
 LineL out -> value LineB
 LineB out -> value DispB1
-RestAL out -> in D1
 DispB1 rest -> value RestBL
 DispB1 index -> in TbIdxB
 DispB1 index -> index D2a
 TbIdxB out -> release RestBL
+RestBL out -> in D2a
 DispB1 none -> in TbB0
 TbB0 out -> release LineC
 LineB out -> value LineC
 LineC out -> value DispB2
-RestBL out -> in D2a
+RestCL out -> in D2b
 DispB2 rest -> value RestCL
 DispB2 index -> in TbIdxC
 DispB2 index -> index D2b
 TbIdxC out -> release RestCL
-RestCL out -> in D2b
 LineL out -> text UKS
 DispB2 none -> next UKS
 
 # index 0 = %rec:; 1 = Case:; 2 = Send-; 3 = Expect-
 D1 out0 -> in TrimR
-D1 out1 -> in TbCase
-D1 out2 -> in TbSend
-D1 out3 -> in TbExpect
-TbCase out -> in2 M1a
-TbSend out -> in3 M1a
-TbExpect out -> in0 M1b
+D1 out1 -> value CaseNameSpace
+D1 out2 -> text PVS
+D1 out2 -> next PVS
+D1 out2 -> in TbPVReset
+D1 out3 -> text EVS
+D1 out3 -> next EVS
+D1 out3 -> in TbEVReset
 # '#' comment = D2a.out0; Skip: = out1; Timeout: = out2
 D2a out0 -> in1 M1a
-D2a out1 -> in TbSkip
-D2a out2 -> in TbTimeout
+D2a out1 -> value SkipSpace
+D2a out2 -> value TimeoutSpace
 # Topic: = D2b.out0; Fixture: = out1
 D2b out0 -> value TSSpace
-D2b out1 -> in TbFix
-TbSkip out -> in1 M1b
-TbTimeout out -> in2 M1b
-TbFix out -> in3 M1b
+D2b out1 -> in TbFixF
 
 # --- %rec: descriptor ----------------------------------------------------------------
 TrimR out -> value SErec
@@ -217,8 +756,6 @@ ErrTypeC out -> in0 ErrM
 ErrTypeC out -> in1 M1a
 
 # --- Topic ---------------------------------------------------------------------------
-# The value after one leading space; its absence (no value, or no space
-# before it) is an error.
 TSSpace match -> open GateTopicSet
 TSSpace rest -> in GateTopicSet
 GateTopicSet out -> value TopicL
@@ -234,66 +771,401 @@ TbTopicSet out -> trigger TopicKeyC
 TopicKeyC out -> key TopicSeenC
 TopicSeenC count -> value TopicCntL
 
-# --- Unknown fields --------------------------------------------------------------------
-UKS field -> in TbUKF
-TbUKF out -> trigger UKKeyC
-UKKeyC out -> key CountUK
-UKKeyC out -> next UKS
-CountUK count -> value UKCntL
-UKS done -> release UKCntL
-UKCntL out -> value UKCmp
-UKCmp above -> open GateUKOk
-UKCmp above -> in NotUK
-UKCmp above -> in TbUKOkBang
-NotUK out -> open GateUKErr
-NotUK out -> in TbUKErrBang
-TbUKOkBang out -> in GateUKOk
-TbUKErrBang out -> in GateUKErr
-GateUKOk out -> in TbUKOk
-GateUKErr out -> trigger ErrUKC
-TbUKErr out -> trigger ErrUKC
-TbUKOk out -> in1 M1c
-ErrUKC out -> in2 ErrM
-ErrUKC out -> in0 M1c
 
-# --- Document assembly (EOF) ------------------------------------------------------------
-# The compiled model: {"topic": ..., "cases": [...]}. Cases and steps
-# assemble through bracketed joiners in later stages; here only the topic
-# flows into the document. A datasheet with no Topic errors instead.
-Src done -> in TbEof
-TbEof out -> release TopicCntL
-TopicCntL out -> value TopicCmp
-TopicCmp above -> open GateTopicOk
-TopicCmp above -> in TbTopicOkBang
-TopicCmp above -> in NotTopicSeen
-NotTopicSeen out -> open GateNoTopic
-NotTopicSeen out -> in TbNoTopic
-TbTopicOkBang out -> in GateTopicOk
-TbNoTopic out -> in GateNoTopic
-GateTopicOk out -> in TbTopicOk
-GateNoTopic out -> trigger ErrNoTopicC
-ErrNoTopicC out -> in3 ErrM
-TbTopicOk out -> trigger BrO1
-TbTopicOk out -> release TopicL
-BrO1 out -> in DocJoin
-TopicL out -> in JQt
-JQt out -> v1 TopicFmt
-JQt out -> in TbTP
-TbTP out -> go TopicFmt
-TopicFmt out -> in DocJoin
-TopicFmt out -> in TbTO
-TbTO out -> trigger CasesOpenC
-CasesOpenC out -> in DocJoin
-CasesOpenC out -> in TbCO
-TbCO out -> trigger CasesCloseC
-TbCO out -> trigger BrC1
-CasesCloseC out -> in DocJoin
-BrC1 out -> in DocJoin
-BrC1 out -> in TbDocFlush
-TbDocFlush out -> flush DocJoin
+# --- Send port+value split -----------------------------------------------------------
+# The first Split(':') field is the port (the taken counter gates the
+# routing); the value fields join with ':'; the joined text then strips one
+# leading space (the recfile KEY_PATTERN grammar). The value latch is reset
+# to '' per line so an empty value flows to the value pipeline and errors
+# there (requires a value). The value stores before the pipeline go fires.
+D1 out2 -> text PVS
+D1 out2 -> next PVS
+D1 out2 -> in TbPVReset
+TbPVReset out -> trigger PVEmpC
+PVEmpC out -> value PVValL
+PVS field -> in TbPVF
+TbPVF out -> release PVFlagCntL
+PVFlagCntL out -> value PVFlagCmp
+PVFlagCntL out -> in TbPVFBang
+TbPVFBang out -> in GatePVPort
+TbPVFBang out -> in GatePVVal
+TbPVFBang out -> next PVS
+PVFlagCmp equal -> open GatePVPort
+PVFlagCmp above -> open GatePVVal
+GatePVPort out -> value PVPortL
+GatePVPort out -> in TbPVPortTaken
+TbPVPortTaken out -> trigger PVTakenKeyC
+PVTakenKeyC out -> key CountPVTaken
+CountPVTaken count -> value PVFlagCntL
+GatePVVal out -> in PVJ
+PVS done -> in TbPVDone
+TbPVDone out -> flush PVJ
+PVJ out -> value PVSS
+PVSS match -> open GatePVStrip
+PVSS rest -> in GatePVStrip
+GatePVStrip out -> value PVValL
+GatePVStrip out -> in TbPVPiece
+TbPVPiece out -> release PVValL
+PVValL out -> value VRawL
+PVValL out -> in TbVPGo
+TbVPGo out -> release VRawL
+PVSS match -> in NotPVSS
+NotPVSS out -> open GatePVNoSpace
+NotPVSS out -> in TbPVNoSpace
+TbPVNoSpace out -> in GatePVNoSpace
+GatePVNoSpace out -> trigger ErrPVSpaceC
+ErrPVSpaceC out -> in1 ErrM
+ErrPVSpaceC out -> in0 M1c
 
-# --- Completion fan-in -------------------------------------------------------------------
-M1a out -> in0 M1
-M1b out -> in1 M1
-M1c out -> in2 M1
-M1 out -> next Src
+# --- Expect port+payload split ---------------------------------------------------------
+D1 out3 -> text EVS
+D1 out3 -> next EVS
+D1 out3 -> in TbEVReset
+TbEVReset out -> trigger EVEmpC
+EVEmpC out -> value EVPayL
+EVS field -> in TbEVF
+TbEVF out -> release EVFlagCntL
+EVFlagCntL out -> value EVFlagCmp
+EVFlagCntL out -> in TbEVFBang
+TbEVFBang out -> in GateEVPort
+TbEVFBang out -> in GateEVPay
+TbEVFBang out -> next EVS
+EVFlagCmp equal -> open GateEVPort
+EVFlagCmp above -> open GateEVPay
+GateEVPort out -> value EVPortL
+GateEVPort out -> in TbEVPortTaken
+TbEVPortTaken out -> trigger EVTakenKeyC
+EVTakenKeyC out -> key CountEVTaken
+CountEVTaken count -> value EVFlagCntL
+GateEVPay out -> in EVJ
+EVS done -> in TbEVDone
+TbEVDone out -> flush EVJ
+EVJ out -> value EVSS
+EVSS match -> open GateEVStrip
+EVSS rest -> in GateEVStrip
+GateEVStrip out -> value EVPayL
+GateEVStrip out -> in TbEVPiece
+TbEVPiece out -> release EVPayL
+EVPayL out -> value VRawL
+EVPayL out -> in TbVPGo
+TbVPGo out -> release VRawL
+EVSS match -> in NotEVSS
+NotEVSS out -> open GateEVNoSpace
+NotEVSS out -> in TbEVNoSpace
+TbEVNoSpace out -> in GateEVNoSpace
+GateEVNoSpace out -> trigger ErrEVSpaceC
+ErrEVSpaceC out -> in2 ErrM
+ErrEVSpaceC out -> in1 M1c
+
+
+# --- Value pipeline (shared) -----------------------------------------------------------
+# The go latches the raw value in VRawL, trims, scans. Per token: the count
+# increments and the value/kind latches (released only on the non-end path)
+# carry the last non-end token's pieces; the end path routes on the count.
+# Zero tokens error; one token dispatches on its kind; two or more quote the
+# whole raw. The piece lands in VOutL (last write wins); consumers release.
+TbVPGo out -> release VRawL
+VRawL out -> in VTrim
+VRawL out -> in TbVGo
+TbVGo out -> text VScan
+VScan out -> in GKind
+VScan out -> in GVal
+VScan out -> in TbVTok
+GVal out -> value TokValL
+GKind out -> value TokKindL
+TbVTok out -> trigger VCntKeyC
+TbVTok out -> next VScan
+VCntKeyC out -> key CountV
+CountV count -> value VCntL
+GKind out -> value SEend
+SEend no -> release TokValL
+SEend no -> release TokKindL
+SEend no -> next VScan
+SEend yes -> in TbVEnd
+TbVEnd out -> release VCntL
+VCntL out -> value VCntCmp
+VCntCmp above -> open GateVMulti
+VCntCmp above -> in TbVMulti
+TbVMulti out -> in GateVMulti
+GateVMulti out -> release VRawL
+VRawL out -> in JQv
+JQv out -> value VOutL
+JQv out -> in TbVQ
+TbVQ out -> in0 VPDoneM
+VCntCmp equal -> open GateVSingle
+VCntCmp equal -> in TbVSingle
+TbVSingle out -> in GateVSingle
+GateVSingle out -> in TbVKick
+TbVKick out -> release KndL
+KndL out -> value SEjson
+SEjson match -> open GateVJson
+SEjson yes -> in TbVJson
+TbVJson out -> in GateVJson
+GateVJson out -> in TbVJsonKick
+TbVJsonKick out -> release VOutL
+VOutL out -> in VtTrim
+VtTrim out -> value VOutL
+VtTrim out -> in TbVTrim
+TbVTrim out -> in0 VPDoneM
+SEjson no -> value SEident
+SEident match -> open GateVIdent
+SEident yes -> in TbVIdent
+TbVIdent out -> in GateVIdent
+GateVIdent out -> release TokValL
+TokValL out -> value SEtrue
+SEtrue yes -> in1 VPDoneM
+SEtrue no -> value SEfalse
+SEfalse yes -> in2 VPDoneM
+SEfalse no -> value SEnull
+SEnull yes -> in3 VPDoneM
+SEnull no -> in TbVNoLit
+TbVNoLit out -> release VRawL
+VCntCmp below -> open GateVEmpty
+VCntCmp below -> in TbVEmpty
+TbVEmpty out -> in GateVEmpty
+GateVEmpty out -> trigger ErrVEmptyC
+ErrVEmptyC out -> in3 ErrM
+ErrVEmptyC out -> in2 M1c
+
+# --- Send branch ------------------------------------------------------------------------
+# The case check first (a Send- outside a case is an error), then the
+# membership loop over the step's sent ports, then the close decision: a
+# repeated port or any expectation closes the step (the chain kick) before
+# the append. The append pieces land in SendsJ; the accumulator updates; the
+# completion restarts the line loop.
+TbVPGo out -> in TbSendGo
+TbSendGo out -> release CaseOpenL
+CaseOpenL out -> open GateSendCase
+TbSendGo out -> in TbSendGate2
+TbSendGate2 out -> in GateSendCase
+CaseOpenL out -> in NotSendCase
+NotSendCase out -> open GateSendNoCase
+TbSendGo out -> in TbSendGate3
+TbSendGate3 out -> in GateSendNoCase
+GateSendNoCase out -> trigger ErrNoCaseC
+ErrNoCaseC out -> in0 ErrM
+ErrNoCaseC out -> in0 M1b
+GateSendCase out -> in TbSendGo2
+TbSendGo2 out -> release PortC
+PortC out -> expected StrEqM
+TbSendGo2 out -> release StepPortsL
+StepPortsL out -> text SplitM
+TbSendGo2 out -> next SplitM
+SplitM field -> in TbMPump
+TbMPump out -> release SeenL
+TbMPump out -> next SplitM
+SplitM field -> value StrEqM
+SeenL out -> b OrSeen
+StrEqM yes -> a OrSeen
+OrSeen out -> value SeenL
+SplitM done -> in TbMDone
+TbMDone out -> release SeenL
+TbMDone out -> release StepHasExpectL
+StepHasExpectL out -> b OrClose
+SeenL out -> a OrClose
+OrClose out -> open GateClose
+OrClose out -> in NotClose
+NotClose out -> open GateKeep
+OrClose out -> in TbCloseBang
+TbCloseBang out -> in GateClose
+TbCloseBang out -> in GateKeep
+GateClose out -> in TbCloseKick
+GateClose out -> in KickM
+GateKeep out -> in TbKeepKick
+
+# The append (the keep path): the comma (when not the first send in the
+# step), the quoted port, the ': ', then the VP piece; the accumulator and
+# the flags update; the completion restarts the line loop.
+TbKeepKick out -> release KickCntL
+KickCntL out -> value KickCmp
+KickCmp above -> open GateRouteAppend
+KickCmp above -> in TbKickRoute
+TbKickRoute out -> in GateRouteAppend
+GateRouteAppend out -> in TbAppendStart
+KickCmp equal -> open GateRouteCase
+KickCmp equal -> in TbKickRoute
+TbKickRoute out -> in GateRouteCase
+GateRouteCase out -> in TbCaseKick
+TbCaseKick out -> in CaseCloseM
+TbAppendStart out -> release FirstSendCntL
+FirstSendCntL out -> value FirstSendCmp
+FirstSendCntL out -> in TbFirstSendBang
+TbFirstSendBang out -> open GateFirstSend
+TbFirstSendBang out -> in GateFirstSend
+GateFirstSend out -> trigger CommaSendC
+CommaSendC out -> in SendsJ
+TbAppendStart out -> release PVPortL
+PVPortL out -> in JQsp
+JQsp out -> in SendsJ
+TbAppendStart out -> trigger ColonSpaceC
+ColonSpaceC out -> in SendsJ
+TbAppendStart out -> release VOutL
+VOutL out -> in SendsJ
+TbAppendStart out -> in TbSendGo3
+TbSendGo3 out -> release StepPortsL
+StepPortsL out -> left ConcatP2
+TbSendGo3 out -> trigger PipeC
+PipeC out -> left ConcatP1
+TbSendGo3 out -> release PVPortL
+PVPortL out -> right ConcatP1
+ConcatP1 out -> right ConcatP2
+ConcatP2 out -> value StepPortsL
+TbAppendStart out -> in TbAppendDone2
+TbAppendDone2 out -> trigger HasExpectFalseC
+HasExpectFalseC out -> value StepHasExpectL
+TbAppendDone2 out -> trigger FirstSendKeyC
+FirstSendKeyC out -> key FirstSendC
+FirstSendC count -> value FirstSendCntL
+TbAppendDone2 out -> in1 M1a
+
+# --- Step close chain ---------------------------------------------------------------------
+# Kicked by the send boundary (the append follows), a Case: line (the case
+# close follows) or EOF (the suite follows). The continue-count routes: 0 =
+# the send boundary, >= 1 = the case/EOF path. The chain assembles the step's
+# pieces into the case-level accumulators and resets the step state.
+TbStepGo out -> release FirstStepCntL
+FirstStepCntL out -> value FirstStepCmp
+FirstStepCntL out -> in TbStepGate
+TbStepGate out -> open GateFirstStep
+TbStepGate out -> in GateFirstStep
+GateFirstStep out -> trigger CommaStepC
+CommaStepC out -> in InputsJ
+TbStepGo out -> trigger BraceO1
+BraceO1 out -> in InputsJ
+TbStepGo out -> flush SendsJ
+SendsJ out -> in InputsJ
+SendsJ done -> in TbSFlushDone
+TbSFlushDone out -> trigger BraceC1
+BraceC1 out -> in InputsJ
+BraceC1 out -> in TbGrpKickC
+TbGrpKickC out -> release GrpCommaKickL
+GrpCommaKickL out -> value GrpCommaCmp
+GrpCommaKickL out -> in TbGrpCommaGate
+TbGrpCommaGate out -> open GateGrpComma
+TbGrpCommaGate out -> in GateGrpComma
+GateGrpComma out -> trigger CommaGrpC
+CommaGrpC out -> in ExpectsJ
+TbGrpKickC out -> release GrpSecondCntL
+GrpSecondCntL out -> value GrpSecondCmp
+GrpSecondCntL out -> in TbGrpRead
+TbGrpRead out -> open GateGrpBracket
+NotGrpSecond out -> open GateGrpBare
+TbGrpRead out -> in TbGrpBracket
+TbGrpRead out -> in TbGrpBare
+TbGrpBracket out -> in GateGrpBracket
+TbGrpBare out -> in GateGrpBare
+GateGrpBracket out -> trigger GrpOpenBrC
+GrpOpenBrC out -> in ExpectsJ
+GateGrpBracket out -> flush GroupJ
+GateGrpBare out -> flush GroupJ
+GroupJ out -> in ExpectsJ
+GroupJ done -> in TbGFlushDone
+TbGFlushDone out -> trigger GrpCloseBrC
+GrpCloseBrC out -> in ExpectsJ
+TbGFlushDone out -> in GrpResetM
+GrpResetM out -> trigger GrpPortEmptyC
+GrpResetM out -> trigger GrpSecondResetC
+GrpPortEmptyC out -> value GroupPortL
+GrpSecondResetC out -> value GrpSecondL
+TbGFlushDone out -> in TbGrpDone
+TbGrpDone out -> trigger BraceO2
+TbGrpDone out -> flush ExpectsJ
+BraceO2 out -> in ExpectsJ2
+ExpectsJ out -> in ExpectsJ2
+ExpectsJ done -> in TbEFlushDone
+TbEFlushDone out -> trigger BraceC2
+BraceC2 out -> in ExpectsJ2
+BraceC2 out -> in TbStepDone
+TbStepDone out -> in StepResetM
+StepResetM out -> trigger EmptyC
+EmptyC out -> value StepPortsL
+StepResetM out -> trigger FirstSendResetC
+FirstSendResetC out -> reset FirstSendC
+TbStepDone out -> trigger StepCountKeyC
+StepCountKeyC out -> key StepCountC
+StepCountC count -> value StepCntL
+TbStepDone out -> in TbKickRead
+TbKickRead out -> release KickCntL
+KickCntL out -> value KickCmp
+KickCmp equal -> open GateRouteAppend
+KickCmp equal -> in TbKickRoute
+KickCmp above -> open GateRouteCase
+KickCmp above -> in TbKickRoute
+TbKickRoute out -> in GateRouteAppend
+TbKickRoute out -> in GateRouteCase
+GateRouteAppend out -> in TbAppendStart
+GateRouteCase out -> in TbCaseKick
+TbStepDone out -> in TbKickReset
+TbKickReset out -> reset KickContC
+
+# --- Additional nodes for the remaining sections ---------------------------------------------
+TbEVPieceDone(flow/ToBang)
+TbECaseGo(flow/ToBang)
+TbECaseGo2(flow/ToBang)
+TbEGate2(flow/ToBang)
+TbEGate3(flow/ToBang)
+GateECase(flow/Gate)
+NotECase(logic/Not)
+GateENoCase(flow/Gate)
+JQeL(flow/Latch)
+TbEGrpCont(flow/ToBang)
+TbEGrpKick(flow/ToBang)
+TbEGrpKick2(flow/ToBang)
+TbEGrpOpen(flow/ToBang)
+TbEGrpCloseOld(flow/ToBang)
+GrpOpenKickC(flow/Const)
+GrpSecondResetC2(flow/Const)
+GrpCloseOldKickC(flow/Const)
+GrpCloseOldM(flow/Merge)
+TbGrpCloseGo(flow/ToBang)
+SEgrpKickKick(flow/ToBang)
+TbOpGo(flow/ToBang)
+OpDoneM(flow/Merge)
+TbOpDone(flow/ToBang)
+GrpContDoneM(flow/Merge)
+TbGrpContDone(flow/ToBang)
+TbGrpOpenDone(flow/ToBang)
+GateFirstGrp(flow/Gate)
+NotFirstGrp(logic/Not)
+TbGrpCommaKick(flow/ToBang)
+CommaGrpC(flow/Const)
+GrpSecondKickC(flow/Const)
+GrpPortSetC2(flow/Const)
+TbEGrpDone(flow/ToBang)
+# Case machinery extra
+CaseCloseKickM(flow/Merge)
+TbCaseObjStart(flow/ToBang)
+TbSkipKick(flow/ToBang)
+TbTimeoutKick(flow/ToBang)
+TbInKick(flow/ToBang)
+TbCEKick(flow/ToBang)
+TbExpectKick2(flow/ToBang)
+TbBraceC3Kick(flow/ToBang)
+TbCaseObjDone2(flow/ToBang)
+TbCaseFlushStart(flow/ToBang)
+TbCaseEnd(flow/ToBang)
+TbCaseOpenReset(flow/ToBang)
+StepResetKickC(flow/Const)
+GrpPortResetC(flow/Const)
+TbCaseObjOpenDone(flow/ToBang)
+# Skip/Timeout extra
+TbSkipRoute(flow/ToBang)
+TbTimeoutRoute(flow/ToBang)
+CaseSkipCntL2(flow/Latch)
+CaseTimeoutCntL2(flow/Latch)
+# EOF extra
+EofKickDoneM(flow/Merge)
+TbEofAssembly(flow/ToBang)
+SuiteSkipKickL(flow/Latch)
+SuiteTimeoutKickL(flow/Latch)
+TbFixPiece(flow/ToBang)
+GateFixPiece(flow/Gate)
+NotFixPiece(logic/Not)
+TbFixJQ(flow/ToBang)
+FixQuoteL(flow/Latch)
+TbTopicOkDone(flow/ToBang)
+# Fan-ins
+TbDocDone(flow/ToBang)
+EOFMarkM(flow/Merge)
+TbEOFStart(flow/ToBang)
+TbSuiteStart(flow/ToBang)
