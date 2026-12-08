@@ -178,3 +178,30 @@ debug loop, then the parity test (test/test_recparse, the four vectors,
 semantic JSON compare via ArduinoJson), then CMake wiring and the runner-side
 `.rec` consumption (stage 3: the test driver feeds .rec to the compiler graph
 and runs the compiled model through the M1 runner in one process).
+
+## Addendum: hard-won graph idioms (recparse2 build)
+
+Recorded so they are not re-derived:
+
+- **Record reads**: the `msg/Get*` components take the record on their
+  `record` trigger port and must receive the actual record packet — a bang
+  into a Bytes trigger is a component error. The canonical read pattern:
+  `StateL out -> record GetX`, `GetX value -> open Gate`, `GetX value -> in TbX`,
+  `TbX out -> in Gate` — the value settles one pass before the kick bang.
+- **Flag values**: a `flow/Const` with no value IIP emits nothing
+  (`hasLatched(0)` guards), so a Const cannot serve as a bool constant.
+  Real bool packets come only from StartsWith/StrEqual `match`, Compare outs,
+  Not, And/Or and Toggle outs. The SetField relays the record through the
+  chain, so chains like `SetTopic record -> record SetHasTopic` work.
+- **Routing**: per-dispatch-stage record/rest latches released by that
+  table's index bang, so only the matching branch fires per line.
+- **Port validator**: `python3 /tmp/portcheck.py` (session scratch) lists
+  every edge whose port name is not in the target component's PortMeta —
+  run it after every wiring pass instead of debugging load errors one at a
+  time.
+
+Status: the recparse2 graph is 310 nodes, parse-clean, loads and produces
+the correct compiled model for topic-only datasheets; the Send/Expect
+machinery is wired. Remaining: the Case branch (D1.out1), the step-close
+chain and its kick routing, the case-close assembly into CasesJ, the
+suite-level skip/timeout/fixture pieces, then the parity vectors.
