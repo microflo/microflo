@@ -157,13 +157,16 @@ oldnc = """OrClose out -> in NotClose
 NotClose out -> open GateKeep"""
 if oldnc in src:
     src = src.replace(oldnc, "# append moved to the VP completion (GateKeep removed)")
-# port piece via a copy latch (the membership release must not emit the piece)
-oldjp = "PVPortL out -> in JQsp"
-if oldjp in src:
-    src = src.replace(oldjp, "PortPieceL out -> in JQsp")
+# port piece: the quote latches early (at the membership release); PortPieceL
+# feeds only the stepPorts Concat, released once per append
 if "PVPortL out -> value PortPieceL" not in src:
     src = src.replace("TbKeepKick out -> release PVPortL", """PVPortL out -> value PortPieceL
-TbKeepKick out -> release PortPieceL""")
+PortPieceL out -> in JQsp""")
+if "JQsp out -> value PortQuotedL" not in src:
+    src = src.replace("JQsp out -> in SendsJ", "JQsp out -> value PortQuotedL", 1)
+if "TbKeepKick2 out -> release PortPieceL" not in src:
+    src = src.replace("TbKeepKick out -> trigger ColonSpaceC", """TbKeepKick2 out -> release PortPieceL
+TbKeepKick out -> in TbKeepKick2""")
 # comma gate fires once per append (open settled from the line-start flag read)
 oldfg = """GetFirstSend value -> in TbSendGate
 TbSendGate out -> in GateFirstSend"""
@@ -551,6 +554,148 @@ VOutL out -> v1 OpEqFmt"""
 if oldd in src:
     src = src.replace(oldd, """TbOpEqKick out -> release ExpPieceL
 ExpPieceL out -> v1 OpEqFmt""")
+# The EVS pump must fire after the text latches: D1 outruns D1r, so pump
+# from D1r (same event as the text latch, text edge first)
+oldEVS = """D1r out3 -> text EVS
+D1 out3 -> next EVS
+D1 out3 -> in TbEVReset"""
+if oldEVS in src:
+    src = src.replace(oldEVS, """D1r out3 -> text EVS
+D1r out3 -> next EVS
+D1 out3 -> in TbEVReset""")
+# EVFlagCntL starts unlatched so the first expect field's release emits nothing
+if "0 -> value EVFlagCntL" not in src:
+    src = src.replace("0 -> threshold EVFlagCmp", """0 -> threshold EVFlagCmp
+0 -> value EVFlagCntL""")
+# The port/payload gates must pass the split field, not the pump bang
+oldGP = """TbEVFBang out -> in GateEVPort
+TbEVFBang out -> in GateEVPay
+TbEVFBang out -> next EVS"""
+if oldGP in src:
+    src = src.replace(oldGP, """EVS field -> in GateEVPort
+EVS field -> in GateEVPay
+TbEVFBang out -> next EVS""")
+# Expect port/payload split: replace the count-latch race with a per-line
+# Toggle (mirrors the send path's TogglePVR machinery)
+oldCnt = """EVS field -> in TbEVF
+TbEVF out -> release EVFlagCntL
+EVFlagCntL out -> value EVFlagCmp
+EVFlagCntL out -> in TbEVFBang
+EVFlagCmp equal -> open GateEVPort
+EVFlagCmp above -> open GateEVPay
+GateEVPort out -> value EVPortL
+GateEVPort out -> in TbEVPortTaken
+TbEVPortTaken out -> trigger EVTakenKeyC
+EVTakenKeyC out -> key CountEVTaken
+CountEVTaken count -> value EVFlagCntL"""
+if oldCnt not in src:
+    oldCnt = """EVS field -> in TbEVF
+TbEVF out -> release EVFlagCntL
+EVFlagCntL out -> value EVFlagCmp
+EVFlagCntL out -> in TbEVFBang
+EVS field -> in GateEVPort
+EVS field -> in GateEVPay
+TbEVFBang out -> next EVS
+EVFlagCmp equal -> open GateEVPort
+EVFlagCmp above -> open GateEVPay
+GateEVPort out -> value EVPortL
+GateEVPort out -> in TbEVPortTaken
+TbEVPortTaken out -> trigger EVTakenKeyC
+EVTakenKeyC out -> key CountEVTaken
+CountEVTaken count -> value EVFlagCntL"""
+if oldCnt in src:
+    src = src.replace(oldCnt, """EVS field -> in TbEVF
+TbEVF out -> in ToggleEVR
+TbEVFBang out -> next EVS
+EVS field -> in GateEVPort
+EVS field -> in GateEVPay
+ToggleEVR out -> open GateEVPay
+NotEVRMode out -> open GateEVPort
+GateEVPort out -> value EVPortL""")
+    src = src.replace("TbEVReset out -> trigger EVEmpC", """TbEVReset out -> trigger EVEmpC
+TbEVReset out -> trigger EVFalseC
+EVFalseC out -> value EVFalseB
+EVFalseB match -> start ToggleEVR""")
+    src = src.replace("GateEVPort(flow/Gate)", """ToggleEVR(logic/Toggle)
+NotEVRMode(logic/Not)
+EVFalseC(flow/Const)
+EVFalseB(math/StrEqual)
+GateEVPort(flow/Gate)""")
+    src = src.replace("'' -> value EVEmpC", """'' -> value EVEmpC
+'' -> value EVFalseC
+'' -> expected EVFalseB""")
+# The literal chain must fire only when the ident kind releases TokValL
+# (per-token release made it fire for every token, incl. json)
+oldLC = """SEtrue yes -> in1 VPDoneM
+SEfalse yes -> in2 VPDoneM
+SEnull yes -> in3 VPDoneM
+SEnull no -> in TbVNoLit
+TbVNoLit out -> trigger ErrVNoLitC
+ErrVNoLitC out -> in3 ErrM"""
+if oldLC in src:
+    src = src.replace(oldLC, """SEtrue yes -> release RawPieceL
+SEfalse yes -> release RawPieceL
+SEnull yes -> release RawPieceL
+SEnull no -> in TbVNoLit
+TbVNoLit out -> release QuotePieceL""")
+if "SEend no -> release TokValL" in src:
+    src = src.replace("SEend no -> release TokValL", "# TokValL releases only inside the ident path now")
+# --- Op dispatch: chain the three Dispatch stages by rest, default after all ---
+olddsp = """DispOp1 index -> in TbOpP1
+DispOp1 index -> index DOp1
+TbOpP1 out -> release OpRestL1
+DispOp1 rest -> value OpRestL1
+OpRestL1 out -> value DispOp2
+DispOp1 none -> value OpRestL2
+DispOp1 none -> in TbOpNoneKick
+TbOpNoneKick out -> value DispOp2
+DispOp2 index -> in TbOpP2
+DispOp2 index -> index DOp2
+TbOpP2 out -> release OpRestL2
+DispOp2 none -> in TbOpNoneKick
+TbOpNoneKick out -> release OpNoneL
+OpRestL2 out -> value SEbracket
+OpNoneL out -> value SEbracket"""
+if olddsp in src:
+    src = src.replace(olddsp, """DispOp1 index -> index DOp1
+DispOp1 rest -> value DispOp2
+DispOp2 index -> index DOp2
+DispOp2 rest -> value DispOp3
+DispOp3 index -> index DOp3
+DispOp3 rest -> value SEbracket""")
+    src = src.replace("'equals |approx |above |below ' -> table DispOp1", """'equals |approx |above |below ' -> table DispOp1
+'type |contains |haveKeys |includeKeys ' -> table DispOp2
+'noterror|envelope |path ' -> table DispOp3""")
+    src = src.replace("DispOp2(text/Dispatch)", """DispOp2(text/Dispatch)
+DispOp3(text/Dispatch)""")
+if "DOp3(flow/Demux)" not in src:
+    src = src.replace("DOp2(flow/Demux)", "DOp2(flow/Demux)\nDOp3(flow/Demux)")
+# Remove the legacy per-op Format machinery now that GenOpFmt handles all ops
+oldle = """OpEqC out -> template OpEqFmt
+GateEquals out -> in TbOpEqKick
+TbOpEqKick out -> release ExpPieceL
+ExpPieceL out -> v1 OpEqFmt
+TbOpEqKick out -> go OpEqFmt
+OpEqFmt out -> in GroupJ
+OpEqFmt out -> in TbOpDone"""
+if oldle in src:
+    src = src.replace(oldle, "# the shared GenOpFmt replaces the legacy per-op formats")
+for old in ["GateEquals out -> template OpEqFmt",
+            "OpAbC out -> template OpAbFmt", "OpBeC out -> template OpBeFmt",
+            "OpCoC out -> template OpCoFmt", "OpTyC out -> template OpTyFmt"]:
+    src = src.replace(old, "# legacy template edge removed")
+for old in ["OpAbFmt out -> in GroupJ", "OpAbFmt out -> in TbOpDone",
+            "OpBeFmt out -> in GroupJ", "OpBeFmt out -> in TbOpDone",
+            "OpCoFmt out -> in GroupJ", "OpCoFmt out -> in TbOpDone",
+            "OpTyFmt out -> in GroupJ", "OpTyFmt out -> in TbOpDone",
+            "ApproxFmt out -> in GroupJ"]:
+    src = src.replace(old, "")
+# the old kick relays feeding the removed formats
+for old in ["TbVQ2 out -> go OpAbFmt", "TbOpBeQ out -> go OpBeFmt",
+            "TbTypeQ out -> go OpTyFmt", "TbOpCoQ out -> go OpCoFmt",
+            "TbOpEqKick out -> release ExpPieceL", "ExpPieceL out -> v1 OpEqFmt",
+            "TbOpEqKick out -> go OpEqFmt"]:
+    src = src.replace(old, "# legacy kick removed")
 # KndL (the kind-dispatch latch) never had a value source
 if "TokKindL out -> value KndL" not in src:
     src = src.replace("TbVKick out -> release KndL", """TbVKick out -> release KndL
@@ -561,6 +706,165 @@ oldvr = """TokValL out -> in VtTrim
 VtTrim out -> value RawPieceL"""
 if oldvr in src:
     src = src.replace(oldvr, "VRawL out -> value RawPieceL")
+# --- Op machinery: shared GenOpFmt, piece from the VP, kicked at VP completion;
+# send/expect line flag gates the append and the SendsJ piece feed
+if "SendLineL(flow/Latch)" not in src:
+    src = src.replace("ExpPieceL(flow/Latch)", """SendLineL(flow/Latch)
+SendTrueC(flow/Const)
+SendTrueB(math/StrEqual)
+SendFalseC(flow/Const)
+SendFalseB(math/StrEqual)
+GateKeepSend(flow/Gate)
+GateSendPiece(flow/Gate)
+TbPieceDone2(flow/ToBang)
+OpSelL(flow/Latch)
+OpSelB(math/StrEqual)
+TbOpKick(flow/ToBang)
+GenOpFmt(text/Format)
+ExpPieceL(flow/Latch)
+""")
+    src = src.replace("'x' -> value OpTrueC", """'x' -> value OpTrueC
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpSelB
+'{"~1": ~2}' -> template GenOpFmt""")
+if "TbSendGo out -> trigger SendTrueC" not in src:
+    src = src.replace("TbSendGo out -> release StateL", """TbSendGo out -> release StateL
+TbSendGo out -> trigger SendTrueC
+SendTrueC out -> value SendTrueB
+SendTrueB match -> value SendLineL""")
+if "TbECaseGo out -> trigger SendFalseC" not in src:
+    src = src.replace("TbECaseGo out -> release EVPortL", """TbECaseGo out -> trigger SendFalseC
+SendFalseC out -> value SendFalseB
+SendFalseB match -> value SendLineL""")
+if "GateKeepSend out -> in TbKeepKick" not in src:
+    src = src.replace("TbPieceDone out -> in TbKeepKick", """TbPieceDone out -> release SendLineL
+TbPieceDone out -> in TbPieceDone2
+TbPieceDone2 out -> in GateKeepSend
+SendLineL out -> open GateKeepSend
+GateKeepSend out -> in TbKeepKick""")
+if "GateSendPiece out -> in SendsJ" not in src:
+    src = src.replace("VOutL out -> in SendsJ", """VOutL out -> in GateSendPiece
+SendLineL out -> open GateSendPiece
+GateSendPiece out -> in SendsJ""")
+# op pending flag: each routed op latches its name into OpSelL
+if "TbAbGo out -> release OpSelL" not in src:
+    src = src.replace("DOp1 out2 -> in TbAbGo", """DOp1 out2 -> in TbAbGo
+TbAbGo out -> release OpSelL""")
+if "TbOpBeGo out -> release OpSelL" not in src:
+    src = src.replace("TbOpBeGo out -> release VRawL", """TbOpBeGo out -> release OpSelL""")
+# the shared kick fires at the VP completion when an op is pending
+if "TbOpKick out -> release VOutL" not in src:
+    src = src.replace("TbPieceDone out -> in TbKeepKick", """TbPieceDone out -> in TbOpKick""")
+    src = src.replace("TbPieceDone out -> release SendLineL", """TbOpKick out -> release OpSelL
+OpSelL out -> value OpSelB
+OpSelB no -> in TbOpKick
+TbOpKick out -> release VOutL
+VOutL out -> v2 GenOpFmt
+OpSelL out -> v1 GenOpFmt
+TbOpKick out -> go GenOpFmt
+GenOpFmt out -> in GroupJ
+GenOpFmt out -> in TbOpDone
+TbPieceDone out -> release SendLineL""")
+# op-name consts hold the quoted op names now
+src = src.replace("'{\"equals\": ~1}' -> value OpEqC", "'equals' -> value OpEqC")
+src = src.replace("'{\"above\": ~1}' -> value OpAbC", "'above' -> value OpAbC")
+src = src.replace("'{\"below\": ~1}' -> value OpBeC", "'below' -> value OpBeC")
+src = src.replace("'{\"contains\": ~1}' -> value OpCoC", "'contains' -> value OpCoC")
+src = src.replace("'{\"type\": ~1}' -> value OpTyC", "'type' -> value OpTyC")
+
+# --- Op machinery: shared GenOpFmt, piece from the VP, kicked at VP completion;
+# send/expect line flag gates the append and the SendsJ piece feed
+for _d in ["SendLineL(flow/Latch)", "OpNameL(flow/Latch)", "OpPendingB(math/StrEqual)", "TbOpKick(flow/ToBang)", "GenOpFmt(text/Format)", "GateKeepSend(flow/Gate)", "GateSendPiece(flow/Gate)", "TbPieceDone2(flow/ToBang)", "OpNoneC(flow/Const)"]:
+    if _d not in src:
+        src = src.replace("ExpPieceL(flow/Latch)", _d + "\nExpPieceL(flow/Latch)")
+    src = src.replace("'x' -> value OpTrueC", """'x' -> value OpTrueC
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt""")
+# line flag: true on send lines, false on expect lines
+if "TbSendGo out -> trigger SendTrueC" not in src:
+    src = src.replace("TbSendGo out -> release StateL", """TbSendGo out -> release StateL
+TbSendGo out -> trigger SendTrueC
+SendTrueC out -> value SendTrueB
+SendTrueB match -> value SendLineL""")
+if "TbECaseGo out -> trigger SendFalseC" not in src:
+    src = src.replace("TbECaseGo out -> release EVPortL", """TbECaseGo out -> trigger SendFalseC
+SendFalseC out -> value SendFalseB
+SendFalseB match -> value SendLineL""")
+if "GateKeepSend out -> in TbKeepKick" not in src:
+    src = src.replace("TbPieceDone out -> in TbKeepKick", """TbPieceDone out -> release SendLineL
+TbPieceDone out -> in TbPieceDone2
+TbPieceDone2 out -> in GateKeepSend
+SendLineL out -> open GateKeepSend
+GateKeepSend out -> in TbKeepKick""")
+if "GateSendPiece out -> in SendsJ" not in src:
+    src = src.replace("VOutL out -> in SendsJ", """VOutL out -> in GateSendPiece
+SendLineL out -> open GateSendPiece
+GateSendPiece out -> in SendsJ""")
+# op name latched per routed op (or the not-bracket default); cleared per line
+if "TbAbGo out -> trigger OpAbC" not in src:
+    src = src.replace("DOp1 out2 -> in TbAbGo", """DOp1 out2 -> in TbAbGo
+TbAbGo out -> trigger OpAbC
+OpAbC out -> value OpNameL""")
+if "TbOpBeGo out -> trigger OpBeC" not in src:
+    src = src.replace("DOp1 out3 -> release OpBeKickL", """DOp1 out3 -> in TbOpBeGo
+TbOpBeGo out -> trigger OpBeC
+OpBeC out -> value OpNameL""")
+if "TbTypeKick out -> trigger OpTyC" not in src:
+    src = src.replace("DOp2 out0 -> in TbTypeKick", """DOp2 out0 -> in TbTypeKick
+TbTypeKick out -> trigger OpTyC
+OpTyC out -> value OpNameL""")
+if "TbOpCoGo out -> trigger OpCoC" not in src:
+    src = src.replace("DOp2 out1 -> release OpCoKickL", """DOp2 out1 -> in TbOpCoGo
+TbOpCoGo out -> trigger OpCoC
+OpCoC out -> value OpNameL""")
+    src = src.replace("GateEquals out -> trigger OpEqC", """GateEquals out -> trigger OpEqC
+OpEqC out -> value OpNameL""")
+if "TbECaseGo out -> trigger OpNoneC" not in src:
+    src = src.replace("TbECaseGo out -> trigger SendFalseC", """TbECaseGo out -> trigger SendFalseC
+TbECaseGo out -> trigger OpNoneC
+OpNoneC out -> value OpNameL""")
+if "TbSendGo out -> trigger OpNoneC" not in src:
+    src = src.replace("TbSendGo out -> trigger SendTrueC", """TbSendGo out -> trigger SendTrueC
+TbSendGo out -> trigger OpNoneC
+OpNoneC out -> value OpNameL""")
+# the shared kick fires at the VP completion when an op name is pending
+if "TbPieceDone out -> release OpNameL" not in src:
+    src = src.replace("TbPieceDone out -> release SendLineL", """TbPieceDone out -> release OpNameL
+OpNameL out -> v1 GenOpFmt
+OpNameL out -> value OpPendingB
+OpPendingB no -> in TbOpKick
+TbOpKick out -> release VOutL
+VOutL out -> v2 GenOpFmt
+TbOpKick out -> go GenOpFmt
+GenOpFmt out -> in GroupJ
+GenOpFmt out -> in TbOpDone
+TbPieceDone out -> release SendLineL""")
+# op-name consts hold the quoted op names now
+src = src.replace("'{\"equals\": ~1}' -> value OpEqC", "'equals' -> value OpEqC")
+src = src.replace("'{\"above\": ~1}' -> value OpAbC", "'above' -> value OpAbC")
+src = src.replace("'{\"below\": ~1}' -> value OpBeC", "'below' -> value OpBeC")
+src = src.replace("'{\"contains\": ~1}' -> value OpCoC", "'contains' -> value OpCoC")
+src = src.replace("'{\"type\": ~1}' -> value OpTyC", "'type' -> value OpTyC")
+# drop the per-op second-VP-run/quoting machinery (replaced by GenOpFmt)
+for pat in ["VRawL out -> value VRawL2\nVRawL2 out -> in TbVPGo2\nTbVPGo2 out -> release VRawL\nVRawL out -> in JQvAb\nJQvAb out -> v1 OpAbFmt\nJQvAb out -> in TbVQ2\nTbVQ2 out -> go OpAbFmt\nOpAbFmt out -> in GroupJ\nOpAbFmt out -> in TbOpDone",
+            "OpBeKickL out -> value VRawL\nVRawL out -> in JQvBe\nJQvBe out -> value OpBeL\nTbOpBeQ out -> v1 OpBeFmt\nTbOpBeQ out -> go OpBeFmt\nOpBeFmt out -> in GroupJ\nOpBeFmt out -> in TbOpDone",
+            "TbTypeKick out -> release OpRestL2\nOpRestL2 out -> in TypeQuote\nTypeQuote out -> value OpTyL\nTbTypeQ out -> v1 OpTyFmt\nTbTypeQ out -> go OpTyFmt\nOpTyFmt out -> in GroupJ\nOpTyFmt out -> in TbOpDone",
+            "OpCoKickL out -> value VRawL\nVRawL out -> in JQvCo\nJQvCo out -> value OpCoL\nTbOpCoQ out -> v1 OpCoFmt\nTbOpCoQ out -> go OpCoFmt\nOpCoFmt out -> in GroupJ\nOpCoFmt out -> in TbOpDone"]:
+    src = src.replace(pat.replace("\\n", "\n"), "")
+# Expect pump: relay stages so the toggle settles before the next field
+if "TbEVF2(flow/ToBang)" not in src:
+    src = src.replace("EVFalseB(math/StrEqual)", "EVFalseB(math/StrEqual)\nTbEVF2(flow/ToBang)\nTbEVF3(flow/ToBang)")
+    src = src.replace("TbEVFBang out -> next EVS", """TbEVF out -> in TbEVF2
+TbEVF2 out -> in TbEVF3
+TbEVF3 out -> next EVS""")
 open('graphs/recparse2.fbp','w').write(src)
 EOF
 python3 tools/genchains.py >> graphs/recparse2.fbp
