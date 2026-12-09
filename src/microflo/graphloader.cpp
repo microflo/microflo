@@ -17,43 +17,6 @@ namespace {
     } while (0)
 
 // FBP graph node ids ("processes" keys) mapped to network node ids
-struct NodeNames {
-    char names[MICROFLO_MAX_NODES][MICROFLO_MAX_NODE_NAME + 1];
-    MicroFlo::NodeId ids[MICROFLO_MAX_NODES];
-    int count;
-
-    NodeNames() : count(0) {}
-
-    bool add(const char *name, MicroFlo::NodeId id) {
-        if (count >= MICROFLO_MAX_NODES) {
-            return false;
-        }
-        const size_t len = strlen(name);
-        if (len == 0 || len > MICROFLO_MAX_NODE_NAME) {
-            return false;
-        }
-        if (find(name) >= 0) {
-            return false; // duplicate process id
-        }
-        strncpy(names[count], name, MICROFLO_MAX_NODE_NAME);
-        names[count][MICROFLO_MAX_NODE_NAME] = '\0';
-        ids[count] = id;
-        count++;
-        return true;
-    }
-
-    int find(const char *name) const {
-        if (!name) {
-            return -1;
-        }
-        for (int i = 0; i < count; i++) {
-            if (strcmp(names[i], name) == 0) {
-                return i;
-            }
-        }
-        return -1;
-    }
-};
 
 // JSON value -> Packet under the declared value model. Objects/arrays and
 // fractional numbers are outside the model and rejected (ERR_BAD_INPUT at
@@ -107,7 +70,7 @@ MicroFlo::Error GraphLoader::load(const char *json, size_t length, Packet &out_e
         GRAPH_FAIL(ErrorCode::ERR_PARSE, "missing processes map");
     }
 
-    NodeNames nodeNames;
+    NodeNames &nodeNames = nodeNames_;
 
     // --- nodes -----------------------------------------------------------
     JsonObject processes = doc["processes"].as<JsonObject>();
@@ -246,4 +209,13 @@ MicroFlo::Error GraphLoader::load(const char *json, size_t length, Packet &out_e
     }
 
     return MicroFlo::ErrorOk;
+}
+
+const char *GraphLoader::nodeName(MicroFlo::NodeId id) const {
+    for (int i = 0; i < nodeNames_.count; i++) {
+        if (nodeNames_.ids[i] == id) {
+            return nodeNames_.names[i];
+        }
+    }
+    return 0;
 }

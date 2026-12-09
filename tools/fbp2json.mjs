@@ -27,6 +27,30 @@ try {
 for (const file of process.argv.slice(2)) {
     const source = readFileSync(file, "utf8");
     const graph = parse(source);
+    // Dedupe identical connections: a duplicated edge delivers every packet
+    // twice, which breaks the pacing-sensitive kick chains. First wins.
+    const seen = new Set();
+    const dupes = [];
+    graph.connections = graph.connections.filter((c) => {
+        let key;
+        if (c.src && c.tgt) {
+            key = `e ${c.src.process}.${c.src.port} -> ${c.tgt.process}.${c.tgt.port}`;
+        } else {
+            key = `i ${c.tgt.process}.${c.tgt.port} ${JSON.stringify(c.data)}`;
+        }
+        if (seen.has(key)) {
+            dupes.push(key);
+            return false;
+        }
+        seen.add(key);
+        return true;
+    });
+    if (dupes.length) {
+        console.warn(`${file}: removed ${dupes.length} duplicate connection(s):`);
+        for (const d of dupes) {
+            console.warn(`  ${d}`);
+        }
+    }
     const out = file.replace(/\.fbp$/, ".fbp.json");
     writeFileSync(out, JSON.stringify(graph, null, " ") + "\n");
     console.log(`${file} -> ${out}`);

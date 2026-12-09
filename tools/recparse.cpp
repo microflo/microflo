@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <memory>
 
 #include "microflo/microflo.h"
 #include "microflo/component.hpp"
@@ -32,10 +33,62 @@
 
 namespace {
 
+namespace {
+
+// Edge-attributed trace state (MF_TRACE=1): node id -> graph process name,
+// populated after graph load.
+std::vector<std::string> g_nodeNames;
+
+const char *traceName(const Component *c) {
+    if (!c) {
+        return "?";
+    }
+    const MicroFlo::NodeId id = c->id();
+    if (id > 0 && id <= g_nodeNames.size()) {
+        return g_nodeNames[id - 1].c_str();
+    }
+    return "?";
+}
+
+void deliveryTraceFn(const Component *src, MicroFlo::PortId srcPort,
+                     const Component *tgt, MicroFlo::PortId tgtPort, const Packet &pkg) {
+    const MicroFlo::ComponentMeta *sm = src ? src->meta() : 0;
+    const MicroFlo::ComponentMeta *tm = tgt ? tgt->meta() : 0;
+    char slabel[100] = {0};
+    char tlabel[100] = {0};
+    if (sm) {
+        snprintf(slabel, sizeof(slabel), "%s(%s).%s", traceName(src), sm->name,
+                 sm->ports[sm->inPortCount + srcPort].name);
+    } else {
+        snprintf(slabel, sizeof(slabel), "n?");
+    }
+    if (tm) {
+        snprintf(tlabel, sizeof(tlabel), "%s(%s).%s", traceName(tgt), tm->name,
+                 tm->ports[tgtPort].name);
+    } else {
+        snprintf(tlabel, sizeof(tlabel), "n?");
+    }
+    char val[64] = {0};
+    if (pkg.isStr()) {
+        snprintf(val, sizeof(val), " STR[%.*s]", (int)pkg.strLength(), pkg.asStr());
+    } else if (pkg.isInt()) {
+        snprintf(val, sizeof(val), " INT[%d]", (int)pkg.asInt());
+    } else if (pkg.isBool()) {
+        snprintf(val, sizeof(val), " BOOL[%d]", (int)pkg.asBool());
+    } else if (pkg.isBang()) {
+        snprintf(val, sizeof(val), " BANG");
+    }
+    fprintf(stderr, "[edge] %s -> %s%s\n", slabel, tlabel, val);
+}
+
+} // namespace
+
 struct Capture : public NetworkNotificationHandler {
     std::vector<std::string> chunks;
     bool doneSeen = false;
     std::vector<std::string> errors;
+    // populated after the graph loads: node id -> graph process name
+    std::vector<std::string> nodeNames;
 
     MicroFlo::NodeId outNodeId = 0;
     MicroFlo::PortId outPortId = 0;
@@ -47,10 +100,22 @@ struct Capture : public NetworkNotificationHandler {
 
     void packetSent(const Message &m, const Component *sender, MicroFlo::PortId senderPort) override {
         if (getenv("MF_TRACE")) {
-            char label[64] = {0};
+            char label[160] = {0};
+            const char *graphName = 0;
+            if (sender) {
+                const MicroFlo::NodeId id = sender->id();
+                if (id > 0 && id <= nodeNames.size()) {
+                    graphName = nodeNames[id - 1].c_str();
+                }
+            }
             if (sender && sender->meta()) {
-                snprintf(label, sizeof(label), "%s.%s", sender->meta()->name,
-                         sender->meta()->ports[sender->meta()->inPortCount + senderPort].name);
+                if (graphName) {
+                    snprintf(label, sizeof(label), "%s(%s).%s", graphName, sender->meta()->name,
+                             sender->meta()->ports[sender->meta()->inPortCount + senderPort].name);
+                } else {
+                    snprintf(label, sizeof(label), "%s.%s", sender->meta()->name,
+                             sender->meta()->ports[sender->meta()->inPortCount + senderPort].name);
+                }
             } else {
                 snprintf(label, sizeof(label), "n?");
             }
@@ -115,10 +180,13 @@ int main(int argc, char **argv) {
     const std::string graphJson = readFile(argv[1]);
     const std::string source = readFile(argv[2]);
 
+    // The queue is heap-allocated: 8192 messages x ~520 B/packet exceeds a
+    // reasonable stack frame.
+    std::unique_ptr<FixedMessageQueue> queue(new FixedMessageQueue());
+
     NullIO io;
-    FixedMessageQueue queue;
     ComponentRegistry registry;
-    Network network(&io, &queue, &registry);
+    Network network(&io, queue.get(), &registry);
     Capture capture;
     network.setNotificationHandler(&capture);
 
@@ -152,6 +220,13 @@ int main(int argc, char **argv) {
         }
         return 2;
     }
+    capture.nodeNames.clear();
+    for (MicroFlo::NodeId id = 1; id <= loader.nodeCount(); id++) {
+        const char *nm = loader.nodeName(id);
+        capture.nodeNames.push_back(nm ? nm : "");
+    }
+    g_nodeNames = capture.nodeNames;
+    Network::deliveryTrace = getenv("MF_EDGE") ? &deliveryTraceFn : 0;
     fprintf(stderr, "[trace] graph loaded, starting\n");
     if (network.start() != MicroFlo::ErrorOk) {
         fprintf(stderr, "network start failed\n");

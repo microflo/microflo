@@ -160,6 +160,12 @@ public:
 
     MicroFlo::Error setIoValue(const uint8_t *buf, uint8_t len);
 
+    // Optional per-delivery tracing (settable by embedders; nullptr disables).
+    // Called once per edge delivery with source, target and the packet.
+    static void (*deliveryTrace)(const Component *src, MicroFlo::PortId srcPort,
+                                 const Component *tgt, MicroFlo::PortId tgtPort,
+                                 const Packet &pkg);
+
     void setNotificationHandler(NetworkNotificationHandler *handler);
 
     void runTick();

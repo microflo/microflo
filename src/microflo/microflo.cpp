@@ -35,6 +35,8 @@ void Component::setNetwork(Network *net, int n, IO *i) {
     }
 }
 
+void (*Network::deliveryTrace)(const Component *, MicroFlo::PortId, const Component *, MicroFlo::PortId, const Packet &) = 0;
+
 Network::Network(IO *io, MessageQueue *m, ComponentRegistry *registry)
     : lastAddedNodeIndex(Network::firstNodeId)
     , registry_(registry)
@@ -89,6 +91,9 @@ void Network::processMessages() {
             const MicroFlo::Connection &c = edges_.at(i);
             Component *target = nodes[c.target];
             if (target) {
+                if (deliveryTrace) {
+                    deliveryTrace(sender, msg.port, target, c.targetPort, msg.pkg);
+                }
                 target->process(msg.pkg, c.targetPort);
             }
         }
