@@ -198,6 +198,7 @@ def emit():
     I("CaseExpClose", "value", "]")
     I("CaseBrC", "value", "}")
     I("IncOneC", "value", "1")
+    I("StepAdd", "b", "1")
     I("IncOneC2", "value", "1")
     I("CaseCommaCmp", "threshold", "0")
     I("CaseCommaC", "value", ",")
@@ -383,7 +384,9 @@ def emit():
     E("SetFirstGroupR", "record", "TbStepCntKick", "in")
     E("TbStepCntKick", "out", "IncOneC", "trigger")
     E("GetStepCnt2", "value", "StepAdd", "a")
-    E("IncOneC", "out", "StepAdd", "b")
+    # the increment is constant: latch b via IIP (a runtime trigger fires
+    # after a, making the Add compute 0+0 instead of 0+1)
+    # E("IncOneC", "out", "StepAdd", "b")  # replaced by IIP
     E("StepAdd", "out", "SetStepCnt", "value")
     E("SetStepCnt", "record", "StateL", "value")
     E("SetStepCnt", "record", "StateL", "release")
