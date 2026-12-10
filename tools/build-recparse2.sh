@@ -775,6 +775,323 @@ TbNone3(flow/ToBang)""")
     src = src.replace("DispOp1 none -> release Rest1L", "DispOp1 none -> in TbNone1\nTbNone1 out -> release Rest1L")
     src = src.replace("DispOp2 none -> release Rest2L", "DispOp2 none -> in TbNone2\nTbNone2 out -> release Rest2L")
     src = src.replace("DispOp3 none -> release Rest3L", "DispOp3 none -> in TbNone3\nTbNone3 out -> release Rest3L")
+# --- Op routes: latch the operand into VRawL and kick the VP per route;
+# safe out-of-range Demux index at each expect line start kills stale routes
+if "IdxSafeC(flow/Const)" not in src:
+    src = src.replace("DOp3(flow/Demux)", """DOp3(flow/Demux)
+IdxSafeC(flow/Const)""")
+    src = src.replace("'' -> value EVEmpC", """'' -> value EVEmpC
+99 -> value IdxSafeC""")
+    src = src.replace("TbEVReset out -> trigger EVEmpC", """TbEVReset out -> trigger EVEmpC
+TbEVReset out -> trigger IdxSafeC
+IdxSafeC out -> index DOp1
+IdxSafeC out -> index DOp2
+IdxSafeC out -> index DOp3""")
+# above: replace the legacy kick relays with operand latch + VP kick
+oldAb = """DOp1 out2 -> release VRawL
+OpRestL1 out -> value VRawL
+DOp1 out2 -> in TbAbKick
+TbAbKick out -> release OpRestL1
+OpRestL1 out -> in TbAbKick2
+TbAbKick2 out -> release VRawL
+OpRestL1 out -> value VRawL
+DOp1 out2 -> in TbAbGo
+TbAbGo out -> release OpSelL
+TbAbGo out -> trigger OpAbC
+# legacy template edge removed
+VRawL out -> value VRawL2
+VRawL2 out -> in TbVPGo2
+TbVPGo2 out -> release VRawL
+VRawL out -> in JQvAb
+JQvAb out -> v1 OpAbFmt
+JQvAb out -> in TbVQ2
+# legacy kick removed"""
+if oldAb in src:
+    src = src.replace(oldAb, """DOp1 out2 -> value VRawL
+DOp1 out2 -> in TbAbGo
+TbAbGo out -> trigger OpAbC
+OpAbC out -> value OpNameL
+DOp1 out2 -> in TbVPGo""")
+# below
+oldBe = """DOp1 out3 -> in TbOpBeGo
+TbOpBeGo out -> trigger OpBeC
+OpBeC out -> value OpNameL
+OpRestL1 out -> value OpBeKickL
+TbOpBeKick out -> release OpBeKickL
+OpBeKickL out -> value VRawL
+TbOpBeGo out -> release OpSelL
+VRawL out -> in JQvBe
+JQvBe out -> value OpBeL
+TbOpBeQ out -> v1 OpBeFmt
+# legacy kick removed"""
+if oldBe in src:
+    src = src.replace(oldBe, """DOp1 out3 -> value VRawL
+DOp1 out3 -> in TbOpBeGo
+TbOpBeGo out -> trigger OpBeC
+OpBeC out -> value OpNameL
+DOp1 out3 -> in TbVPGo""")
+# type
+oldTy = """DOp2 out0 -> in TbTypeKick
+TbTypeKick out -> trigger OpTyC
+OpTyC out -> value OpNameL
+TbTypeKick out -> release OpRestL2
+OpRestL2 out -> in TypeQuote
+TypeQuote out -> value OpTyL
+TbTypeQ out -> v1 OpTyFmt
+# legacy kick removed"""
+if oldTy in src:
+    src = src.replace(oldTy, """DOp2 out0 -> value VRawL
+DOp2 out0 -> in TbTypeKick
+TbTypeKick out -> trigger OpTyC
+OpTyC out -> value OpNameL
+DOp2 out0 -> in TbVPGo""")
+# contains
+oldCo = """DOp2 out1 -> in TbOpCoGo
+TbOpCoGo out -> trigger OpCoC
+OpCoC out -> value OpNameL
+OpRestL2 out -> value OpCoKickL
+TbOpCoKick out -> release OpCoKickL
+OpCoKickL out -> value VRawL
+TbOpCoGo out -> release VRawL
+VRawL out -> in JQvCo
+JQvCo out -> value OpCoL
+TbOpCoQ out -> v1 OpCoFmt
+# legacy kick removed"""
+if oldCo in src:
+    src = src.replace(oldCo, """DOp2 out1 -> value VRawL
+DOp2 out1 -> in TbOpCoGo
+TbOpCoGo out -> trigger OpCoC
+OpCoC out -> value OpNameL
+DOp2 out1 -> in TbVPGo""")
+# approx: drop the stale VRawL release (the operand goes to ApproxDelim only)
+src = src.replace("DOp1 out1 -> release VRawL\nOpRestL1 out -> value VRawL\nDOp1 out1 -> in TbApproxKick",
+                  "DOp1 out1 -> in TbApproxKick")
+# none path: the VP kicks from the equals default (after the operand settles),
+# never from the raw payload release
+oldNone = "DispOp3 rest -> value VRawL\nEVPayL out -> in TbVPGo"
+if oldNone in src:
+    src = src.replace(oldNone, """DispOp3 rest -> value VRawL
+GateEquals out -> in TbVPGo""")
+# The chained kind check fed SEident.value a Bang; route the kind through a
+# release-latch so SEident evaluates on the kind string, only when not json
+if "KndIdentL(flow/Latch)" not in src:
+    src = src.replace("KndL(flow/Latch)", "KndL(flow/Latch)\nKndIdentL(flow/Latch)")
+    src = src.replace("SEjson no -> value SEident", """SEjson no -> release KndIdentL
+KndL out -> value KndIdentL
+KndIdentL out -> value SEident""")
+# The literal-chain fallthrough quotes the token instead of erroring
+oldFall = """SEnull no -> in TbVNoLit
+TbVNoLit out -> trigger ErrVNoLitC
+ErrVNoLitC out -> in3 ErrM"""
+if oldFall in src:
+    src = src.replace(oldFall, """SEnull no -> in TbVNoLit
+TbVNoLit out -> release QuotePieceL""")
+while "'unknown literal in operand' -> value ErrVNoLitC" in src:
+    src = src.replace("'unknown literal in operand' -> value ErrVNoLitC", "")
+# The go must fire after the piece latch settles (VOutL.out lands one pass
+# after the release), so relay it through one extra stage
+if "TbOpKick2(flow/ToBang)" not in src:
+    src = src.replace("TbOpKick(flow/ToBang)", "TbOpKick(flow/ToBang)\nTbOpKick2(flow/ToBang)")
+    src = src.replace("TbOpKick out -> go GenOpFmt", """TbOpKick out -> in TbOpKick2
+TbOpKick2 out -> go GenOpFmt""")
+# Blank/comment lines complete via TbUnknownRelay; pump the next line
+if "TbUnknownRelay out -> in TbCasePump" not in src:
+    src = src.replace("RecL3 out -> in TbUnknownRelay", """RecL3 out -> in TbUnknownRelay
+TbUnknownRelay out -> in TbCasePump""")
+# The expect line-start block must keep the EVPortL release (the group
+# machinery keys off it); an earlier rewrite of this fan-out dropped it
+if "TbECaseGo out -> release EVPortL" not in src:
+    src = src.replace("TbECaseGo out -> trigger SendFalseC", """TbECaseGo out -> release EVPortL
+TbECaseGo out -> trigger SendFalseC""")
+# The toggle start must be FALSE (port mode first): the false-bool idiom
+# needs value 'x' vs expected '' (an empty-vs-empty StrEqual is TRUE)
+if "'x' -> value EVFalseC" not in src:
+    src = src.replace("'' -> value EVFalseC", "'x' -> value EVFalseC")
+# Delay the expect payload's first split field until the toggle start settles
+if "TbEVPump2(flow/ToBang)" not in src:
+    src = src.replace("TbEVF2(flow/ToBang)", """TbEVPump1(flow/ToBang)
+TbEVPump2(flow/ToBang)
+TbEVPump3(flow/ToBang)
+TbEVF2(flow/ToBang)""")
+    src = src.replace("D1r out3 -> next EVS", """D1r out3 -> in TbEVPump1
+TbEVPump1 out -> in TbEVPump2
+TbEVPump2 out -> in TbEVPump3
+TbEVPump3 out -> next EVS""")
+# The line-start reset must also re-latch the port/payload gate opens
+# (the Toggle only emits on flips, not on start)
+if "EVFalseB match -> in NotEVRMode" not in src:
+    src = src.replace("EVFalseB match -> start ToggleEVR", """EVFalseB match -> start ToggleEVR
+EVFalseB match -> in NotEVRMode""")
+if "ToggleEVR out -> in NotEVRMode" not in src:
+    src = src.replace("ToggleEVR out -> open GateEVPay", """ToggleEVR out -> open GateEVPay
+ToggleEVR out -> in NotEVRMode""")
+# The group decision must not re-release EVPayL (the dispatch already ran
+# from the first release; the re-release double-runs it)
+if "TbOpGo out -> release EVPayL" in src:
+    src = src.replace("TbOpGo out -> release EVPayL", "# dispatch runs once per line now")
+# The per-suite case comma must precede the case object in CasesJ: fire the
+# comma decision at the close start (CasesRecL holds the PRE-close count)
+oldCC = """StateL out -> value CasesRecL
+TbCaseFlush2 out -> trigger IncOneC2
+TbCaseFlush2 out -> release CasesRecL
+CasesRecL out -> record SetCases
+CasesRecL out -> record GetCases
+CasesRecL out -> record GetCases2
+GetCases value -> a CaseAdd
+IncOneC2 out -> b CaseAdd
+CaseAdd out -> value SetCases
+GetCases2 value -> value CaseCommaCmp
+GetCases2 value -> in TbCaseCommaBang
+CaseCommaCmp above -> open GateCaseComma
+TbCaseCommaBang out -> in TbCaseCommaBang2
+TbCaseCommaBang2 out -> in GateCaseComma
+GateCaseComma out -> trigger CaseCommaC
+CaseCommaC out -> in CasesJ"""
+newCC = """StateL out -> value CasesRecL
+TbCaseCloseDone out -> release CasesRecL
+CasesRecL out -> record GetCases2
+GetCases2 value -> value CaseCommaCmp
+GetCases2 value -> in TbCaseCommaBang
+CaseCommaCmp above -> open GateCaseComma
+TbCaseCommaBang out -> in TbCaseCommaBang2
+TbCaseCommaBang2 out -> in GateCaseComma
+GateCaseComma out -> trigger CaseCommaC
+CaseCommaC out -> in CasesJ
+TbCaseFlush2 out -> trigger IncOneC2
+TbCaseFlush2 out -> release CasesRecL
+CasesRecL out -> record SetCases
+CasesRecL out -> record GetCases
+GetCases value -> a CaseAdd
+IncOneC2 out -> b CaseAdd
+CaseAdd out -> value SetCases"""
+if oldCC in src:
+    src = src.replace(oldCC, newCC)
+if "SetStepPorts record -> value StateL" not in src:
+    src = src.replace("SetStepPorts record -> release StateL", """SetStepPorts record -> value StateL
+SetStepPorts record -> release StateL""")
+# The close decision must only fire during send-line processing: the
+# membership loop spuriously runs on every StateL release (blank lines,
+# op-dones), and closing there resets stepPorts and emits stray steps.
+# Gate TbCloseBang behind SendLineL, read at decision time; clear the flag
+# at every line start via TbLineDone.
+if "LineFalseC(flow/Const)" not in src:
+    src = src.replace("SendTrueC(flow/Const)", """SendTrueC(flow/Const)
+LineFalseC(flow/Const)
+LineFalseB(math/StrEqual)
+GateSDec(flow/Gate)
+TbMDoneRelay(flow/ToBang)
+TbMDoneRelay2(flow/ToBang)""")
+    src = src.replace("'x' -> value SendTrueC", """'x' -> value SendTrueC
+'x' -> value LineFalseC
+'' -> expected LineFalseB""")
+    src = src.replace("TbLineDone out -> release StateL", """TbLineDone out -> release StateL
+TbLineDone out -> trigger LineFalseC
+LineFalseC out -> value LineFalseB
+LineFalseB match -> value SendLineL""")
+    src = src.replace("TbMDone out -> in TbCloseBang", """TbMDone out -> release SendLineL
+SendLineL out -> open GateSDec
+TbMDone out -> in TbMDoneRelay
+TbMDoneRelay out -> in TbMDoneRelay2
+TbMDoneRelay2 out -> in GateSDec
+GateSDec out -> in TbCloseBang""")
+# Case reset: clear the step machinery (stepPorts, hasExpect, grpPort,
+# grpSecond) before the case init reads the state
+if "SetStepPortsE(msg/SetField)" not in src:
+    src = src.replace("SetCNameE(msg/SetField)", """SetCNameE(msg/SetField)
+SetStepPortsE(msg/SetField)
+SetHasExpectE(msg/SetField)
+SetGrpPortE(msg/SetField)
+SetGrpSecondE(msg/SetField)
+HasExpFalseC(flow/Const)
+HasExpFalseB(math/StrEqual)
+GrpSecFalseC(flow/Const)
+GrpSecFalseB(math/StrEqual)""", 1)
+    src = src.replace("'cname' -> key SetCNameE", """'cname' -> key SetCNameE
+'stepPorts' -> key SetStepPortsE
+'hasExpect' -> key SetHasExpectE
+'grpPort' -> key SetGrpPortE
+'grpSecond' -> key SetGrpSecondE
+'' -> value SetStepPortsE
+'' -> value SetGrpPortE
+'x' -> value HasExpFalseC
+'' -> expected HasExpFalseB
+'x' -> value GrpSecFalseC
+'' -> expected GrpSecFalseB""")
+    src = src.replace("TbCaseResetDone out -> in GateEofInit", """TbCaseResetDone out -> release StateL
+StateL out -> record SetStepPortsE
+'' -> value SetStepPortsE
+SetStepPortsE record -> record SetHasExpectE
+TbCaseResetDone out -> trigger HasExpFalseC
+HasExpFalseC out -> value HasExpFalseB
+HasExpFalseB match -> value SetHasExpectE
+SetHasExpectE record -> record SetGrpPortE
+'' -> value SetGrpPortE
+SetGrpPortE record -> record SetGrpSecondE
+TbCaseResetDone out -> trigger GrpSecFalseC
+GrpSecFalseC out -> value GrpSecFalseB
+GrpSecFalseB match -> value SetGrpSecondE
+SetGrpSecondE record -> value StateL
+SetGrpSecondE record -> release StateL
+TbCaseResetDone out -> in GateEofInit""")
+src = src.replace("SetGrpSecondE(msg/SetField)", """SetGrpSecondE(msg/SetField)
+StepPortsEmptyC(flow/Const)
+GrpPortEmptyEC(flow/Const)""")
+src = src.replace("'' -> value SetStepPortsE", "")
+src = src.replace("'' -> value SetGrpPortE", "")
+src = src.replace("TbCaseResetDone out -> release StateL", """TbCaseResetDone out -> release StateL
+TbCaseResetDone out -> trigger StepPortsEmptyC
+StepPortsEmptyC out -> value SetStepPortsE
+TbCaseResetDone out -> trigger GrpPortEmptyEC
+GrpPortEmptyEC out -> value SetGrpPortE""")
+src = src.replace("TbCaseFlush2 out -> release CasesRecL", "# count read once, at the close start")
+# CaseAdd's increment is constant: latch it via IIP instead of a late kick
+src = src.replace("IncOneC2 out -> b CaseAdd", "")
+src = src.replace("TbCaseFlush2 out -> trigger IncOneC2", "# increment via IIP")
+if "1 -> b CaseAdd" not in src:
+    src = src.replace("'cases' -> key SetCases", """'cases' -> key SetCases
+1 -> b CaseAdd""")
+if "StrEqM match -> a OrSeen" not in src:
+    src = src.replace("StrEqM yes -> a OrSeen", "StrEqM match -> a OrSeen")
+# The R-chain's own state writes re-run the membership loop with the seen
+# latch still set -> the close fires again forever. Clear SeenL when the
+# step close completes.
+if "SeenClrC(flow/Const)" not in src:
+    src = src.replace("TbR6B(math/StrEqual)", """SeenClrC(flow/Const)
+SeenClrB(math/StrEqual)
+TbR6B(math/StrEqual)""")
+    src = src.replace("'x' -> value OpTrueC", """'x' -> value OpTrueC
+'x' -> value SeenClrC
+'' -> expected SeenClrB""")
+    src = src.replace("TbSCDone out -> in GateKickCont", """TbSCDone out -> trigger SeenClrC
+SeenClrC out -> value SeenClrB
+SeenClrB match -> value SeenL
+TbSCDone out -> in GateKickCont""")
+# The close decision fires once per send line: a pending latch armed at the
+# membership read, disarmed at the close kick, gating TbMDone's bang.
+if "MemPendingL(flow/Latch)" not in src:
+    src = src.replace("LineFalseC(flow/Const)", """LineFalseC(flow/Const)
+MemArmC(flow/Const)
+MemArmB(math/StrEqual)
+MemPendingL(flow/Latch)
+MemFalseC(flow/Const)
+MemFalseB(math/StrEqual)""")
+    src = src.replace("'x' -> value LineFalseC", """'x' -> value LineFalseC
+'x' -> value MemArmC
+'x' -> expected MemArmB
+'x' -> value MemFalseC
+'' -> expected MemFalseB""")
+    src = src.replace("TbSendGo2 out -> release StateL", """TbSendGo2 out -> release StateL
+TbSendGo2 out -> trigger MemArmC
+MemArmC out -> value MemArmB
+MemArmB match -> value MemPendingL""")
+    src = src.replace("TbMDone out -> release SendLineL", """TbMDone out -> release MemPendingL
+MemPendingL out -> open GateSDec
+TbMDone out -> release SendLineL""")
+    src = src.replace("TbCloseBang out -> in GateClose", """TbCloseBang out -> trigger MemFalseC
+MemFalseC out -> value MemFalseB
+MemFalseB match -> value MemPendingL
+TbCloseBang out -> in GateClose""")
+src = src.replace("SendLineL out -> open GateSDec", "# close decision keyed on MemPendingL alone")
 # KndL (the kind-dispatch latch) never had a value source
 if "TokKindL out -> value KndL" not in src:
     src = src.replace("TbVKick out -> release KndL", """TbVKick out -> release KndL

@@ -460,7 +460,6 @@ def emit():
     # the cases counter: b settles first, then the record read, then the add
     E("StateL", "out", "CasesRecL", "value")
     E("TbCaseFlush2", "out", "IncOneC2", "trigger")
-    E("TbCaseFlush2", "out", "CasesRecL", "release")
     E("CasesRecL", "out", "GetCases", "record")
     E("CasesRecL", "out", "GetCases2", "record")
     E("GetCases", "value", "CaseAdd", "a")

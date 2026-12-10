@@ -301,6 +301,9 @@
   "KndL": {
    "component": "flow/Latch"
   },
+  "KndIdentL": {
+   "component": "flow/Latch"
+  },
   "SEjson": {
    "component": "math/StrEqual"
   },
@@ -550,6 +553,36 @@
   "SendTrueC": {
    "component": "flow/Const"
   },
+  "LineFalseC": {
+   "component": "flow/Const"
+  },
+  "MemArmC": {
+   "component": "flow/Const"
+  },
+  "MemArmB": {
+   "component": "math/StrEqual"
+  },
+  "MemPendingL": {
+   "component": "flow/Latch"
+  },
+  "MemFalseC": {
+   "component": "flow/Const"
+  },
+  "MemFalseB": {
+   "component": "math/StrEqual"
+  },
+  "LineFalseB": {
+   "component": "math/StrEqual"
+  },
+  "GateSDec": {
+   "component": "flow/Gate"
+  },
+  "TbMDoneRelay": {
+   "component": "flow/ToBang"
+  },
+  "TbMDoneRelay2": {
+   "component": "flow/ToBang"
+  },
   "SendTrueB": {
    "component": "math/StrEqual"
   },
@@ -575,6 +608,9 @@
    "component": "math/StrEqual"
   },
   "TbOpKick": {
+   "component": "flow/ToBang"
+  },
+  "TbOpKick2": {
    "component": "flow/ToBang"
   },
   "GenOpFmt": {
@@ -663,6 +699,15 @@
   },
   "EVFalseB": {
    "component": "math/StrEqual"
+  },
+  "TbEVPump1": {
+   "component": "flow/ToBang"
+  },
+  "TbEVPump2": {
+   "component": "flow/ToBang"
+  },
+  "TbEVPump3": {
+   "component": "flow/ToBang"
   },
   "TbEVF2": {
    "component": "flow/ToBang"
@@ -801,6 +846,9 @@
   },
   "DOp3": {
    "component": "flow/Demux"
+  },
+  "IdxSafeC": {
+   "component": "flow/Const"
   },
   "TbOpP1": {
    "component": "flow/ToBang"
@@ -1378,6 +1426,36 @@
   "SetCNameE": {
    "component": "msg/SetField"
   },
+  "SetStepPortsE": {
+   "component": "msg/SetField"
+  },
+  "SetHasExpectE": {
+   "component": "msg/SetField"
+  },
+  "SetGrpPortE": {
+   "component": "msg/SetField"
+  },
+  "SetGrpSecondE": {
+   "component": "msg/SetField"
+  },
+  "StepPortsEmptyC": {
+   "component": "flow/Const"
+  },
+  "GrpPortEmptyEC": {
+   "component": "flow/Const"
+  },
+  "HasExpFalseC": {
+   "component": "flow/Const"
+  },
+  "HasExpFalseB": {
+   "component": "math/StrEqual"
+  },
+  "GrpSecFalseC": {
+   "component": "flow/Const"
+  },
+  "GrpSecFalseB": {
+   "component": "math/StrEqual"
+  },
   "SetCaseOpenF": {
    "component": "msg/SetField"
   },
@@ -1707,6 +1785,12 @@
   },
   "TbR6": {
    "component": "flow/ToBang"
+  },
+  "SeenClrC": {
+   "component": "flow/Const"
+  },
+  "SeenClrB": {
+   "component": "math/StrEqual"
   },
   "TbR6B": {
    "component": "math/StrEqual"
@@ -2092,7 +2176,14 @@
    }
   },
   {
-   "data": "",
+   "data": 99,
+   "tgt": {
+    "process": "IdxSafeC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "x",
    "tgt": {
     "process": "EVFalseC",
     "port": "value"
@@ -2213,7 +2304,63 @@
   {
    "data": "x",
    "tgt": {
+    "process": "SeenClrC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "",
+   "tgt": {
+    "process": "SeenClrB",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
     "process": "OpTrueB",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "LineFalseC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "MemArmC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "MemArmB",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "MemFalseC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "",
+   "tgt": {
+    "process": "MemFalseB",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "",
+   "tgt": {
+    "process": "LineFalseB",
     "port": "expected"
    }
   },
@@ -2736,13 +2883,6 @@
    }
   },
   {
-   "data": "unknown literal in operand",
-   "tgt": {
-    "process": "ErrVNoLitC",
-    "port": "value"
-   }
-  },
-  {
    "src": {
     "process": "MsgRec",
     "port": "out"
@@ -2834,6 +2974,36 @@
   },
   {
    "src": {
+    "process": "TbLineDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineFalseC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "LineFalseC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineFalseB",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "LineFalseB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "SendLineL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
     "process": "TbUnknown",
     "port": "out"
    },
@@ -2859,6 +3029,16 @@
    },
    "tgt": {
     "process": "TbUnknownRelay",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUnknownRelay",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbCasePump",
     "port": "in"
    }
   },
@@ -4248,6 +4428,16 @@
     "port": "out"
    },
    "tgt": {
+    "process": "TbOpKick2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbOpKick2",
+    "port": "out"
+   },
+   "tgt": {
     "process": "GenOpFmt",
     "port": "go"
    }
@@ -4368,6 +4558,26 @@
     "port": "no"
    },
    "tgt": {
+    "process": "KndIdentL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "KndL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "KndIdentL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "KndIdentL",
+    "port": "out"
+   },
+   "tgt": {
     "process": "SEident",
     "port": "value"
    }
@@ -4488,18 +4698,8 @@
     "port": "out"
    },
    "tgt": {
-    "process": "ErrVNoLitC",
-    "port": "trigger"
-   }
-  },
-  {
-   "src": {
-    "process": "ErrVNoLitC",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "ErrM",
-    "port": "in3"
+    "process": "QuotePieceL",
+    "port": "release"
    }
   },
   {
@@ -4578,6 +4778,36 @@
     "port": "out3"
    },
    "tgt": {
+    "process": "TbEVPump1",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEVPump1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEVPump2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEVPump2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEVPump3",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEVPump3",
+    "port": "out"
+   },
+   "tgt": {
     "process": "EVS",
     "port": "next"
    }
@@ -4608,6 +4838,46 @@
     "port": "out"
    },
    "tgt": {
+    "process": "IdxSafeC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "IdxSafeC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DOp1",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "IdxSafeC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DOp2",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "IdxSafeC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DOp3",
+    "port": "index"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEVReset",
+    "port": "out"
+   },
+   "tgt": {
     "process": "EVFalseC",
     "port": "trigger"
    }
@@ -4630,6 +4900,16 @@
    "tgt": {
     "process": "ToggleEVR",
     "port": "start"
+   }
+  },
+  {
+   "src": {
+    "process": "EVFalseB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "NotEVRMode",
+    "port": "in"
    }
   },
   {
@@ -4720,6 +5000,16 @@
    "tgt": {
     "process": "GateEVPay",
     "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "ToggleEVR",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "NotEVRMode",
+    "port": "in"
    }
   },
   {
@@ -4844,7 +5134,7 @@
   },
   {
    "src": {
-    "process": "EVPayL",
+    "process": "GateEquals",
     "port": "out"
    },
    "tgt": {
@@ -4960,6 +5250,16 @@
    "tgt": {
     "process": "TbECaseGo",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbECaseGo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EVPortL",
+    "port": "release"
    }
   },
   {
@@ -5240,16 +5540,6 @@
    "tgt": {
     "process": "TbOpGo",
     "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TbOpGo",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "EVPayL",
-    "port": "release"
    }
   },
   {
@@ -5598,26 +5888,6 @@
     "port": "out1"
    },
    "tgt": {
-    "process": "VRawL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "OpRestL1",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "VRawL",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "DOp1",
-    "port": "out1"
-   },
-   "tgt": {
     "process": "TbApproxKick",
     "port": "in"
    }
@@ -5769,47 +6039,7 @@
    },
    "tgt": {
     "process": "VRawL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "DOp1",
-    "port": "out2"
-   },
-   "tgt": {
-    "process": "TbAbKick",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TbAbKick",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpRestL1",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "OpRestL1",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TbAbKick2",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TbAbKick2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "VRawL",
-    "port": "release"
+    "port": "value"
    }
   },
   {
@@ -5844,62 +6074,32 @@
   },
   {
    "src": {
-    "process": "VRawL",
+    "process": "OpAbC",
     "port": "out"
    },
    "tgt": {
-    "process": "VRawL2",
+    "process": "OpNameL",
     "port": "value"
    }
   },
   {
    "src": {
-    "process": "VRawL2",
-    "port": "out"
+    "process": "DOp1",
+    "port": "out2"
    },
    "tgt": {
-    "process": "TbVPGo2",
+    "process": "TbVPGo",
     "port": "in"
    }
   },
   {
    "src": {
-    "process": "TbVPGo2",
-    "port": "out"
+    "process": "DOp1",
+    "port": "out3"
    },
    "tgt": {
     "process": "VRawL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "VRawL",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "JQvAb",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "JQvAb",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpAbFmt",
-    "port": "v1"
-   }
-  },
-  {
-   "src": {
-    "process": "JQvAb",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TbVQ2",
-    "port": "in"
+    "port": "value"
    }
   },
   {
@@ -5934,72 +6134,22 @@
   },
   {
    "src": {
-    "process": "OpRestL1",
-    "port": "out"
+    "process": "DOp1",
+    "port": "out3"
    },
    "tgt": {
-    "process": "OpBeKickL",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "TbOpBeKick",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpBeKickL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "OpBeKickL",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "VRawL",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "TbOpBeGo",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpSelL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "VRawL",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "JQvBe",
+    "process": "TbVPGo",
     "port": "in"
    }
   },
   {
    "src": {
-    "process": "JQvBe",
-    "port": "out"
+    "process": "DOp2",
+    "port": "out0"
    },
    "tgt": {
-    "process": "OpBeL",
+    "process": "VRawL",
     "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "TbOpBeQ",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpBeFmt",
-    "port": "v1"
    }
   },
   {
@@ -6034,42 +6184,22 @@
   },
   {
    "src": {
-    "process": "TbTypeKick",
-    "port": "out"
+    "process": "DOp2",
+    "port": "out0"
    },
    "tgt": {
-    "process": "OpRestL2",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "OpRestL2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TypeQuote",
+    "process": "TbVPGo",
     "port": "in"
    }
   },
   {
    "src": {
-    "process": "TypeQuote",
-    "port": "out"
+    "process": "DOp2",
+    "port": "out1"
    },
    "tgt": {
-    "process": "OpTyL",
+    "process": "VRawL",
     "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "TbTypeQ",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpTyFmt",
-    "port": "v1"
    }
   },
   {
@@ -6104,72 +6234,12 @@
   },
   {
    "src": {
-    "process": "OpRestL2",
-    "port": "out"
+    "process": "DOp2",
+    "port": "out1"
    },
    "tgt": {
-    "process": "OpCoKickL",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "TbOpCoKick",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpCoKickL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "OpCoKickL",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "VRawL",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "TbOpCoGo",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "VRawL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "VRawL",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "JQvCo",
+    "process": "TbVPGo",
     "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "JQvCo",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpCoL",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "TbOpCoQ",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "OpCoFmt",
-    "port": "v1"
    }
   },
   {
@@ -6784,6 +6854,36 @@
   },
   {
    "src": {
+    "process": "TbSendGo2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "MemArmC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "MemArmC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "MemArmB",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "MemArmB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "MemPendingL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
     "process": "GetStepPorts",
     "port": "value"
    },
@@ -6845,7 +6945,7 @@
   {
    "src": {
     "process": "StrEqM",
-    "port": "yes"
+    "port": "match"
    },
    "tgt": {
     "process": "OrSeen",
@@ -6918,8 +7018,98 @@
     "port": "out"
    },
    "tgt": {
+    "process": "MemPendingL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "MemPendingL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateSDec",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "TbMDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SendLineL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "TbMDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbMDoneRelay",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbMDoneRelay",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbMDoneRelay2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbMDoneRelay2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateSDec",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateSDec",
+    "port": "out"
+   },
+   "tgt": {
     "process": "TbCloseBang",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCloseBang",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "MemFalseC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "MemFalseC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "MemFalseB",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "MemFalseB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "MemPendingL",
+    "port": "value"
    }
   },
   {
@@ -7109,6 +7299,16 @@
    },
    "tgt": {
     "process": "SetStepPorts",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetStepPorts",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
     "port": "value"
    }
   },
@@ -7555,6 +7755,13 @@
    }
   },
   {
+   "data": 1,
+   "tgt": {
+    "process": "CaseAdd",
+    "port": "b"
+   }
+  },
+  {
    "data": "x",
    "tgt": {
     "process": "EofTrueKs",
@@ -7776,6 +7983,62 @@
    "tgt": {
     "process": "SetCNameE",
     "port": "key"
+   }
+  },
+  {
+   "data": "stepPorts",
+   "tgt": {
+    "process": "SetStepPortsE",
+    "port": "key"
+   }
+  },
+  {
+   "data": "hasExpect",
+   "tgt": {
+    "process": "SetHasExpectE",
+    "port": "key"
+   }
+  },
+  {
+   "data": "grpPort",
+   "tgt": {
+    "process": "SetGrpPortE",
+    "port": "key"
+   }
+  },
+  {
+   "data": "grpSecond",
+   "tgt": {
+    "process": "SetGrpSecondE",
+    "port": "key"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "HasExpFalseC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "",
+   "tgt": {
+    "process": "HasExpFalseB",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "GrpSecFalseC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "",
+   "tgt": {
+    "process": "GrpSecFalseB",
+    "port": "expected"
    }
   },
   {
@@ -9648,6 +9911,36 @@
     "port": "out"
    },
    "tgt": {
+    "process": "SeenClrC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "SeenClrC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SeenClrB",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SeenClrB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "SeenL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSCDone",
+    "port": "out"
+   },
+   "tgt": {
     "process": "GateKickCont",
     "port": "in"
    }
@@ -10374,17 +10667,7 @@
   },
   {
    "src": {
-    "process": "TbCaseFlush2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "IncOneC2",
-    "port": "trigger"
-   }
-  },
-  {
-   "src": {
-    "process": "TbCaseFlush2",
+    "process": "TbCaseCloseDone",
     "port": "out"
    },
    "tgt": {
@@ -10398,58 +10681,8 @@
     "port": "out"
    },
    "tgt": {
-    "process": "SetCases",
-    "port": "record"
-   }
-  },
-  {
-   "src": {
-    "process": "CasesRecL",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "GetCases",
-    "port": "record"
-   }
-  },
-  {
-   "src": {
-    "process": "CasesRecL",
-    "port": "out"
-   },
-   "tgt": {
     "process": "GetCases2",
     "port": "record"
-   }
-  },
-  {
-   "src": {
-    "process": "GetCases",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "CaseAdd",
-    "port": "a"
-   }
-  },
-  {
-   "src": {
-    "process": "IncOneC2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "CaseAdd",
-    "port": "b"
-   }
-  },
-  {
-   "src": {
-    "process": "CaseAdd",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "SetCases",
-    "port": "value"
    }
   },
   {
@@ -10520,6 +10753,46 @@
    "tgt": {
     "process": "CasesJ",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesRecL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SetCases",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "CasesRecL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GetCases",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "GetCases",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "CaseAdd",
+    "port": "a"
+   }
+  },
+  {
+   "src": {
+    "process": "CaseAdd",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SetCases",
+    "port": "value"
    }
   },
   {
@@ -11250,6 +11523,36 @@
    "tgt": {
     "process": "NotExpect",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "EofTrueB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "NotEof",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCaseFlush2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "IncOneC2",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "IncOneC2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CaseAdd",
+    "port": "b"
    }
   }
  ],
