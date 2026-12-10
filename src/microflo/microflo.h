@@ -169,6 +169,7 @@ public:
     void setNotificationHandler(NetworkNotificationHandler *handler);
 
     void runTick();
+    bool idle();
 
 private:
     void distributePacket(const Packet &packet, MicroFlo::PortId port);
@@ -209,6 +210,7 @@ public:
     virtual bool push(const Message &msg) = 0; // true on success. false on capacity exceeded
     virtual bool pop(Message &msg) = 0; // return true on success. false on no more messages *in current tick*
     virtual void clear() = 0; // should clear all
+    virtual bool empty() = 0; // true when both tick queues hold no messages
 };
 
 // Simple statically allocated, fixed size queue
@@ -238,6 +240,7 @@ public:
     virtual bool push(const Message &msg);
     virtual bool pop(Message &msg);
     virtual void clear();
+    virtual bool empty();
 private:
     MessageId maxMessages;
     // Double-buffered per tick: one queue delivers this tick's messages,

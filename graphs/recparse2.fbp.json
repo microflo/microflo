@@ -9621,7 +9621,7 @@
   },
   {
    "src": {
-    "process": "TbGrpDone2",
+    "process": "GrpCloseBrC2",
     "port": "out"
    },
    "tgt": {

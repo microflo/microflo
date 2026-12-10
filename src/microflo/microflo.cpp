@@ -137,6 +137,11 @@ void Network::distributePacket(const Packet &packet, MicroFlo::PortId port) {
     }
 }
 
+bool Network::idle()
+{
+    return messageQueue->empty();
+}
+
 void Network::runTick() {
     if (state != Running) {
         return;
@@ -373,6 +378,13 @@ void FixedMessageQueue::newTick()
     ranges[delivering].read = 0;
     ranges[1 - delivering].read = 0;
     ranges[1 - delivering].write = 0;
+}
+
+bool FixedMessageQueue::empty()
+{
+    const MessageRange &front = ranges[delivering];
+    const MessageRange &back = ranges[1 - delivering];
+    return front.read == front.write && back.read == back.write;
 }
 
 void FixedMessageQueue::clear()

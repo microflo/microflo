@@ -5597,7 +5597,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -6060,7 +6060,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -6516,7 +6516,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -6962,7 +6962,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -7394,7 +7394,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -7822,7 +7822,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -8250,7 +8250,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -8678,7 +8678,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -9105,7 +9105,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -9531,7 +9531,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
@@ -9956,7 +9956,7 @@ TbGrpDone2 out -> in TbGrpCloseGo
 TbGrpCloseGo out -> in GateGrpClose
 GateGrpClose out -> trigger GrpCloseBrC2
 GrpCloseBrC2 out -> in ExpectsJ
-TbGrpDone2 out -> in TbSC4
+GrpCloseBrC2 out -> in TbSC4
 TbSC0 out -> in TbECommaKick
 TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma

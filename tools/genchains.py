@@ -350,7 +350,6 @@ def emit():
     E("TbGrpCloseGo", "out", "GateGrpClose", "in")
     E("GateGrpClose", "out", "GrpCloseBrC2", "trigger")
     E("GrpCloseBrC2", "out", "ExpectsJ", "in")
-    E("TbGrpDone2", "out", "TbSC4", "in")
 
     # the expects step close: the ',' between steps (per steps>0, decided at
     # the chain start so it lands before the brace), then the step object.

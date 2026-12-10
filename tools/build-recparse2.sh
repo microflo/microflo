@@ -1176,6 +1176,412 @@ while "TbGrpRead out -> open GateGrpBracket" in src:
     src = src.replace("TbGrpRead out -> open GateGrpBracket", "GrpSecondCmp above -> open GateGrpBracket")
 while "TbGrpRead2 out -> open GateGrpBracket2" in src:
     src = src.replace("TbGrpRead2 out -> open GateGrpBracket2", "GrpSecondCmp2 above -> open GateGrpBracket2")
+# Brackets wrap only 2+ ops (doc: '[' if second): threshold 1, not 0
+while "0 -> threshold GrpSecondCmp2" in src:
+    src = src.replace("0 -> threshold GrpSecondCmp2", "1 -> threshold GrpSecondCmp2")
+while "0 -> threshold GrpSecondCmp" in src:
+    src = src.replace("0 -> threshold GrpSecondCmp", "1 -> threshold GrpSecondCmp")
+# False-init consts must carry 'x' (empty-vs-empty StrEqual is TRUE)
+for _n in ["GrpSecondFalseC", "GrpSecondFalseC2"]:
+    src = src.replace(f"'' -> value {_n}", f"'x' -> value {_n}")
+while "1 -> threshold GrpSecondCmp2" in src:
+    src = src.replace("1 -> threshold GrpSecondCmp2", "0 -> threshold GrpSecondCmp2")
+while "1 -> threshold GrpSecondCmp" in src:
+    src = src.replace("1 -> threshold GrpSecondCmp", "0 -> threshold GrpSecondCmp")
+# GrpContC (the group continuation piece ', ') never latched a value
+if "',' -> value GrpContC" not in src:
+    src = src.replace("',' -> value CommaStepC2", """',' -> value CommaStepC2
+',' -> value GrpContC""", 1)
+# Expect-object assembly waits for the group close: bracketed path
+# continues after the ']' lands; bare path via a relay gated on the state's
+# grpSecond flag (NOT-second).
+if "GateGrpBare4(flow/Gate)" not in src:
+    src = src.replace("TbGrpCloseGo(flow/ToBang)", """TbGrpBareRelay(flow/ToBang)
+TbGrpBareRelay2(flow/ToBang)
+GateGrpBare4(flow/Gate)
+TbGrpCloseGo(flow/ToBang)""")
+    src = src.replace("NotGrpSecond2 out -> open GateGrpBare2", """NotGrpSecond2 out -> open GateGrpBare2
+NotGrpSecond2 out -> open GateGrpBare4""")
+    src = src.replace("TbGrpDone2 out -> in TbGrpCloseGo", """TbGrpDone2 out -> in TbGrpBareRelay
+TbGrpBareRelay out -> in TbGrpBareRelay2
+TbGrpBareRelay2 out -> in GateGrpBare4
+GateGrpBare4 out -> in TbSC4
+TbGrpDone2 out -> in TbGrpCloseGo""")
+    src = src.replace("GrpCloseBrC2 out -> in ExpectsJ", """GrpCloseBrC2 out -> in ExpectsJ
+GrpCloseBrC2 out -> in TbSC4""")
+while "TbGrpDone2 out -> in TbSC4" in src:
+    src = src.replace("TbGrpDone2 out -> in TbSC4", "")
+# EOF sequencing: Src.done fires when the LINE BUFFER empties, which can
+# happen while the last line's op is still processing. Route the EOF kick
+# through line completions gated on the done-flag so it fires only once
+# the last line's machinery has finished.
+if "EofGoM(flow/Merge)" not in src:
+    src = src.replace("EofFlagL(flow/Latch)", """EofFlagL(flow/Latch)
+EofGoM(flow/Merge)
+GateEofKick(flow/Gate)
+TbEofRelay(flow/ToBang)""")
+    src = src.replace("TbEof out -> TbEofGo(flow/ToBang).in BANG", "")
+    src = src.replace("TbEof out -> in TbEofGo", """TbEof out -> trigger EofTrueKs
+SetFirstSendS record -> in0 EofGoM
+TbEAppendDone out -> in1 EofGoM
+TbUnknownRelay out -> in2 EofGoM
+TbTopicDone out -> in3 EofGoM
+EofGoM out -> release EofFlagL
+EofFlagL out -> open GateEofKick
+EofGoM out -> in TbEofRelay
+TbEofRelay out -> in GateEofKick
+GateEofKick out -> in TbEofGo""")
+if "EofChk1(flow/ToBang)" not in src:
+    src = src.replace("EofGoM(flow/Merge)", """EofGoM(flow/Merge)
+EofChk1(flow/ToBang)
+EofChk2(flow/ToBang)
+EofChk3(flow/ToBang)
+LineDoneM(flow/Merge)""")
+    src = src.replace("""SetFirstSendS record -> in0 EofGoM
+TbEAppendDone out -> in1 EofGoM
+TbUnknownRelay out -> in2 EofGoM
+TbTopicDone out -> in3 EofGoM""", """SetFirstSendS record -> in0 LineDoneM
+TbEAppendDone out -> in1 LineDoneM
+TbUnknownRelay out -> in2 LineDoneM
+TbTopicDone out -> in3 LineDoneM
+LineDoneM out -> in0 EofGoM
+TbEof out -> in EofChk1
+EofChk1 out -> in EofChk2
+EofChk2 out -> in EofChk3
+EofChk3 out -> in1 EofGoM""")
+# The done-side EOF check double-kicks (the done fires mid-line, its 4-pass
+# relay lands inside the close chain). The line completions alone suffice:
+# the last line's op-done fires after the done, and its check carries the
+# EOF through with the op piece already in GroupJ.
+src = src.replace("""TbEof out -> in EofChk1
+EofChk1 out -> in EofChk2
+EofChk2 out -> in EofChk3
+EofChk3 out -> in1 EofGoM""", "TbEof out -> trigger EofTrueKs")
+# The done fires mid-line (the buffer empties at the second-to-last pump);
+# its EOF check must wait for the machinery to drain the last line (~50
+# passes). Relay chain + a one-shot latch so the kick fires exactly once.
+if "EofKickTrueC(flow/Const)" not in src:
+    src = src.replace("EofGoM(flow/Merge)", """EofGoM(flow/Merge)
+TbEofChk1(flow/ToBang)
+TbEofChk2(flow/ToBang)
+TbEofChk3(flow/ToBang)
+TbEofChk4(flow/ToBang)
+TbEofChk5(flow/ToBang)
+TbEofChk6(flow/ToBang)
+TbEofChk7(flow/ToBang)
+TbEofChk8(flow/ToBang)
+TbEofChk9(flow/ToBang)
+TbEofChk10(flow/ToBang)
+TbEofChk11(flow/ToBang)
+TbEofChk12(flow/ToBang)
+TbEofChk13(flow/ToBang)
+TbEofChk14(flow/ToBang)
+TbEofChk15(flow/ToBang)
+TbEofChk16(flow/ToBang)
+TbEofChk17(flow/ToBang)
+TbEofChk18(flow/ToBang)
+TbEofChk19(flow/ToBang)
+TbEofChk20(flow/ToBang)
+TbEofChk21(flow/ToBang)
+TbEofChk22(flow/ToBang)
+TbEofChk23(flow/ToBang)
+TbEofChk24(flow/ToBang)
+TbEofChk25(flow/ToBang)
+TbEofChk26(flow/ToBang)
+TbEofChk27(flow/ToBang)
+TbEofChk28(flow/ToBang)
+TbEofChk29(flow/ToBang)
+TbEofChk30(flow/ToBang)
+TbEofChk31(flow/ToBang)
+TbEofChk32(flow/ToBang)
+TbEofChk33(flow/ToBang)
+TbEofChk34(flow/ToBang)
+TbEofChk35(flow/ToBang)
+TbEofChk36(flow/ToBang)
+TbEofChk37(flow/ToBang)
+TbEofChk38(flow/ToBang)
+TbEofChk39(flow/ToBang)
+TbEofChk40(flow/ToBang)
+TbEofChk41(flow/ToBang)
+TbEofChk42(flow/ToBang)
+TbEofChk43(flow/ToBang)
+TbEofChk44(flow/ToBang)
+TbEofChk45(flow/ToBang)
+TbEofChk46(flow/ToBang)
+TbEofChk47(flow/ToBang)
+TbEofChk48(flow/ToBang)
+TbEofChk49(flow/ToBang)
+TbEofChk50(flow/ToBang)
+TbEofChk51(flow/ToBang)
+TbEofChk52(flow/ToBang)
+TbEofChk53(flow/ToBang)
+TbEofChk54(flow/ToBang)
+TbEofChk55(flow/ToBang)
+TbEofChk56(flow/ToBang)
+TbEofChk57(flow/ToBang)
+TbEofChk58(flow/ToBang)
+TbEofChk59(flow/ToBang)
+TbEofChk60(flow/ToBang)
+EofKickTrueC(flow/Const)
+EofKickTrueB(math/StrEqual)
+EofKickedL(flow/Latch)
+NotEofKicked(logic/Not)
+GateEofOnce(flow/Gate)
+TbEofKickRelay1(flow/ToBang)
+TbEofKickRelay2(flow/ToBang)
+LineDoneM(flow/Merge)""")
+    src = src.replace("TbEof out -> trigger EofTrueKs", """TbEof out -> trigger EofTrueKs
+TbEof out -> in TbEofChk1
+TbEofChk1 out -> in TbEofChk2
+TbEofChk2 out -> in TbEofChk3
+TbEofChk3 out -> in TbEofChk4
+TbEofChk4 out -> in TbEofChk5
+TbEofChk5 out -> in TbEofChk6
+TbEofChk6 out -> in TbEofChk7
+TbEofChk7 out -> in TbEofChk8
+TbEofChk8 out -> in TbEofChk9
+TbEofChk9 out -> in TbEofChk10
+TbEofChk10 out -> in TbEofChk11
+TbEofChk11 out -> in TbEofChk12
+TbEofChk12 out -> in TbEofChk13
+TbEofChk13 out -> in TbEofChk14
+TbEofChk14 out -> in TbEofChk15
+TbEofChk15 out -> in TbEofChk16
+TbEofChk16 out -> in TbEofChk17
+TbEofChk17 out -> in TbEofChk18
+TbEofChk18 out -> in TbEofChk19
+TbEofChk19 out -> in TbEofChk20
+TbEofChk20 out -> in TbEofChk21
+TbEofChk21 out -> in TbEofChk22
+TbEofChk22 out -> in TbEofChk23
+TbEofChk23 out -> in TbEofChk24
+TbEofChk24 out -> in TbEofChk25
+TbEofChk25 out -> in TbEofChk26
+TbEofChk26 out -> in TbEofChk27
+TbEofChk27 out -> in TbEofChk28
+TbEofChk28 out -> in TbEofChk29
+TbEofChk29 out -> in TbEofChk30
+TbEofChk30 out -> in TbEofChk31
+TbEofChk31 out -> in TbEofChk32
+TbEofChk32 out -> in TbEofChk33
+TbEofChk33 out -> in TbEofChk34
+TbEofChk34 out -> in TbEofChk35
+TbEofChk35 out -> in TbEofChk36
+TbEofChk36 out -> in TbEofChk37
+TbEofChk37 out -> in TbEofChk38
+TbEofChk38 out -> in TbEofChk39
+TbEofChk39 out -> in TbEofChk40
+TbEofChk40 out -> in TbEofChk41
+TbEofChk41 out -> in TbEofChk42
+TbEofChk42 out -> in TbEofChk43
+TbEofChk43 out -> in TbEofChk44
+TbEofChk44 out -> in TbEofChk45
+TbEofChk45 out -> in TbEofChk46
+TbEofChk46 out -> in TbEofChk47
+TbEofChk47 out -> in TbEofChk48
+TbEofChk48 out -> in TbEofChk49
+TbEofChk49 out -> in TbEofChk50
+TbEofChk50 out -> in TbEofChk51
+TbEofChk51 out -> in TbEofChk52
+TbEofChk52 out -> in TbEofChk53
+TbEofChk53 out -> in TbEofChk54
+TbEofChk54 out -> in TbEofChk55
+TbEofChk55 out -> in TbEofChk56
+TbEofChk56 out -> in TbEofChk57
+TbEofChk57 out -> in TbEofChk58
+TbEofChk58 out -> in TbEofChk59
+TbEofChk59 out -> in TbEofChk60
+TbEofChk60 out -> in1 EofGoM""")
+    src = src.replace("""SetFirstSendS record -> in0 EofGoM
+TbEAppendDone out -> in1 EofGoM
+TbUnknownRelay out -> in2 EofGoM
+TbTopicDone out -> in3 EofGoM""", """SetFirstSendS record -> in0 LineDoneM
+TbEAppendDone out -> in1 LineDoneM
+TbUnknownRelay out -> in2 LineDoneM
+TbTopicDone out -> in3 LineDoneM
+LineDoneM out -> in0 EofGoM""")
+    src = src.replace("'x' -> value OpTrueC", """'x' -> value OpTrueC
+
+""")
+    src = src.replace("GateEofKick out -> in TbEofGo", """GateEofKick out -> trigger EofKickTrueC
+
+
+
+
+
+
+
+""")
+if "EofKickFalseC(flow/Const)" not in src:
+    src = src.replace("EofKickTrueC(flow/Const)", """EofKickFalseC(flow/Const)
+EofKickFalseB(math/StrEqual)
+EofKickTrueC(flow/Const)""")
+    src = src.replace("", """
+
+""")
+    src = src.replace("GateEofKick out -> trigger EofKickTrueC", """
+
+
+""")
+if "TbEofKickRelay3(flow/ToBang)" not in src:
+    src = src.replace("TbEofKickRelay2(flow/ToBang)", """TbEofKickRelay2(flow/ToBang)
+TbEofKickRelay3(flow/ToBang)""")
+    src = src.replace("", """TbEofKickRelay1 out -> release EofKickedL
+
+TbEofKickRelay2 out -> in TbEofKickRelay3
+TbEofKickRelay3 out -> in GateEofOnce
+""")
+    src = src.replace("\n", "")
+# The EOF done-flag must not be re-cleared: the case resets (and the boot
+# init) cleared it, so after the last case's reset the machinery read
+# "not EOF" and ran a case init forever. EofFlagL starts FALSE (latched at
+# boot) and is only ever set by the done.
+src = src.replace("TbCaseResetDone out -> trigger EofFalseKs", "")
+# The suite assembly must fire exactly once: a one-shot latch (SuiteDoneL)
+# set by the assembly itself, gating the EofL release.
+if "SuiteDoneL(flow/Latch)" not in src:
+    src = src.replace("EofKickTrueC(flow/Const)", """EofKickTrueC(flow/Const)
+SuiteDoneL(flow/Latch)
+SuiteTrueC(flow/Const)
+SuiteTrueB(math/StrEqual)
+SuiteFalseC(flow/Const)
+SuiteFalseB(math/StrEqual)
+NotSuiteDone(logic/Not)
+GateSuiteOnce(flow/Gate)
+TbSuiteRelay1(flow/ToBang)
+TbSuiteRelay2(flow/ToBang)""")
+    src = src.replace("", """
+'x' -> value SuiteTrueC
+'x' -> expected SuiteTrueB
+'x' -> value SuiteFalseC
+'' -> expected SuiteFalseB""")
+    src = src.replace("", """
+
+
+""")
+    src = src.replace("GateEofSuite out -> release EofL", """
+
+
+
+
+GateEofSuite out -> in TbSuiteRelay1
+TbSuiteRelay1 out -> release SuiteDoneL
+TbSuiteRelay1 out -> in TbSuiteRelay2
+TbSuiteRelay2 out -> in GateSuiteOnce
+GateSuiteOnce out -> release EofL""")
+# One-shots via flow/Once (no latch-read race): the EOF kick and the suite
+# assembly each fire exactly once.
+if "EofKickOnce(flow/Once)" not in src:
+    src = src.replace("EofKickTrueC(flow/Const)", """EofKickOnce(flow/Once)
+SuiteOnce(flow/Once)
+TbSuiteRelay1(flow/ToBang)
+TbSuiteRelay2(flow/ToBang)
+""")
+    src = src.replace("", "")
+    src = src.replace("", "")
+    src = src.replace("GateEofKick out -> trigger EofKickTrueC\n\n\n\n\n\n\n\n", "")
+    src = src.replace("TbEofRelay out -> in GateEofKick", "TbEofRelay out -> in EofKickOnce")
+    src = src.replace("EofKickOnce out -> in TbEofGo", "EofKickOnce out -> in TbEofGo")
+    src = src.replace("GateEofSuite out -> release EofL", """GateEofSuite out -> in TbSuiteRelay1
+TbSuiteRelay1 out -> in TbSuiteRelay2
+TbSuiteRelay2 out -> in SuiteOnce
+SuiteOnce out -> release EofL""")
+# EOF sequencing: Src.done fires mid-line; route the kick through line
+# completions gated on the done-flag, with flow/Once one-shots for the kick
+# and the suite assembly.
+if "EofKickOnce(flow/Once)" not in src:
+    src = src.replace("TbEofGo(flow/ToBang)", """EofGoM(flow/Merge)
+TbEofChk1(flow/ToBang)
+TbEofChk2(flow/ToBang)
+TbEofChk3(flow/ToBang)
+TbEofChk4(flow/ToBang)
+TbEofChk5(flow/ToBang)
+TbEofChk6(flow/ToBang)
+TbEofChk7(flow/ToBang)
+TbEofChk8(flow/ToBang)
+TbEofChk9(flow/ToBang)
+TbEofChk10(flow/ToBang)
+TbEofChk11(flow/ToBang)
+TbEofChk12(flow/ToBang)
+TbEofChk13(flow/ToBang)
+TbEofChk14(flow/ToBang)
+TbEofChk15(flow/ToBang)
+TbEofChk16(flow/ToBang)
+TbEofChk17(flow/ToBang)
+TbEofChk18(flow/ToBang)
+TbEofChk19(flow/ToBang)
+TbEofChk20(flow/ToBang)
+TbEofChk21(flow/ToBang)
+TbEofChk22(flow/ToBang)
+TbEofChk23(flow/ToBang)
+TbEofChk24(flow/ToBang)
+TbEofChk25(flow/ToBang)
+TbEofChk26(flow/ToBang)
+TbEofChk27(flow/ToBang)
+TbEofChk28(flow/ToBang)
+TbEofChk29(flow/ToBang)
+TbEofChk30(flow/ToBang)
+TbEofChk31(flow/ToBang)
+TbEofChk32(flow/ToBang)
+TbEofChk33(flow/ToBang)
+TbEofChk34(flow/ToBang)
+TbEofChk35(flow/ToBang)
+TbEofChk36(flow/ToBang)
+TbEofChk37(flow/ToBang)
+TbEofChk38(flow/ToBang)
+TbEofChk39(flow/ToBang)
+TbEofChk40(flow/ToBang)
+TbEofChk41(flow/ToBang)
+TbEofChk42(flow/ToBang)
+TbEofChk43(flow/ToBang)
+TbEofChk44(flow/ToBang)
+TbEofChk45(flow/ToBang)
+TbEofChk46(flow/ToBang)
+TbEofChk47(flow/ToBang)
+TbEofChk48(flow/ToBang)
+TbEofChk49(flow/ToBang)
+TbEofChk50(flow/ToBang)
+TbEofChk51(flow/ToBang)
+TbEofChk52(flow/ToBang)
+TbEofChk53(flow/ToBang)
+TbEofChk54(flow/ToBang)
+TbEofChk55(flow/ToBang)
+TbEofChk56(flow/ToBang)
+TbEofChk57(flow/ToBang)
+TbEofChk58(flow/ToBang)
+TbEofChk59(flow/ToBang)
+TbEofChk60(flow/ToBang)
+LineDoneM(flow/Merge)
+EofKickOnce(flow/Once)
+SuiteOnce(flow/Once)
+TbSuiteRelay1(flow/ToBang)
+TbSuiteRelay2(flow/ToBang)
+TbEofRelay(flow/ToBang)
+TbEofGo(flow/ToBang)""")
+    src = src.replace("TbEof out -> in TbEofGo", """TbEof out -> trigger EofTrueKs
+TbEof out -> in TbEofChk1
+TbEofChk1 out -> in TbEofChk2\nTbEofChk2 out -> in TbEofChk3\nTbEofChk3 out -> in TbEofChk4\nTbEofChk4 out -> in TbEofChk5\nTbEofChk5 out -> in TbEofChk6\nTbEofChk6 out -> in TbEofChk7\nTbEofChk7 out -> in TbEofChk8\nTbEofChk8 out -> in TbEofChk9\nTbEofChk9 out -> in TbEofChk10\nTbEofChk10 out -> in TbEofChk11\nTbEofChk11 out -> in TbEofChk12\nTbEofChk12 out -> in TbEofChk13\nTbEofChk13 out -> in TbEofChk14\nTbEofChk14 out -> in TbEofChk15\nTbEofChk15 out -> in TbEofChk16\nTbEofChk16 out -> in TbEofChk17\nTbEofChk17 out -> in TbEofChk18\nTbEofChk18 out -> in TbEofChk19\nTbEofChk19 out -> in TbEofChk20\nTbEofChk20 out -> in TbEofChk21\nTbEofChk21 out -> in TbEofChk22\nTbEofChk22 out -> in TbEofChk23\nTbEofChk23 out -> in TbEofChk24\nTbEofChk24 out -> in TbEofChk25\nTbEofChk25 out -> in TbEofChk26\nTbEofChk26 out -> in TbEofChk27\nTbEofChk27 out -> in TbEofChk28\nTbEofChk28 out -> in TbEofChk29\nTbEofChk29 out -> in TbEofChk30\nTbEofChk30 out -> in TbEofChk31\nTbEofChk31 out -> in TbEofChk32\nTbEofChk32 out -> in TbEofChk33\nTbEofChk33 out -> in TbEofChk34\nTbEofChk34 out -> in TbEofChk35\nTbEofChk35 out -> in TbEofChk36\nTbEofChk36 out -> in TbEofChk37\nTbEofChk37 out -> in TbEofChk38\nTbEofChk38 out -> in TbEofChk39\nTbEofChk39 out -> in TbEofChk40\nTbEofChk40 out -> in TbEofChk41\nTbEofChk41 out -> in TbEofChk42\nTbEofChk42 out -> in TbEofChk43\nTbEofChk43 out -> in TbEofChk44\nTbEofChk44 out -> in TbEofChk45\nTbEofChk45 out -> in TbEofChk46\nTbEofChk46 out -> in TbEofChk47\nTbEofChk47 out -> in TbEofChk48\nTbEofChk48 out -> in TbEofChk49\nTbEofChk49 out -> in TbEofChk50\nTbEofChk50 out -> in TbEofChk51\nTbEofChk51 out -> in TbEofChk52\nTbEofChk52 out -> in TbEofChk53\nTbEofChk53 out -> in TbEofChk54\nTbEofChk54 out -> in TbEofChk55\nTbEofChk55 out -> in TbEofChk56\nTbEofChk56 out -> in TbEofChk57\nTbEofChk57 out -> in TbEofChk58\nTbEofChk58 out -> in TbEofChk59\nTbEofChk59 out -> in TbEofChk60\nTbEofChk60 out -> in1 EofGoM
+TbTopicDone out -> in0 LineDoneM
+TbUnknownRelay out -> in1 LineDoneM
+SetFirstSendS record -> in2 LineDoneM
+TbEAppendDone out -> in3 LineDoneM
+LineDoneM out -> in0 EofGoM
+EofGoM out -> release EofFlagL
+EofGoM out -> in TbEofRelay
+EofFlagL out -> open GateEofKick
+TbEofRelay out -> in EofKickOnce
+EofKickOnce out -> in TbEofGo""")
+    src = src.replace("TbCaseResetDone out -> trigger EofFalseKs", "")
+    src = src.replace("GateEofSuite out -> release EofL", """GateEofSuite out -> in TbSuiteRelay1
+TbSuiteRelay1 out -> in TbSuiteRelay2
+TbSuiteRelay2 out -> in SuiteOnce
+SuiteOnce out -> release EofL""")
+# TbSC4 (the expect-object assembly) fires only after the group ']' lands
+while "TbGrpDone2 out -> in TbSC4" in src:
+    src = src.replace("TbGrpDone2 out -> in TbSC4", "")
+if "GrpCloseBrC2 out -> in TbSC4" not in src:
+    src = src.replace("GrpCloseBrC2 out -> in ExpectsJ", """GrpCloseBrC2 out -> in ExpectsJ
+GrpCloseBrC2 out -> in TbSC4""")
 # KndL (the kind-dispatch latch) never had a value source
 if "TokKindL out -> value KndL" not in src:
     src = src.replace("TbVKick out -> release KndL", """TbVKick out -> release KndL
@@ -1351,6 +1757,13 @@ while "TbCaseResetDone out -> in GateEofInit\nTbCaseResetDone out -> in GateEofS
 open('graphs/recparse2.fbp','w').write(src)
 EOF
 python3 tools/genchains.py >> graphs/recparse2.fbp
+# post-genchains: TbSC4 fires only after the group ']' lands
+while grep -q "TbGrpDone2 out -> in TbSC4" graphs/recparse2.fbp; do
+  sed -i '' '/TbGrpDone2 out -> in TbSC4/d' graphs/recparse2.fbp 2>/dev/null || sed -i '/TbGrpDone2 out -> in TbSC4/d' graphs/recparse2.fbp
+done
+if ! grep -q "GrpCloseBrC2 out -> in TbSC4" graphs/recparse2.fbp; then
+  sed -i '' 's/GrpCloseBrC2 out -> in ExpectsJ/GrpCloseBrC2 out -> in ExpectsJ\nGrpCloseBrC2 out -> in TbSC4/' graphs/recparse2.fbp 2>/dev/null || sed -i 's/GrpCloseBrC2 out -> in ExpectsJ/GrpCloseBrC2 out -> in ExpectsJ\nGrpCloseBrC2 out -> in TbSC4/' graphs/recparse2.fbp
+fi
 node tools/fbp2json.mjs graphs/recparse2.fbp
 python3 tools/portcheck.py
 g++ -std=c++17 -g -I src -I build/_deps/arduinojson-src/src \

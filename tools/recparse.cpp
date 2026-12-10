@@ -278,9 +278,23 @@ int main(int argc, char **argv) {
     network.sendMessageTo(endNode, endPort, Packet::bang());
     network.sendMessageTo(pumpNode, pumpPort, Packet::bang());
     fprintf(stderr, "[trace] end sent, final drain\n");
-    // A fixed tick budget: quiescent ticks are no-ops.
-    for (int tick = 0; tick < 20000; tick++) {
+    // A generous tick budget: the machinery is fully self-paced (EOF waits
+    // for line completions via a relay-delayed done-side check).
+    // Drain until the machinery has been idle for a sustained stretch:
+    // a single idle observation can happen while text/Join buffers pieces
+    // internally, so require several consecutive spaced-out idle ticks.
+    int idleStreak = 0;
+    for (int tick = 0; tick < 20000000; tick++) {
         network.runTick();
+        if (tick % 64 == 63) {
+            if (network.idle()) {
+                if (++idleStreak >= 4) {
+                    break;
+                }
+            } else {
+                idleStreak = 0;
+            }
+        }
     }
 
     for (const std::string &err : capture.errors) {
