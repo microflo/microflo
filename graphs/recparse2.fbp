@@ -1664,7 +1664,6 @@ SeenClrB match -> value SeenL
 TbSCDone out -> in GateKickCont
 TbSCDone out -> in GateKickResume
 GateKickCont out -> in TbCaseCloseDone
-GateKickResume out -> in TbCasePump
 StateL out -> value CnRecL
 StateL out -> value SkipRecL
 StateL out -> value TORecL
