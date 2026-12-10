@@ -401,7 +401,11 @@ def emit():
     # The state reads ride per-close record latches so the pieces fire in
     # order at the kick, not per release.
     E("GateKickCont", "out", "TbCaseCloseDone", "in")
-    E("GateKickResume", "out", "TbCasePump", "in")
+    # the close must NOT pump directly: GateKickResume also kicks the
+    # post-close append (TbKeepKick), and the next line may only be released
+    # after that append completes — else the expect line's dispatch races the
+    # send's VP and cross-latches operands ("above" got the next send's 10).
+    # The append's own completion (SetFirstSendS.record) owns the pump.
     E("StateL", "out", "CnRecL", "value")
     E("StateL", "out", "SkipRecL", "value")
     E("StateL", "out", "TORecL", "value")

@@ -861,6 +861,10 @@ DOp2 out1 -> in TbVPGo""")
 # approx: drop the stale VRawL release (the operand goes to ApproxDelim only)
 src = src.replace("DOp1 out1 -> release VRawL\nOpRestL1 out -> value VRawL\nDOp1 out1 -> in TbApproxKick",
                   "DOp1 out1 -> in TbApproxKick")
+# approx piece must reach the group join like every other op's piece
+if "ApproxFmt out -> in GroupJ" not in src:
+    src = src.replace("ApproxFmt out -> in TbOpDone", """ApproxFmt out -> in GroupJ
+ApproxFmt out -> in TbOpDone""")
 # none path: the VP kicks from the equals default (after the operand settles),
 # never from the raw payload release
 oldNone = "DispOp3 rest -> value VRawL\nEVPayL out -> in TbVPGo"
