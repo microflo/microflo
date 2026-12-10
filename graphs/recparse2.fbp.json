@@ -2304,6 +2304,13 @@
   {
    "data": "x",
    "tgt": {
+    "process": "OpTrueB",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
     "process": "SeenClrC",
     "port": "value"
    }
@@ -2312,13 +2319,6 @@
    "data": "",
    "tgt": {
     "process": "SeenClrB",
-    "port": "expected"
-   }
-  },
-  {
-   "data": "x",
-   "tgt": {
-    "process": "OpTrueB",
     "port": "expected"
    }
   },

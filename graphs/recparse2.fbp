@@ -109,6 +109,9 @@ LineB out -> value DispB
 DispA none -> in TbA0
 TbA0 out -> release LineB
 LineB out -> value DispB
+DispA none -> in TbA0
+TbA0 out -> release LineB
+LineB out -> value DispB
 DispB none -> in TbUnknown
 
 # --- Initial information packets --------------------------------------------------
@@ -202,6 +205,134 @@ DispB none -> in TbUnknown
 '' -> expected OpPendingB
 '' -> value OpNoneC
 '{"~1": ~2}' -> template GenOpFmt
+'x' -> expected OpTrueB
+'x' -> value OpTrueC
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
 'x' -> value SeenClrC
 '' -> expected SeenClrB
 'x' -> expected OpTrueB
@@ -269,6 +400,69 @@ DispB none -> in TbUnknown
 '' -> expected OpPendingB
 '' -> value OpNoneC
 '{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
 'x' -> value SeenClrC
 '' -> expected SeenClrB
 'x' -> value SendTrueC
@@ -390,6 +584,69 @@ DispB none -> in TbUnknown
 '{"~1": ~2}' -> template GenOpFmt
 'x' -> expected OpTrueB
 'x' -> value OpTrueC
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
 'x' -> value SendTrueC
 'x' -> expected SendTrueB
 'x' -> value SendFalseC
@@ -770,6 +1027,69 @@ DispB none -> in TbUnknown
 '' -> expected OpPendingB
 '' -> value OpNoneC
 '{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
 'x' -> value SeenClrC
 '' -> expected SeenClrB
 'x' -> value SendTrueC
@@ -1085,6 +1405,9 @@ DispB none -> in TbUnknown
 'x' -> value PVStartC
 '' -> expected PVStartFalseB
 'x' -> expected PVStartTrueB
+'x' -> value PVStartC
+'' -> expected PVStartFalseB
+'x' -> expected PVStartTrueB
 ':' -> sep PVJ
 ' ' -> prefix PVSS
 '' -> value PVEmpC
@@ -1100,6 +1423,8 @@ DispB none -> in TbUnknown
 'send port must have a value' -> value ErrPVSpaceC
 'Send- outside a Case record' -> value ErrNoCaseC
 'the value is empty' -> value ErrVEmptyC
+'multiple values in one operand' -> value ErrVMultiC
+
 'multiple values in one operand' -> value ErrVMultiC
 
 'multiple values in one operand' -> value ErrVMultiC
@@ -1195,6 +1520,8 @@ ErrVMultiC(flow/Const)
 ErrVNoLitC(flow/Const)
 ErrVMultiC(flow/Const)
 ErrVNoLitC(flow/Const)
+ErrVMultiC(flow/Const)
+ErrVNoLitC(flow/Const)
 TbVSingle(flow/ToBang)
 GateVSingle(flow/Gate)
 TbVEmpty(flow/ToBang)
@@ -1230,6 +1557,13 @@ GatePVPort(flow/Gate)
 GatePVVal(flow/Gate)
 PVPortL(flow/Latch)
 TbPVReset(flow/ToBang)
+TbPVF2(flow/ToBang)
+TbPVF3(flow/ToBang)
+PVStartC(flow/Const)
+PVStartFalseB(math/StrEqual)
+PVStartTrueB(math/StrEqual)
+TogglePVR(logic/Toggle)
+NotPVMode(logic/Not)
 TbPVF2(flow/ToBang)
 TbPVF3(flow/ToBang)
 PVStartC(flow/Const)
@@ -1455,6 +1789,7 @@ VRawL out -> reset CountV
 VRawL out -> reset CountV
 VRawL out -> reset CountV
 VRawL out -> reset CountV
+VRawL out -> reset CountV
 VScan out -> record GKind
 VScan out -> record GVal
 VScan out -> in TbVTok
@@ -1538,6 +1873,7 @@ VCntCmp below -> in TbVEmpty
 TbVEmpty out -> in GateVEmpty
 GateVEmpty out -> trigger ErrVEmptyC
 ErrVEmptyC out -> in1 ErrM
+ErrVMultiC out -> in2 ErrM
 ErrVMultiC out -> in2 ErrM
 ErrVMultiC out -> in2 ErrM
 ErrVMultiC out -> in2 ErrM
@@ -1801,6 +2137,8 @@ DispOp1 none -> in TbNone1
 TbNone1 out -> release Rest1L
 Rest1L out -> value DispOp2
 DispOp1 index -> index DOp1
+# chain via rest latch below
+# chain via rest latch below
 # chain via rest latch below
 # chain via rest latch below
 # chain via rest latch below
@@ -2109,6 +2447,8 @@ SetStepPortsE(msg/SetField)
 SetHasExpectE(msg/SetField)
 SetGrpPortE(msg/SetField)
 SetGrpSecondE(msg/SetField)
+StepPortsEmptyC(flow/Const)
+GrpPortEmptyEC(flow/Const)
 StepPortsEmptyC(flow/Const)
 GrpPortEmptyEC(flow/Const)
 HasExpFalseC(flow/Const)
@@ -3966,6 +4306,431 @@ CaseObjJ done -> in TbCaseFlush2
 StateL out -> value CasesRecL
 # increment via IIP
 # count read once, at the close start
+CasesRecL out -> record GetCases
+CasesRecL out -> record GetCases2
+GetCases value -> a CaseAdd
+
+CaseAdd out -> value SetCases
+GetCases2 value -> value CaseCommaCmp
+GetCases2 value -> in TbCaseCommaBang
+CaseCommaCmp above -> open GateCaseComma
+TbCaseCommaBang out -> in TbCaseCommaBang2
+TbCaseCommaBang2 out -> in GateCaseComma
+GateCaseComma out -> trigger CaseCommaC
+CaseCommaC out -> in CasesJ
+SetCases record -> value StateL
+SetCases record -> release StateL
+SetCases record -> in TbCaseResetKick
+TbCaseResetKick out -> trigger CrKickC
+CrKickC out -> value CaseFalseB
+CaseFalseB match -> value SetCaseOpenF
+StateL out -> record SetCaseOpenF
+CaseFalseB match -> value SetCaseOpenF
+SetCaseOpenF record -> in TbCr2
+TbCr2 out -> trigger TbCr2Ks
+TbCr2Ks out -> value SetCNameE
+SetCaseOpenF record -> record SetCNameE
+SetCNameE record -> in TbCaseResetDone
+EofTrueB match -> in NotEof
+NotEof out -> open GateEofInit
+EofTrueB match -> open GateEofSuite
+GateEofInit out -> in1 CaseInitM
+GateEofSuite out -> release EofL
+MsgRec out -> record SetInit1
+MsgRec out -> in TbInitKick2
+TbInitKick2 out -> trigger InitKickC
+InitKickC out -> value InitFalseB
+InitFalseB match -> value SetInit1
+StateL out -> record SetInit1
+InitFalseB match -> value SetInit1
+SetInit1 record -> in TbI2
+TbI2 out -> trigger TbI2Ks
+TbI2Ks out -> value SetInit2
+SetInit2 record -> in TbI3
+TbI3 out -> trigger TbI3Ks
+TbI3Ks out -> value SetInit3
+SetInit3 record -> in TbI4
+TbI4 out -> trigger TbI4Ks
+TbI4Ks out -> value SetInit4
+SetInit4 record -> in TbI5
+TbI5 out -> trigger TbI5Ks
+TbI5Ks out -> value SetInit5
+SetInit5 record -> in TbI6
+TbI6 out -> trigger TbI6Ks
+TbI6Ks out -> value SetInit6
+SetInit6 record -> in TbI7
+TbI7 out -> trigger TbI7Ks
+TbI7Ks out -> value TbI7B
+TbI7B match -> value SetInit7
+SetInit7 record -> in TbI8
+TbI8 out -> trigger TbI8Ks
+TbI8Ks out -> value TbI8B
+TbI8B match -> value SetInit8
+SetInit8 record -> in TbI9
+TbI9 out -> trigger TbI9Ks
+TbI9Ks out -> value TbI9B
+TbI9B match -> value SetInit9
+SetInit1 record -> record SetInit2
+SetInit2 record -> record SetInit3
+SetInit3 record -> record SetInit4
+SetInit4 record -> record SetInit5
+SetInit5 record -> record SetInit6
+SetInit6 record -> record SetInit7
+SetInit7 record -> record SetInit8
+SetInit8 record -> record SetInit9
+SetInit9 record -> value StateL
+SetInit9 record -> in TbCasePump
+TbSendGo out -> trigger SeenFalseC
+SeenFalseC out -> value SeenFalseB
+SeenFalseB match -> value SeenL
+TbSendGo3 out -> trigger FSKickC
+FSKickC out -> value FSFalseB
+FSFalseB match -> value SetFirstSendS
+StateL out -> record SetFirstSendS
+FSFalseB match -> value SetFirstSendS
+SetFirstSendS record -> in TbCasePump
+
+1 -> expected KickCmp
+0 -> value KickZeroC
+1 -> value KickOneC
+1 -> value KickOneC2
+0 -> threshold StepCntCmp
+',' -> value CommaStepC
+'{' -> value BrO1C
+'}' -> value BrC1C
+0 -> threshold GrpSecondCmp2
+']' -> value GrpCloseBrC2
+'[' -> value GrpOpenBrC2
+'{"out": ' -> value BrO2C
+'}' -> value BrC2C
+'{' -> value CaseBrO
+'"name": ' -> value CaseNameH
+',"skip": ' -> value CaseSkipH
+',"timeout": ' -> value CaseTOH
+',"inputs": [' -> value CaseInputsH
+']' -> value CaseInClose
+',"expect": [' -> value CaseExpectH
+']' -> value CaseExpClose
+'}' -> value CaseBrC
+1 -> value IncOneC
+1 -> value IncOneC2
+0 -> threshold CaseCommaCmp
+',' -> value CaseCommaC
+'x' -> value CrKickC
+'' -> expected CaseFalseB
+'x' -> value InitKickC
+'' -> expected InitFalseB
+'x' -> value SeenFalseC
+'' -> expected SeenFalseB
+'x' -> value FSKickC
+'' -> expected FSFalseB
+'cname' -> key GetCaseName
+'skip' -> key GetCaseSkip
+'timeout' -> key GetCaseTO
+'cases' -> key GetCases
+'cases' -> key GetCases2
+'grpSecond' -> key GetGrpSecond2
+'steps' -> key GetStepCnt
+'steps' -> key GetStepCnt2
+'stepPorts' -> key GetStepPorts2
+'' -> value RVS0
+'steps' -> key SetStepCnt
+'cases' -> key SetCases
+'x' -> value EofTrueKs
+'x' -> expected EofTrueB
+'x' -> value EofFalseKs
+'' -> expected EofFalseB
+',"timeout": ' -> value TOHdrC
+',' -> value CommaStepC2
+'cname' -> key SetCName
+'x' -> value TbCVal2Ks
+'x' -> expected TbCVal2B
+'caseOpen' -> key SetCaseOpen
+0 -> value TbCVal3Ks
+'steps' -> key SetSteps
+0 -> value TbCVal4Ks
+'asserts' -> key SetAsserts
+'x' -> value TbCVal5Ks
+'x' -> expected TbCVal5B
+'firstSend' -> key SetFirstSend
+'x' -> value TbCVal6Ks
+'x' -> expected TbCVal6B
+'firstGroup' -> key SetFirstGroup
+'stepPorts' -> key SetStepPortsR
+'x' -> value TbR2Ks
+'' -> expected TbR2B
+'hasExpect' -> key SetHasExpectR
+'' -> value TbR3Ks
+'grpPort' -> key SetGrpPortR
+'x' -> value TbR4Ks
+'' -> expected TbR4B
+'grpSecond' -> key SetGrpSecondR
+'x' -> value TbR5Ks
+'x' -> expected TbR5B
+'firstSend' -> key SetFirstSendR
+'x' -> value TbR6Ks
+'x' -> expected TbR6B
+'firstGroup' -> key SetFirstGroupR
+'caseOpen' -> key SetCaseOpenF
+'' -> value TbCr2Ks
+'cname' -> key SetCNameE
+'caseOpen' -> key SetInit1
+0 -> value TbI2Ks
+'steps' -> key SetInit2
+0 -> value TbI3Ks
+'asserts' -> key SetInit3
+0 -> value TbI4Ks
+'cases' -> key SetInit4
+'' -> value TbI5Ks
+'stepPorts' -> key SetInit5
+'' -> value TbI6Ks
+'grpPort' -> key SetInit6
+'x' -> value TbI7Ks
+'' -> expected TbI7B
+'grpSecond' -> key SetInit7
+'x' -> value TbI8Ks
+'x' -> expected TbI8B
+'firstSend' -> key SetInit8
+'x' -> value TbI9Ks
+'x' -> expected TbI9B
+'firstGroup' -> key SetInit9
+'firstSend' -> key SetFirstSendS
+KickM out -> in TbKickRelease
+TbKickRelease out -> release KickModeL
+KickModeL out -> value KickCmp
+KickModeL out -> in TbKickChainGo
+KickCmp match -> open GateKickCont
+KickCmp match -> in NotKickC
+NotKickC out -> open GateKickResume
+TbKickChainGo out -> in TbSC0
+GateClose out -> trigger KickZeroC
+KickZeroC out -> value KickModeL
+GateClose out -> in TbKickGo1
+TbKickGo1 out -> in0 KickM
+GateCaseKick out -> trigger KickOneC
+KickOneC out -> value KickModeL
+GateCaseKick out -> in TbKickGo2
+TbKickGo2 out -> in1 KickM
+TbEofCase out -> trigger KickOneC2
+KickOneC2 out -> value KickModeL
+TbEofCase out -> in TbKickGo3
+TbKickGo3 out -> in2 KickM
+StateL out -> record GetCaseOpen
+GetCaseOpen value -> open GateCaseKick
+GetCaseOpen value -> value CaseOpenL
+GetCaseOpen value -> in NotCaseOpen
+NotCaseOpen out -> open GateCaseDirect
+NotCaseOpen out -> open GateEofDirect
+GetCaseOpen value -> open GateEofCase
+D1 out1 -> in TbCaseKick2
+TbCaseKick2 out -> in GateCaseKick
+GateCaseKick out -> in TbKickGo2
+D1 out1 -> in TbCaseDirectKick
+TbCaseDirectKick out -> in GateCaseDirect
+GateCaseDirect out -> in TbCaseDirect
+TbCaseDirect out -> in0 CaseInitM
+TbEof out -> trigger EofTrueKs
+EofTrueKs out -> value EofTrueB
+EofTrueB match -> value EofFlagL
+EofFalseKs out -> value EofFalseB
+EofFalseB match -> value EofFlagL
+TbEofGo out -> in TbEofGo2
+TbEofGo2 out -> in GateEofDirect
+TbEofGo2 out -> in GateEofCase
+GateEofDirect out -> release EofL
+GateEofCase out -> in TbEofCase
+D1r out1 -> value CNameL
+StateL out -> value InitRecL
+TbCaseInitGo out -> release InitRecL
+TbCaseInitGo out -> release CNameL
+CNameL out -> value SetCName
+InitRecL out -> record SetCName
+CaseInitM out -> in TbCaseInitGo
+InitRecL out -> record SetCName
+CNameL out -> value SetCName
+SetCName record -> in TbCVal2
+TbCVal2 out -> trigger TbCVal2Ks
+TbCVal2Ks out -> value TbCVal2B
+TbCVal2B match -> value SetCaseOpen
+SetCaseOpen record -> in TbCVal3
+TbCVal3 out -> trigger TbCVal3Ks
+TbCVal3Ks out -> value SetSteps
+SetSteps record -> in TbCVal4
+TbCVal4 out -> trigger TbCVal4Ks
+TbCVal4Ks out -> value SetAsserts
+SetAsserts record -> in TbCVal5
+TbCVal5 out -> trigger TbCVal5Ks
+TbCVal5Ks out -> value TbCVal5B
+TbCVal5B match -> value SetFirstSend
+SetFirstSend record -> in TbCVal6
+TbCVal6 out -> trigger TbCVal6Ks
+TbCVal6Ks out -> value TbCVal6B
+TbCVal6B match -> value SetFirstGroup
+SetCName record -> record SetCaseOpen
+SetCaseOpen record -> record SetSteps
+SetSteps record -> record SetAsserts
+SetAsserts record -> record SetFirstSend
+SetFirstSend record -> record SetFirstGroup
+SetFirstGroup record -> value StateL
+SetFirstGroup record -> in TbCasePump
+TbCasePump out -> next Src
+StateL out -> record GetStepCnt
+GetStepCnt value -> value StepCntCmp
+StepCntCmp above -> open GateSComma
+StepCntCmp above -> in TbSC0b
+TbSC0b out -> in GateSComma
+GateSComma out -> trigger CommaStepC
+CommaStepC out -> in StepsJ
+TbSC0 out -> trigger BrO1C
+BrO1C out -> in StepsJ
+TbSC0 out -> flush SendsJ
+SendsJ out -> in StepsJ
+SendsJ done -> in TbSC1
+TbSC1 out -> trigger BrC1C
+BrC1C out -> in StepsJ
+TbSC1 out -> in TbSC2
+StateL out -> record GetGrpSecond2
+GetGrpSecond2 value -> value GrpSecondCmp2
+GetGrpSecond2 value -> in NotGrpSecond2
+GrpSecondCmp2 above -> open GateGrpBracket2
+GrpSecondCmp2 above -> open GateGrpClose
+NotGrpSecond2 out -> open GateGrpBare2
+TbSC2 out -> in TbGrpRead2
+TbGrpRead2 out -> in TbGrpBracket2
+TbGrpRead2 out -> in TbGrpBare2
+TbGrpBracket2 out -> in GateGrpBracket2
+TbGrpBare2 out -> in GateGrpBare2
+GateGrpBracket2 out -> trigger GrpOpenBrC2
+GrpOpenBrC2 out -> in ExpectsJ
+GateGrpBracket2 out -> flush GroupJ
+GateGrpBare2 out -> flush GroupJ
+GroupJ out -> in ExpectsJ
+GroupJ done -> in TbGrpDone2
+TbGrpDone2 out -> in TbGrpCloseGo
+TbGrpCloseGo out -> in GateGrpClose
+GateGrpClose out -> trigger GrpCloseBrC2
+GrpCloseBrC2 out -> in ExpectsJ
+TbGrpDone2 out -> in TbSC4
+TbSC0 out -> in TbECommaKick
+TbECommaKick out -> in GateEComma
+StepCntCmp above -> open GateEComma
+GateEComma out -> trigger CommaStepC2
+CommaStepC2 out -> in ExpectsJ2
+TbSC4 out -> trigger BrO2C
+BrO2C out -> in ExpectsJ2
+TbSC4 out -> flush ExpectsJ
+ExpectsJ out -> in ExpectsJ2
+ExpectsJ done -> in TbSC5
+TbSC5 out -> trigger BrC2C
+BrC2C out -> in ExpectsJ2
+TbSC5 out -> in TbSC6
+TbSC6 out -> trigger RVS0
+StateL out -> record SetStepPortsR
+RVS0 out -> value SetStepPortsR
+SetStepPortsR record -> in TbR2
+TbR2 out -> trigger TbR2Ks
+TbR2Ks out -> value TbR2B
+TbR2B match -> value SetHasExpectR
+SetHasExpectR record -> in TbR3
+TbR3 out -> trigger TbR3Ks
+TbR3Ks out -> value SetGrpPortR
+SetGrpPortR record -> in TbR4
+TbR4 out -> trigger TbR4Ks
+TbR4Ks out -> value TbR4B
+TbR4B match -> value SetGrpSecondR
+SetGrpSecondR record -> in TbR5
+TbR5 out -> trigger TbR5Ks
+TbR5Ks out -> value TbR5B
+TbR5B match -> value SetFirstSendR
+SetFirstSendR record -> in TbR6
+TbR6 out -> trigger TbR6Ks
+TbR6Ks out -> value TbR6B
+TbR6B match -> value SetFirstGroupR
+SetStepPortsR record -> record SetHasExpectR
+SetHasExpectR record -> record SetGrpPortR
+SetGrpPortR record -> record SetGrpSecondR
+SetGrpSecondR record -> record SetFirstSendR
+SetFirstSendR record -> record SetFirstGroupR
+SetFirstGroupR record -> in TbStepCntKick
+SetFirstGroupR record -> record SetStepCnt
+SetFirstGroupR record -> record GetStepCnt2
+SetFirstGroupR record -> in TbStepCntKick
+TbStepCntKick out -> trigger IncOneC
+GetStepCnt2 value -> a StepAdd
+IncOneC out -> b StepAdd
+StepAdd out -> value SetStepCnt
+SetStepCnt record -> value StateL
+SetStepCnt record -> release StateL
+SetStepCnt record -> in TbSCDone
+TbSCDone out -> in GateKickCont
+TbSCDone out -> in GateKickResume
+GateKickCont out -> in TbCaseCloseDone
+GateKickResume out -> in TbCasePump
+StateL out -> value CnRecL
+StateL out -> value SkipRecL
+StateL out -> value TORecL
+TbCaseCloseDone out -> trigger CaseBrO
+CaseBrO out -> in CaseObjJ
+TbCaseCloseDone out -> trigger CaseNameH
+CaseNameH out -> in CaseObjJ
+TbCaseCloseDone out -> release CnRecL
+CnRecL out -> record GetCaseName
+GetCaseName value -> in JQcn
+JQcn out -> in CaseObjJ
+JQcn out -> in TbCaseNameDone
+TbCaseNameDone out -> release SkipRecL
+SkipRecL out -> record GetCaseSkip
+GetCaseSkip value -> value SkipVL
+GetCaseSkip value -> in TbCaseSkipGo
+GetCaseSkip missing -> in TbCaseSkipDone
+TbCaseSkipGo out -> trigger CaseSkipH
+CaseSkipH out -> in CaseObjJ
+TbCaseSkipGo out -> release SkipVL
+SkipVL out -> in JQsk
+JQsk out -> in CaseObjJ
+JQsk out -> in TbCaseSkipDone
+TbCaseSkipDone out -> release TORecL
+TORecL out -> record GetCaseTO
+GetCaseTO value -> value TOL
+GetCaseTO value -> in TbCaseTOGo
+GetCaseTO missing -> in TbCaseTODone
+TbCaseTOGo out -> trigger TOHdrC
+TOHdrC out -> in CaseObjJ
+TbCaseTOGo out -> release TOL
+TOL out -> in TOFromInt
+TOFromInt out -> in CaseObjJ
+TOFromInt out -> in TbCaseTODone
+TbCaseTODone out -> trigger CaseInputsH
+CaseInputsH out -> in CaseObjJ
+TbCaseTODone out -> flush StepsJ
+StepsJ out -> in CaseObjJ
+StepsJ done -> in TbCaseInCloseGo
+TbCaseInCloseGo out -> trigger CaseInClose
+CaseInClose out -> in CaseObjJ
+CaseInClose out -> in TbCaseExpectGo
+TbCaseExpectGo out -> in GateExpect
+StepsCmp above -> open GateExpect
+GateExpect out -> trigger CaseExpectH
+CaseExpectH out -> in CaseObjJ
+GateExpect out -> flush ExpectsJ2
+ExpectsJ2 out -> in CaseObjJ
+ExpectsJ2 done -> in TbCaseExpCloseGo
+TbCaseExpCloseGo out -> trigger CaseExpClose
+CaseExpClose out -> in CaseObjJ
+CaseExpClose out -> in TbCaseBrCGo
+TbCaseTODone out -> in TbCaseBrCNoEx
+TbCaseBrCNoEx out -> in GateNoExpect
+GateExpect out -> in NotExpect
+NotExpect out -> open GateNoExpect
+GateNoExpect out -> trigger CaseBrC
+TbCaseBrCGo out -> trigger CaseBrC
+CaseBrC out -> in CaseObjJ
+CaseBrC out -> in TbCaseFlush
+TbCaseFlush out -> flush CaseObjJ
+CaseObjJ out -> in CasesJ
+CaseObjJ done -> in TbCaseFlush2
+StateL out -> value CasesRecL
+# increment via IIP
 CasesRecL out -> record GetCases
 CasesRecL out -> record GetCases2
 GetCases value -> a CaseAdd

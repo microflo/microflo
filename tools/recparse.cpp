@@ -260,18 +260,18 @@ int main(int argc, char **argv) {
 
     // Feed the source in 255-byte chunks (the Str wire cap), pumping after
     // each chunk: one pump drains every complete line buffered so far. A
-    // fixed tick budget per chunk lets the self-paced line loop quiesce
-    // before the next pump (quiescent ticks are no-ops).
+    // Feed the whole source without pumping: the graph's own machinery
+    // (SetInit9/TbTopicDone/SetFirstGroup/TbCasePump) owns line pacing.
+    // Driver pumps per chunk would inject lines mid-chain while earlier
+    // lines are still processing.
     fprintf(stderr, "[trace] feeding source\n");
-    const int kDrainTicks = 4000;
     for (size_t pos = 0; pos < source.size(); pos += 255) {
         const size_t n = source.size() - pos < 255 ? source.size() - pos : 255;
         if (network.sendMessageTo(srcNode, srcPort, Packet::makeStr(source.c_str() + pos, n)) != MicroFlo::ErrorOk) {
             fprintf(stderr, "queue full feeding source\n");
             return 2;
         }
-        network.sendMessageTo(pumpNode, pumpPort, Packet::bang());
-        for (int tick = 0; tick < kDrainTicks; tick++) {
+        for (int tick = 0; tick < 200; tick++) {
             network.runTick();
         }
     }
