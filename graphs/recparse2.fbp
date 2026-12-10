@@ -1959,11 +1959,11 @@ SetInit10 record -> record SetInit11
 SetInit11 record -> value StateL
 SetInit11 record -> in TbCasePump
 '{"out": ' -> value BrO2C
+SetFirstSendS record -> value StateL
+SetFirstSendS record -> release StateL
+SetStepPorts record -> record SetFirstSendS
 '}' -> value BrC2C
 BrO2C out -> in ExpectsJ2
 BrC2C out -> in ExpectsJ2
 TbCaseFlush2 out -> trigger IncOneC2
 IncOneC2 out -> b CaseAdd
-SetFirstSendS record -> value StateL
-SetFirstSendS record -> release StateL
-SetStepPorts record -> record SetFirstSendS

@@ -13713,6 +13713,36 @@
    }
   },
   {
+   "src": {
+    "process": "SetFirstSendS",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetFirstSendS",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "SetStepPorts",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "SetFirstSendS",
+    "port": "record"
+   }
+  },
+  {
    "data": "}",
    "tgt": {
     "process": "BrC2C",
@@ -13757,36 +13787,6 @@
    "tgt": {
     "process": "CaseAdd",
     "port": "b"
-   }
-  },
-  {
-   "src": {
-    "process": "SetFirstSendS",
-    "port": "record"
-   },
-   "tgt": {
-    "process": "StateL",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "SetFirstSendS",
-    "port": "record"
-   },
-   "tgt": {
-    "process": "StateL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "SetStepPorts",
-    "port": "record"
-   },
-   "tgt": {
-    "process": "SetFirstSendS",
-    "port": "record"
    }
   }
  ],
