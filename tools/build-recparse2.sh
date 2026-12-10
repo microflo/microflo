@@ -1146,6 +1146,31 @@ TbPieceDone4 out -> in GateKeepBlock
 CloseL out -> in NotCloseGo
 NotCloseGo out -> open GateKeepBlock
 GateKeepBlock out -> in GateKeepSend""")
+# The step comma fires once per close, not once per count read
+while "StepCntCmp above -> in TbSC0b" in src:
+    src = src.replace("StepCntCmp above -> in TbSC0b", "# comma bang from the close start below")
+if "TbSC0 out -> in TbSC0b" not in src:
+    src = src.replace("TbSC0 out -> flush SendsJ", """TbSC0 out -> in TbSC0b
+TbSC0 out -> flush SendsJ""")
+# Base-graph copy: the comma bang fires from the kick release (once per
+# kick, before the braces), not from the count reads
+while "StepCntCmp above -> in TbSC0b" in src:
+    src = src.replace("StepCntCmp above -> in TbSC0b", "StepCntCmp above -> open GateSComma")
+while "TbSC0 out -> in TbSC0b" in src:
+    src = src.replace("TbSC0 out -> in TbSC0b", "TbKickRelease out -> in TbSC0b")
+# The group-port latch must land in the state (the write-back + release)
+if "SetGrpPort record -> value StateL" not in src:
+    src = src.replace("SetGrpPort record -> record SetGrpSecond", """SetGrpPort record -> value StateL
+SetGrpPort record -> release StateL
+SetGrpPort record -> record SetGrpSecond""")
+    src = src.replace("SetGrpSecond record -> value StateL", "")
+if "SetGrpSecond record -> value StateL" not in src and "SetGrpSecondE record -> value StateL" not in src:
+    src = src.replace("GrpSecondFalseB match -> value SetGrpSecond", """GrpSecondFalseB match -> value SetGrpSecond
+SetGrpSecond record -> value StateL
+SetGrpSecond record -> release StateL""")
+    src = src.replace("GrpSecondTrueB match -> value SetGrpSecond", """GrpSecondTrueB match -> value SetGrpSecond
+SetGrpSecond record -> value StateL
+SetGrpSecond record -> release StateL""")
 # KndL (the kind-dispatch latch) never had a value source
 if "TokKindL out -> value KndL" not in src:
     src = src.replace("TbVKick out -> release KndL", """TbVKick out -> release KndL

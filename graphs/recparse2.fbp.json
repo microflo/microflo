@@ -5588,6 +5588,26 @@
   },
   {
    "src": {
+    "process": "SetGrpSecond",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetGrpSecond",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
     "process": "GrpSecondFalseB",
     "port": "match"
    },
@@ -6864,6 +6884,26 @@
    "tgt": {
     "process": "GrpSecondC",
     "port": "reset"
+   }
+  },
+  {
+   "src": {
+    "process": "SetGrpPort",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetGrpPort",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "release"
    }
   },
   {
@@ -9261,16 +9301,6 @@
   },
   {
    "src": {
-    "process": "StepCntCmp",
-    "port": "above"
-   },
-   "tgt": {
-    "process": "TbSC0b",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
     "process": "TbSC0b",
     "port": "out"
    },
@@ -9316,6 +9346,16 @@
    },
    "tgt": {
     "process": "StepsJ",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbKickRelease",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbSC0b",
     "port": "in"
    }
   },

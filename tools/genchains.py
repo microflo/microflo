@@ -311,7 +311,11 @@ def emit():
     # ---- the step-close chain body -----------------------------------------
     E("StateL", "out", "GetStepCnt", "record")
     E("GetStepCnt", "value", "StepCntCmp", "value")
-    gate("StepCntCmp", "above", "GateSComma", "TbSC0b", [("CommaStepC", "trigger")])
+    # comma fires from the kick release (once per kick, before the braces)
+    E("StepCntCmp", "above", "GateSComma", "open")
+    E("TbKickRelease", "out", "TbSC0b", "in")
+    E("TbSC0b", "out", "GateSComma", "in")
+    E("GateSComma", "out", "CommaStepC", "trigger")
     E("CommaStepC", "out", "StepsJ", "in")
     E("TbSC0", "out", "BrO1C", "trigger")
     E("BrO1C", "out", "StepsJ", "in")
