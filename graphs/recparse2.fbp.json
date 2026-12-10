@@ -13576,26 +13576,6 @@
   },
   {
    "src": {
-    "process": "TbCaseFlush2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "IncOneC2",
-    "port": "trigger"
-   }
-  },
-  {
-   "src": {
-    "process": "IncOneC2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "CaseAdd",
-    "port": "b"
-   }
-  },
-  {
-   "src": {
     "process": "SetInit10",
     "port": "record"
    },
@@ -13662,6 +13642,26 @@
    "tgt": {
     "process": "TbCasePump",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCaseFlush2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "IncOneC2",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "IncOneC2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CaseAdd",
+    "port": "b"
    }
   }
  ],

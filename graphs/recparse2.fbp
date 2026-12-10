@@ -1940,8 +1940,6 @@ SetInit10 record -> value StateL
 'x' -> value TbI11Ks
 '' -> expected TbI11B
 'hasFixture' -> key SetInit11
-TbCaseFlush2 out -> trigger IncOneC2
-IncOneC2 out -> b CaseAdd
 SetInit10 record -> in TbI11
 TbI11 out -> trigger TbI11Ks
 TbI11Ks out -> value TbI11B
@@ -1949,3 +1947,5 @@ TbI11B match -> value SetInit11
 SetInit10 record -> record SetInit11
 SetInit11 record -> value StateL
 SetInit11 record -> in TbCasePump
+TbCaseFlush2 out -> trigger IncOneC2
+IncOneC2 out -> b CaseAdd
