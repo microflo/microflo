@@ -5,3 +5,4 @@ build
 *.autosave
 *.user*
 test/interop/node_modules/
+Testing/
