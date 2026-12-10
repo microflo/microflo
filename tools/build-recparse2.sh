@@ -1092,6 +1092,32 @@ MemFalseC out -> value MemFalseB
 MemFalseB match -> value MemPendingL
 TbCloseBang out -> in GateClose""")
 src = src.replace("SendLineL out -> open GateSDec", "# close decision keyed on MemPendingL alone")
+# Disarm the close-pending flag at every line completion (not only at the
+# close kick): no-close send lines and expect/blank lines must not close.
+if "TbLineDone out -> trigger MemFalseC" not in src:
+    src = src.replace("TbLineDone out -> trigger LineFalseC", """TbLineDone out -> trigger LineFalseC
+TbLineDone out -> trigger MemFalseC""")
+# Clear the seen latch at every line start (stale 'seen' fires the close
+# on lines that never matched)
+if "TbLineDone out -> trigger SeenClrC" not in src:
+    src = src.replace("TbLineDone out -> trigger MemFalseC", """TbLineDone out -> trigger MemFalseC
+TbLineDone out -> trigger SeenClrC""")
+# The membership loop must run once per send line: pump it from the read
+# kick via relays (the text settles first), not from every StateL release.
+oldpump2 = """GetStepPorts value -> text SplitM
+GetStepPorts value -> next SplitM"""
+if oldpump2 in src:
+    src = src.replace(oldpump2, "GetStepPorts value -> text SplitM")
+if "TbMemPump1(flow/ToBang)" not in src:
+    src = src.replace("TbEVPump1(flow/ToBang)", """TbMemPump1(flow/ToBang)
+TbMemPump2(flow/ToBang)
+TbMemPump3(flow/ToBang)
+TbEVPump1(flow/ToBang)""")
+    src = src.replace("TbSendGo2 out -> trigger MemArmC", """TbSendGo2 out -> in TbMemPump1
+TbMemPump1 out -> in TbMemPump2
+TbMemPump2 out -> in TbMemPump3
+TbMemPump3 out -> next SplitM
+TbSendGo2 out -> trigger MemArmC""")
 # KndL (the kind-dispatch latch) never had a value source
 if "TokKindL out -> value KndL" not in src:
     src = src.replace("TbVKick out -> release KndL", """TbVKick out -> release KndL

@@ -700,6 +700,15 @@
   "EVFalseB": {
    "component": "math/StrEqual"
   },
+  "TbMemPump1": {
+   "component": "flow/ToBang"
+  },
+  "TbMemPump2": {
+   "component": "flow/ToBang"
+  },
+  "TbMemPump3": {
+   "component": "flow/ToBang"
+  },
   "TbEVPump1": {
    "component": "flow/ToBang"
   },
@@ -2979,6 +2988,26 @@
    },
    "tgt": {
     "process": "LineFalseC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbLineDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "MemFalseC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbLineDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SeenClrC",
     "port": "trigger"
    }
   },
@@ -6858,6 +6887,46 @@
     "port": "out"
    },
    "tgt": {
+    "process": "TbMemPump1",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbMemPump1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbMemPump2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbMemPump2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbMemPump3",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbMemPump3",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SplitM",
+    "port": "next"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSendGo2",
+    "port": "out"
+   },
+   "tgt": {
     "process": "MemArmC",
     "port": "trigger"
    }
@@ -6890,16 +6959,6 @@
    "tgt": {
     "process": "SplitM",
     "port": "text"
-   }
-  },
-  {
-   "src": {
-    "process": "GetStepPorts",
-    "port": "value"
-   },
-   "tgt": {
-    "process": "SplitM",
-    "port": "next"
    }
   },
   {
