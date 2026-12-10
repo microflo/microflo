@@ -1118,6 +1118,34 @@ TbMemPump1 out -> in TbMemPump2
 TbMemPump2 out -> in TbMemPump3
 TbMemPump3 out -> next SplitM
 TbSendGo2 out -> trigger MemArmC""")
+# Close-vs-append: when the close kicks, the direct append (at the VP
+# completion) must not fire; the post-close append (GateKickResume ->
+# TbKeepKick) owns it. Serial gates: Not(CloseL) then SendLineL.
+if "CloseL(flow/Latch)" not in src:
+    src = src.replace("MemFalseC(flow/Const)", """MemFalseC(flow/Const)
+CloseL(flow/Latch)
+CloseGoC(flow/Const)
+CloseGoB(math/StrEqual)
+NotCloseGo(logic/Not)
+GateKeepBlock(flow/Gate)
+TbPieceDone3(flow/ToBang)
+TbPieceDone4(flow/ToBang)""")
+    src = src.replace("'x' -> value MemFalseC", """'x' -> value MemFalseC
+'x' -> value CloseGoC
+'x' -> expected CloseGoB""")
+    src = src.replace("TbCloseBang out -> trigger MemFalseC", """GateClose out -> trigger CloseGoC
+CloseGoC out -> value CloseGoB
+CloseGoB match -> value CloseL""")
+    src = src.replace("LineFalseB match -> value SendLineL", """LineFalseB match -> value SendLineL
+LineFalseB match -> value CloseL""")
+    src = src.replace("TbPieceDone out -> release SendLineL", """TbPieceDone out -> release CloseL
+TbPieceDone out -> release SendLineL""")
+    src = src.replace("TbPieceDone2 out -> in GateKeepSend", """TbPieceDone2 out -> in TbPieceDone3
+TbPieceDone3 out -> in TbPieceDone4
+TbPieceDone4 out -> in GateKeepBlock
+CloseL out -> in NotCloseGo
+NotCloseGo out -> open GateKeepBlock
+GateKeepBlock out -> in GateKeepSend""")
 # KndL (the kind-dispatch latch) never had a value source
 if "TokKindL out -> value KndL" not in src:
     src = src.replace("TbVKick out -> release KndL", """TbVKick out -> release KndL

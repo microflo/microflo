@@ -94,6 +94,8 @@ def render(skip):
     for (t, p), lit in IIPS.items():
         if lit == "":
             lit = "''"
+        elif lit.startswith("'") and lit.endswith("'"):
+            pass  # pre-quoted string literal: emit as-is
         elif not lit.isdigit():
             lit = f"'{lit}'"
         lines.append(f"{lit} -> {p} {t}")
@@ -172,10 +174,10 @@ def emit():
     SeenFalseC(flow/Const) SeenFalseB(math/StrEqual)
     FSKickC(flow/Const) FSFalseB(math/StrEqual) SetFirstSendS(msg/SetField)
     """)
-    I("KickCmp", "expected", "1")
-    I("KickZeroC", "value", "0")
-    I("KickOneC", "value", "1")
-    I("KickOneC2", "value", "1")
+    I("KickCmp", "expected", "'1'")
+    I("KickZeroC", "value", "'0'")
+    I("KickOneC", "value", "'1'")
+    I("KickOneC2", "value", "'1'")
 
     I("StepCntCmp", "threshold", "0")
     I("CommaStepC", "value", ",")

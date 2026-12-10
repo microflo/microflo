@@ -568,6 +568,27 @@
   "MemFalseC": {
    "component": "flow/Const"
   },
+  "CloseL": {
+   "component": "flow/Latch"
+  },
+  "CloseGoC": {
+   "component": "flow/Const"
+  },
+  "CloseGoB": {
+   "component": "math/StrEqual"
+  },
+  "NotCloseGo": {
+   "component": "logic/Not"
+  },
+  "GateKeepBlock": {
+   "component": "flow/Gate"
+  },
+  "TbPieceDone3": {
+   "component": "flow/ToBang"
+  },
+  "TbPieceDone4": {
+   "component": "flow/ToBang"
+  },
   "MemFalseB": {
    "component": "math/StrEqual"
   },
@@ -2360,6 +2381,20 @@
    }
   },
   {
+   "data": "x",
+   "tgt": {
+    "process": "CloseGoC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "CloseGoB",
+    "port": "expected"
+   }
+  },
+  {
    "data": "",
    "tgt": {
     "process": "MemFalseB",
@@ -3028,6 +3063,16 @@
    },
    "tgt": {
     "process": "SendLineL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "LineFalseB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "CloseL",
     "port": "value"
    }
   },
@@ -4537,6 +4582,16 @@
     "port": "out"
    },
    "tgt": {
+    "process": "CloseL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "TbPieceDone",
+    "port": "out"
+   },
+   "tgt": {
     "process": "SendLineL",
     "port": "release"
    }
@@ -4554,6 +4609,56 @@
   {
    "src": {
     "process": "TbPieceDone2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbPieceDone3",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbPieceDone3",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbPieceDone4",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbPieceDone4",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateKeepBlock",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "CloseL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "NotCloseGo",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "NotCloseGo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateKeepBlock",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "GateKeepBlock",
     "port": "out"
    },
    "tgt": {
@@ -7143,12 +7248,32 @@
   },
   {
    "src": {
-    "process": "TbCloseBang",
+    "process": "GateClose",
     "port": "out"
    },
    "tgt": {
-    "process": "MemFalseC",
+    "process": "CloseGoC",
     "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "CloseGoC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CloseGoB",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "CloseGoB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "CloseL",
+    "port": "value"
    }
   },
   {
@@ -11592,6 +11717,34 @@
    "tgt": {
     "process": "NotEof",
     "port": "in"
+   }
+  },
+  {
+   "data": "1",
+   "tgt": {
+    "process": "KickCmp",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "0",
+   "tgt": {
+    "process": "KickZeroC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "1",
+   "tgt": {
+    "process": "KickOneC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "1",
+   "tgt": {
+    "process": "KickOneC2",
+    "port": "value"
    }
   },
   {
