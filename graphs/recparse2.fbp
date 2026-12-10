@@ -210,7 +210,7 @@ TbMPump(flow/ToBang)
 PortC(flow/Const)
 StrEqM(math/StrEqual)
 SeenL(flow/Latch)
-OrSeen(logic/Or)
+SeenAcc(logic/Sticky)
 TbMDone(flow/ToBang)
 GetHasExpect(msg/GetBool)
 OrClose(logic/Or)
@@ -222,6 +222,8 @@ TbCloseKick(flow/ToBang)
 SetKick0(msg/SetField)
 TbKeepKick(flow/ToBang)
 SendsJ(text/Join)
+EntryJ(text/Join)
+TbEntryFlush(flow/ToBang)
 NotFirstSend(logic/Not)
 GetFirstSend(msg/GetBool)
 TbSendGate(flow/ToBang)
@@ -273,6 +275,9 @@ OpSelB(math/StrEqual)
 TbOpKick(flow/ToBang)
 TbOpKick2(flow/ToBang)
 GenOpFmt(text/Format)
+StepFmt(text/Format)
+TbPortKick(flow/ToBang)
+TbPortKick2(flow/ToBang)
 OpNameL(flow/Latch)
 OpPendingB(math/StrEqual)
 OpNoneC(flow/Const)
@@ -301,7 +306,8 @@ ToggleEVR(logic/Toggle)
 NotEVRMode(logic/Not)
 EVFalseC(flow/Const)
 EVFalseB(math/StrEqual)
-TbMemPump1(flow/ToBang)
+TbMemPump4(flow/ToBang)
+GateMemPump(flow/Gate)
 TbMemPump2(flow/ToBang)
 TbMemPump3(flow/ToBang)
 TbEVPump1(flow/ToBang)
@@ -381,6 +387,7 @@ ApproxDelim(text/Split)
 AppVL(flow/Latch)
 AppEL(flow/Latch)
 TbApproxKick(flow/ToBang)
+TbEqKick(flow/ToBang)
 TbAppF(flow/ToBang)
 TbFieldB(flow/ToBang)
 ApproxDelimE(text/Split)
@@ -905,6 +912,7 @@ FixPieceL out -> in TbTQ
 '' -> expected OpPendingB
 '' -> value OpNoneC
 '{"~1": ~2}' -> template GenOpFmt
+'{~1: ~2}' -> template StepFmt
 'x' -> value SeenClrC
 '' -> expected SeenClrB
 'x' -> value LineFalseC
@@ -982,7 +990,7 @@ FixPieceL out -> in TbTQ
 '|' -> delim SplitM
 'p' -> value PortC
 ': ' -> value ColonSpaceC
-',' -> value CommaSendC
+',' -> sep SendsJ
 'hasExpect' -> key GetHasExpect
 'hasExpect' -> key SetNoExpect
 'send port must have a value' -> value ErrPVSpaceC
@@ -1051,6 +1059,10 @@ TbSendGo out -> trigger OpNoneC
 OpNoneC out -> value OpNameL
 SendTrueC out -> value SendTrueB
 SendTrueB match -> value SendLineL
+MemArmB match -> open GateMemPump
+MemArmB match -> in TbMemPump4
+TbMemPump4 out -> in GateMemPump
+GateMemPump out -> next SplitM
 CaseOpenL out -> open GateSendCase
 TbSendGo out -> in TbSendGate2
 TbSendGate2 out -> in GateSendCase
@@ -1295,9 +1307,7 @@ SEbracket match -> in NotBracket
 NotBracket out -> open GateEquals
 GateEquals out -> trigger OpEqC
 OpEqC out -> value OpNameL
-OpEqC out -> template OpEqFmt
 GateEquals out -> in TbOpEqKick
-OpEqFmt out -> in GroupJ
 DOp1 out1 -> value OpRestL1
 DOp1 out1 -> in TbApproxKick
 TbApproxKick out -> release OpRestL1
@@ -1317,6 +1327,10 @@ TrimE out -> in TbAppGo
 TbAppGo out -> go ApproxFmt
 ApproxFmt out -> in GroupJ
 ApproxFmt out -> in TbOpDone
+DOp1 out0 -> value VRawL
+DOp1 out0 -> in TbEqKick
+TbEqKick out -> trigger OpEqC
+DOp1 out0 -> in TbVPGo
 DOp1 out2 -> value VRawL
 DOp1 out2 -> in TbAbGo
 TbAbGo out -> release OpSelL
@@ -1401,10 +1415,6 @@ PVPortL out -> expected StrEqM
 StateL out -> record GetStepPorts
 GetStepPorts value -> left ConcatP1
 TbSendGo2 out -> release StateL
-TbSendGo2 out -> in TbMemPump1
-TbMemPump1 out -> in TbMemPump2
-TbMemPump2 out -> in TbMemPump3
-TbMemPump3 out -> next SplitM
 TbSendGo2 out -> trigger MemArmC
 MemArmC out -> value MemArmB
 MemArmB match -> value MemPendingL
@@ -1412,9 +1422,9 @@ GetStepPorts value -> text SplitM
 SplitM field -> in TbMPump
 TbMPump out -> next SplitM
 SplitM field -> value StrEqM
-SeenL out -> b OrSeen
-StrEqM match -> a OrSeen
-OrSeen out -> value SeenL
+StrEqM match -> value SeenAcc
+SeenAcc out -> value SeenL
+TbMDone out -> clear SeenAcc
 SplitM done -> in TbMDone
 TbMDone out -> release SeenL
 StateL out -> record GetHasExpect
@@ -1439,12 +1449,10 @@ StateL out -> record GetFirstSend
 GetFirstSend value -> in NotFirstSend
 NotFirstSend out -> open GateFirstSend
 TbKeepKick out -> in GateFirstSend
-GateFirstSend out -> trigger CommaSendC
-CommaSendC out -> in SendsJ
 PVPortL out -> value PortPieceL
 PVPortL out -> in JQsp
 JQsp out -> value PortQuotedL
-PortQuotedL out -> in SendsJ
+PortQuotedL out -> in EntryJ
 TbKeepKick out -> release PortQuotedL
 TbKeepKick2 out -> release PortPieceL
 TbKeepKick out -> in TbKeepKick2
@@ -1454,13 +1462,16 @@ ConcatP1 out -> value SetStepPorts
 SetStepPorts record -> value StateL
 SetStepPorts record -> release StateL
 StateL out -> record SetStepPorts
-ColonSpaceC out -> in SendsJ
+ColonSpaceC out -> in EntryJ
 TbKeepKick2 out -> trigger ColonSpaceC
 TbKeepKick2 out -> in TbKeepKick3
 TbKeepKick3 out -> release VOutL
 VOutL out -> in GateSendPiece
 SendLineL out -> open GateSendPiece
-GateSendPiece out -> in SendsJ
+GateSendPiece out -> in EntryJ
+GateSendPiece out -> in TbEntryFlush
+TbEntryFlush out -> flush EntryJ
+EntryJ out -> in SendsJ
 TbKeepKick3 out -> in TbSendGo3
 StateL out -> record GetStepPorts2
 GetStepPorts2 value -> left ConcatP1
@@ -1475,8 +1486,7 @@ GetStepPorts2 value -> left ConcatP1
 0 -> threshold GrpSecondCmp2
 ']' -> value GrpCloseBrC2
 '[' -> value GrpOpenBrC2
-'{"out": ' -> value BrO2C
-'}' -> value BrC2C
+'{' -> value BrO2C
 '{}' -> value StepEmptyC
 '{' -> value CaseBrO
 '"name": ' -> value CaseNameH
@@ -1714,16 +1724,17 @@ GateStepEmpty out -> trigger StepEmptyC
 StepEmptyC out -> in ExpectsJ2
 TbSC4b out -> in GateStepOut
 GetHasExpect value -> open GateStepOut
+GateStepOut out -> in TbPortKick
+TbPortKick out -> release JQeL
+TbPortKick out -> in TbPortKick2
+TbPortKick2 out -> go StepFmt
 TbSC4b out -> in TbSC4c
 TbSC4c out -> flush ExpectsJ
-GateStepOut out -> trigger BrO2C
-BrO2C out -> in ExpectsJ2
-ExpectsJ out -> in ExpectsJ2
+ExpectsJ out -> v2 StepFmt
+StepFmt out -> in ExpectsJ2
+JQeL out -> v1 StepFmt
 ExpectsJ done -> in TbSC5
-TbSC5 out -> in GateStepBrC
 GetHasExpect value -> open GateStepBrC
-GateStepBrC out -> trigger BrC2C
-BrC2C out -> in ExpectsJ2
 TbSC5 out -> in TbSC6
 TbSC6 out -> trigger RVS0
 StateL out -> record SetStepPortsR
@@ -1947,5 +1958,12 @@ TbI11B match -> value SetInit11
 SetInit10 record -> record SetInit11
 SetInit11 record -> value StateL
 SetInit11 record -> in TbCasePump
+'{"out": ' -> value BrO2C
+'}' -> value BrC2C
+BrO2C out -> in ExpectsJ2
+BrC2C out -> in ExpectsJ2
 TbCaseFlush2 out -> trigger IncOneC2
 IncOneC2 out -> b CaseAdd
+SetFirstSendS record -> value StateL
+SetFirstSendS record -> release StateL
+SetStepPorts record -> record SetFirstSendS

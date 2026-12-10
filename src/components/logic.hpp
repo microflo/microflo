@@ -147,6 +147,36 @@ private:
     bool state_ = false;
 };
 
+// logic/Sticky: set-once boolean with explicit clear. Fires true on any
+// true input and stays true until cleared; each input emits the current
+// state, so downstream latches follow the accumulation.
+const PortMeta StickyPorts[] = {
+    { "value", WireType::Bool, PortDisposition::Trigger },
+    { "clear", WireType::Bang, PortDisposition::Trigger },
+    { "out",   WireType::Bool, PortDisposition::Trigger },
+};
+const ComponentMeta StickyMeta = {
+    "logic/Sticky", "Set-once boolean with explicit clear; emits the accumulated state on every input",
+    2, 1, StickyPorts
+};
+class Sticky : public TriggeredComponent<2> {
+public:
+    Sticky() : TriggeredComponent<2>(StickyMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        if (port == 1) { // clear
+            state_ = false;
+            send(Packet::makeBool(state_), outPortIndex("out"));
+            return;
+        }
+        if (in.asBool()) {
+            state_ = true;
+        }
+        send(Packet::makeBool(state_), outPortIndex("out"));
+    }
+private:
+    bool state_ = false;
+};
+
 } // namespace Components
 } // namespace MicroFlo
 

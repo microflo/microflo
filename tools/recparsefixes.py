@@ -903,6 +903,17 @@ ApproxDelimE(text/Split)
 TrimE(text/Trim)
 TbNext2(flow/ToBang)
 TbSplitGo(flow/ToBang)""")
+if "DOp1 out0 -> value VRawL" not in src:
+    src = src.replace("DOp1 out2 -> value VRawL", """DOp1 out0 -> value VRawL
+DOp1 out0 -> in TbEqKick
+TbEqKick out -> trigger OpEqC
+OpEqC out -> value OpNameL
+DOp1 out0 -> in TbVPGo
+DOp1 out2 -> value VRawL""")
+    src = src.replace("TbApproxKick(flow/ToBang)", "TbApproxKick(flow/ToBang)\nTbEqKick(flow/ToBang)")
+    # the equals op's orphan Format (superseded by the shared GenOpFmt)
+    src = src.replace("OpEqC out -> template OpEqFmt\n", "")
+    src = src.replace("OpEqFmt out -> in GroupJ\n", "")
 # approx piece must reach the group join like every other op's piece
 if "ApproxFmt out -> in GroupJ" not in src:
     src = src.replace("ApproxFmt out -> in TbOpDone", """ApproxFmt out -> in GroupJ
@@ -1368,6 +1379,76 @@ FixPieceL out -> in TbTQ""")
 # lets the topic line clobber the state with a stale pre-init record
 while "SetInit9 record -> in TbCasePump" in src:
     src = src.replace("SetInit9 record -> in TbCasePump", "# init pump moved to SetInit11 (chain end)")
+# the step piece's prefix is the expect port (the group's port), not a
+# hardcoded "out": component datasheets expect on ports like count/missing.
+# The port is read from the state at the step close (before the R-chain
+# resets it); a step with no expects still emits {}.
+# the step piece: one Format '{"~1": ~2}' with v1 = the quoted expect port
+# (JQeL, latched per expect line, untouched by the R-chain reset) and v2 =
+# the step's op pieces; the empty-expect path still emits {}
+# the send pieces: one entry per send (EntryJ), then SendsJ joins the
+# entries with ',' — the sep handles the between-entry commas without the
+# gate-delayed CommaSendC (whose const fired one pass after the port piece,
+# landing commas inside the port entry)
+if "PortQuotedL out -> in EntryJ" not in src:
+    src = src.replace("GateFirstSend out -> trigger CommaSendC\nCommaSendC out -> in SendsJ", "# commas via SendsJ sep (CommaSendC retired)")
+    src = src.replace("PortQuotedL out -> in SendsJ", "PortQuotedL out -> in EntryJ")
+    src = src.replace("ColonSpaceC out -> in SendsJ", "ColonSpaceC out -> in EntryJ")
+    src = src.replace("GateSendPiece out -> in SendsJ", """GateSendPiece out -> in EntryJ
+GateSendPiece out -> in TbEntryFlush
+TbEntryFlush out -> flush EntryJ
+EntryJ out -> in SendsJ""")
+    src = src.replace("SendsJ(text/Join)", "SendsJ(text/Join)\nEntryJ(text/Join)\nTbEntryFlush(flow/ToBang)")
+    src = src.replace("',' -> value CommaSendC", "',' -> sep SendsJ")
+# the membership loop must pump AFTER the send-flag latch (SendTrueB.match)
+# with the fresh stepPorts text: the old relay chain raced the StateL fan-out
+if "SendTrueB match -> in TbMemPump4" not in src:
+    while "TbMemPump3 out -> next SplitM" in src:
+        src = src.replace("TbMemPump3 out -> next SplitM", "# membership pumps from the send flag (below)")
+    src = src.replace("TbSendGo2 out -> in TbMemPump1", "# membership pump entry retired")
+    src = src.replace("TbMemPump1 out -> in TbMemPump2", "")
+    src = src.replace("TbMemPump2 out -> in TbMemPump3", "")
+    src = src.replace("SendTrueB match -> value SendLineL", """SendTrueB match -> value SendLineL
+MemArmB match -> open GateMemPump
+MemArmB match -> in TbMemPump4
+TbMemPump4 out -> in GateMemPump
+GateMemPump out -> next SplitM""")
+    src = src.replace("TbMemPump1(flow/ToBang)", "TbMemPump4(flow/ToBang)\nGateMemPump(flow/Gate)")
+if "StepFmt(text/Format)" not in src:
+    src = src.replace("'{\"out\": ' -> value BrO2C", "'{' -> value BrO2C")
+    src = src.replace("GenOpFmt(text/Format)", "GenOpFmt(text/Format)\nStepFmt(text/Format)\nTbPortKick(flow/ToBang)\nTbPortKick2(flow/ToBang)")
+    src = src.replace("'{\"~1\": ~2}' -> template GenOpFmt", "'{\"~1\": ~2}' -> template GenOpFmt\n'{~1: ~2}' -> template StepFmt", 1)
+    src = src.replace("JQeL(flow/Latch)", "JQeL(flow/Latch)")
+    src = src.replace("JQe out -> value JQeL", "JQe out -> value JQeL")
+    src = src.replace("GetHasExpect value -> open GateStepOut", "GetHasExpect value -> open GateStepOut\nGateStepOut out -> in TbPortKick\nTbPortKick out -> release JQeL\nTbPortKick out -> in TbPortKick2\nTbPortKick2 out -> go StepFmt")
+    src = src.replace("ExpectsJ out -> in ExpectsJ2", "ExpectsJ out -> v2 StepFmt\nStepFmt out -> in ExpectsJ2\nJQeL out -> v1 StepFmt")
+    
+    src = src.replace("GateStepOut out -> trigger BrO2C", "")
+    src = src.replace("BrO2C out -> in ExpectsJ2", "")
+    src = src.replace("TbSC5 out -> in GateStepBrC", "# suffix folded into StepFmt template")
+    src = src.replace("TbSC5 out -> trigger BrC2C", "")
+    src = src.replace("GateStepBrC out -> trigger BrC2C", "")
+    src = src.replace("BrC2C out -> in ExpectsJ2", "")
+    src = src.replace("'}' -> value BrC2C", "")
+while "GateStepOut out -> trigger BrO2C" in src:
+    src = src.replace("GateStepOut out -> trigger BrO2C", "")
+while "BrO2C out -> in ExpectsJ2" in src:
+    src = src.replace("BrO2C out -> in ExpectsJ2", "")
+while "BrC2C out -> in ExpectsJ2" in src:
+    src = src.replace("BrC2C out -> in ExpectsJ2", "")
+while "GateStepBrC out -> trigger BrC2C" in src:
+    src = src.replace("GateStepBrC out -> trigger BrC2C", "")
+while "'}' -> value BrC2C" in src:
+    src = src.replace("'}' -> value BrC2C", "")
+# the membership loop: the OrSeen's b (SeenL.out) only latches at the
+# decision release, so multi-field stepPorts lose the seen flag. A
+# logic/Sticky accumulates the match across the loop's fields; TbMDone
+# clears it for the next line.
+if "StrEqM match -> value SeenAcc" not in src:
+    src = src.replace("StrEqM match -> a OrSeen", "StrEqM match -> value SeenAcc")
+    src = src.replace("OrSeen out -> value SeenL", "SeenAcc out -> value SeenL\nTbMDone out -> clear SeenAcc")
+    src = src.replace("OrSeen(logic/Or)", "SeenAcc(logic/Sticky)")
+    src = src.replace("SeenL out -> b OrSeen", "")
 # EOF sequencing: Src.done fires when the LINE BUFFER empties, which can
 # happen while the last line's op is still processing. Route the EOF kick
 # through line completions gated on the done-flag so it fires only once

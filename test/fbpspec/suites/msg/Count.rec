@@ -1,0 +1,21 @@
+%rec: FbpSpec
+Topic: msg/Count
+
+Case: counts each key occurrence
+Send-key: a
+Expect-count: equals 1
+Send-key: b
+Expect-count: equals 1
+Send-key: a
+Expect-count: equals 2
+
+Case: counts the first occurrence as 1
+Send-key: x
+Expect-count: equals 1
+
+Case: reset clears every key
+Send-key: a
+Expect-count: equals 1
+Send-reset: _
+Send-key: a
+Expect-count: equals 1

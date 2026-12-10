@@ -3,6 +3,9 @@
  * MicroFlo may be freely distributed under the MIT license
  */
 
+#ifndef MICROFLO_IO_H
+#define MICROFLO_IO_H
+
 class NullIO : public IO {
 
 public:
@@ -69,3 +72,4 @@ public:
         MICROFLO_DEBUG(debug, DebugLevelError, DebugIoOperationNotImplemented);
     }
 };
+#endif

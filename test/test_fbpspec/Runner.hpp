@@ -33,6 +33,8 @@
 #include "microflo/microflo.h"
 #include "microflo/component.hpp"
 #include "microflo/msgpack.hpp"
+#include "RecCompiler.hpp"
+extern const char *RECPARSE_GRAPH_JSON;
 #include <ArduinoJson.h>
 #include <stdio.h>
 #include <string.h>
@@ -450,9 +452,16 @@ public:
     int failures = 0;
     int passed = 0;
 
-    // Runs one suite file; returns the number of failed cases
+    // Runs one suite file; returns the number of failed cases.
+    // A .rec datasheet compiles in-process through the embedded recparse2
+    // compiler graph (stage 3: no compiled-JSON snapshot round trip); a
+    // .json suite runs as-is (the pinned volvelle snapshot).
     int runSuiteFile(const char *path)
     {
+        const std::string p = path;
+        if (p.size() > 4 && p.substr(p.size() - 4) == ".rec") {
+            return runRecSuiteFile(path);
+        }
         FILE *f = fopen(path, "rb");
         if (!f) {
             fprintf(stderr, "FBPSPEC: cannot open %s\n", path);
@@ -472,7 +481,63 @@ public:
             fprintf(stderr, "FBPSPEC: parse error in %s: %s\n", path, err.c_str());
             return 1;
         }
-        const char *suiteName = doc["component"] | doc["name"] | "unknown";
+        return runSuiteDoc(doc, doc["component"] | doc["name"] | "unknown");
+    }
+
+    // Compiles a .rec datasheet through the embedded compiler graph and
+    // runs the compiled model. The component resolves from the compiled
+    // model's topic (the recfile datasheet names the component on its
+    // Topic: line); graph-fixture datasheets are not component cases and
+    // fail loudly here rather than being skipped.
+    int runRecSuiteFile(const char *path)
+    {
+        FILE *f = fopen(path, "rb");
+        if (!f) {
+            fprintf(stderr, "FBPSPEC: cannot open %s\n", path);
+            return 1;
+        }
+        fseek(f, 0, SEEK_END);
+        const long size = ftell(f);
+        fseek(f, 0, SEEK_SET);
+        std::vector<char> buf(size + 1);
+        const size_t len = fread(buf.data(), 1, size, f);
+        fclose(f);
+        buf[len] = '\0';
+
+        RecCompiler compiler;
+        const RecCompilerResult compiled = compiler.compile(RECPARSE_GRAPH_JSON, strlen(RECPARSE_GRAPH_JSON),
+                                                            buf.data(), len);
+        for (const std::string &err : compiled.errors) {
+            fprintf(stderr, "FBPSPEC: rec compile error in %s: %s\n", path, err.c_str());
+        }
+        if (!compiled.ok) {
+            return 1;
+        }
+
+        JsonDocument doc;
+        const DeserializationError err = deserializeJson(doc, compiled.suiteJson.c_str(), compiled.suiteJson.size());
+        if (err) {
+            fprintf(stderr, "FBPSPEC: compiled model is not valid JSON in %s: %s\n", path, err.c_str());
+            return 1;
+        }
+        if (!doc["fixture"].isNull()) {
+            fprintf(stderr, "FBPSPEC: %s compiles to a graph-fixture suite; the component runner has no fixture support\n", path);
+            return 1;
+        }
+        const char *component = doc["topic"] | (const char *)0;
+        if (!component) {
+            fprintf(stderr, "FBPSPEC: %s compiles without a topic (component name)\n", path);
+            return 1;
+        }
+        const char *saved = currentComponent_;
+        currentComponent_ = component;
+        const int rc = runSuiteDoc(doc, component);
+        currentComponent_ = saved;
+        return rc;
+    }
+
+    int runSuiteDoc(JsonDocument &doc, const char *suiteName)
+    {
         currentIoState_ = doc["io"];
         int suiteFailures = 0;
         for (JsonVariant caseVar : doc["cases"].as<JsonArray>()) {
@@ -494,8 +559,10 @@ private:
     {
         CaseResult result;
         TestIO io;
-        FixedMessageQueue queue;
-        Network network(&io, &queue, &registry_);
+        // The queue is heap-allocated: 8192 messages x ~520 B is too much for
+        // the main thread's stack frame
+        std::unique_ptr<FixedMessageQueue> queue(new FixedMessageQueue());
+        Network network(&io, queue.get(), &registry_);
 
         // The suite's "io" object scripts the fixture's pin state for the
         // reads: {"digital": {"5": true}, "analog": {"2": 512}}. A case

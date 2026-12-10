@@ -34,6 +34,7 @@ bool registerPureComponents(ComponentRegistry &registry)
     ok &= registry.add(&NotMeta, []() -> Component * { return new Not(); });
     ok &= registry.add(&AndMeta, []() -> Component * { return new And(); });
     ok &= registry.add(&OrMeta, []() -> Component * { return new Or(); });
+    ok &= registry.add(&StickyMeta, []() -> Component * { return new Sticky(); });
     ok &= registry.add(&XorMeta, []() -> Component * { return new Xor(); });
     ok &= registry.add(&ToggleMeta, []() -> Component * { return new Toggle(); });
 

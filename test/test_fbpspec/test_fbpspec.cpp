@@ -32,7 +32,7 @@ static bool fileExists(const char *path)
     return stat(path, &st) == 0 && S_ISREG(st.st_mode);
 }
 
-// Discovers <dir>/<group>/<Component>.json suite files
+// Discovers <dir>/<group>/<Component>.json suite files and .rec datasheets
 static std::vector<std::string> discoverSuites(const std::string &root)
 {
     std::vector<std::string> suites;
@@ -58,6 +58,8 @@ static std::vector<std::string> discoverSuites(const std::string &root)
         while ((entry = readdir(gd)) != 0) {
             const std::string file = entry->d_name;
             if (file.length() > 5 && file.substr(file.length() - 5) == ".json") {
+                suites.push_back(groupDir + "/" + file);
+            } else if (file.length() > 4 && file.substr(file.length() - 4) == ".rec") {
                 suites.push_back(groupDir + "/" + file);
             }
         }
@@ -90,21 +92,27 @@ int main(int argc, char **argv)
 
     FbpSpec::Runner runner(registry);
     for (const std::string &suite : suites) {
-        // Suite-level component name applies to all its cases
-        FILE *f = fopen(suite.c_str(), "rb");
-        if (!f) {
-            continue;
-        }
-        fseek(f, 0, SEEK_END);
-        const long size = ftell(f);
-        fseek(f, 0, SEEK_SET);
-        std::vector<char> buf(size + 1);
-        const size_t len = fread(buf.data(), 1, size, f);
-        fclose(f);
-        buf[len] = '\0';
-        JsonDocument doc;
-        if (!deserializeJson(doc, buf.data(), len)) {
-            runner.currentComponent_ = doc["component"] | (const char *)0;
+        // Suite-level component name applies to all its cases (the JSON
+        // suites carry one; a .rec datasheet names the component on its
+        // Topic: line and the runner resolves it from the compiled model)
+        if (suite.size() <= 4 || suite.substr(suite.size() - 4) != ".rec") {
+            FILE *f = fopen(suite.c_str(), "rb");
+            if (!f) {
+                continue;
+            }
+            fseek(f, 0, SEEK_END);
+            const long size = ftell(f);
+            fseek(f, 0, SEEK_SET);
+            std::vector<char> buf(size + 1);
+            const size_t len = fread(buf.data(), 1, size, f);
+            fclose(f);
+            buf[len] = '\0';
+            JsonDocument doc;
+            if (!deserializeJson(doc, buf.data(), len)) {
+                runner.currentComponent_ = doc["component"] | (const char *)0;
+            }
+        } else {
+            runner.currentComponent_ = 0;
         }
         runner.runSuiteFile(suite.c_str());
     }

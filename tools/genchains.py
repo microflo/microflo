@@ -366,7 +366,7 @@ def emit():
     # E("TbSC4", "out", "BrO2C", "trigger")
     E("BrO2C", "out", "ExpectsJ2", "in")
     # E("TbSC4", "out", "ExpectsJ", "flush")  # staged via TbSC4c (hasExpect-gated braces)
-    E("ExpectsJ", "out", "ExpectsJ2", "in")
+    # E("ExpectsJ", "out", "ExpectsJ2", "in")  # StepFmt folds the piece
     E("ExpectsJ", "done", "TbSC5", "in")
     # E("TbSC5", "out", "BrC2C", "trigger")  # gated on hasExpect
     E("BrC2C", "out", "ExpectsJ2", "in")
@@ -541,8 +541,13 @@ def emit():
     E("TbSendGo3", "out", "FSKickC", "trigger")
     E("FSKickC", "out", "FSFalseB", "value")
     E("FSFalseB", "match", "SetFirstSendS", "value")
-    chain("StateL", ("SetFirstSendS", "FSFalseB", "match", "firstSend"), [],
-          final=("TbCasePump", "in"))
+    # the write-back must land BEFORE the pump: the next line's membership
+    # reads the fresh firstSend=false to decide the step comma
+    E("SetFirstSendS", "record", "StateL", "value")
+    E("SetFirstSendS", "record", "StateL", "release")
+    # the record source is the append output, not the fan-out (stale records)
+    E("SetStepPorts", "record", "SetFirstSendS", "record")
+    E("SetFirstSendS", "record", "TbCasePump", "in")
 
 
 if __name__ == "__main__":

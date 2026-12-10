@@ -78,6 +78,8 @@ inline void deliveryTraceFn(const Component *src, MicroFlo::PortId srcPort,
         snprintf(val, sizeof(val), " BOOL[%d]", (int)pkg.asBool());
     } else if (pkg.isBang()) {
         snprintf(val, sizeof(val), " BANG");
+    } else if (pkg.isBytes()) {
+        snprintf(val, sizeof(val), " BYTES[%zu]", (size_t)pkg.bytesLength());
     }
     fprintf(stderr, "[edge] %s -> %s%s\n", slabel, tlabel, val);
 }
@@ -102,20 +104,21 @@ public:
         const bool edgeTrace = getenv("MF_EDGE") != 0;
         const bool sendTrace = getenv("MF_TRACE") != 0;
 
-        // The queue is heap-allocated: 8192 messages x ~520 B/packet exceeds
-        // a reasonable stack frame.
+        // The queue and network are heap-allocated: 8192 messages x ~520 B/packet
+        // and the Network's node/edge tables together exceed the main thread's
+        // default stack on embedded-style runners.
         std::unique_ptr<FixedMessageQueue> queue(new FixedMessageQueue());
         NullIO io;
         ComponentRegistry registry;
-        Network network(&io, queue.get(), &registry);
-        network.setNotificationHandler(this);
+        std::unique_ptr<Network> network(new Network(&io, queue.get(), &registry));
+        network->setNotificationHandler(this);
         if (!registerPureComponents(registry)) {
             result.errors.push_back("component registration failed");
             return result;
         }
 
         Packet error;
-        GraphLoader loader(network);
+        GraphLoader loader(*network);
         if (loader.load(graphJson, graphLen, error) != MicroFlo::ErrorOk) {
             result.errors.push_back(loadErrorText(error));
             return result;
@@ -127,7 +130,7 @@ public:
         }
         recparse_detail::traceNames() = nodeNames;
         Network::deliveryTrace = edgeTrace ? &recparse_detail::deliveryTraceFn : 0;
-        if (network.start() != MicroFlo::ErrorOk) {
+        if (network->start() != MicroFlo::ErrorOk) {
             result.errors.push_back("network start failed");
             return result;
         }
@@ -135,25 +138,25 @@ public:
         MicroFlo::NodeId srcNode = 0, endNode = 0, pumpNode = 0;
         MicroFlo::PortId srcPort = 0, endPort = 0, pumpPort = 0;
         bool isOut = false;
-        if (!exportPort(network, "source", &srcNode, &srcPort, &isOut)
-            || !exportPort(network, "end", &endNode, &endPort, &isOut)
-            || !exportPort(network, "pump", &pumpNode, &pumpPort, &isOut)) {
+        if (!exportPort(*network, "source", &srcNode, &srcPort, &isOut)
+            || !exportPort(*network, "end", &endNode, &endPort, &isOut)
+            || !exportPort(*network, "pump", &pumpNode, &pumpPort, &isOut)) {
             result.errors.push_back("compiler graph lacks the source/end/pump exports");
             return result;
         }
-        if (exportPort(network, "out", &outNodeId_, &outPortId_, &isOut) && isOut) {
-            network.subscribeToPort(outNodeId_, outPortId_, true);
+        if (exportPort(*network, "out", &outNodeId_, &outPortId_, &isOut) && isOut) {
+            network->subscribeToPort(outNodeId_, outPortId_, true);
             donePortId_ = outPortId_ + 1;
-            network.subscribeToPort(outNodeId_, donePortId_, true);
+            network->subscribeToPort(outNodeId_, donePortId_, true);
         }
-        if (exportPort(network, "errorText", &errNodeId_, &errPortId_, &isOut) && isOut) {
-            network.subscribeToPort(errNodeId_, errPortId_, true);
+        if (exportPort(*network, "errorText", &errNodeId_, &errPortId_, &isOut) && isOut) {
+            network->subscribeToPort(errNodeId_, errPortId_, true);
         }
         // Spiral-guard telemetry: subscribe to every outport so the capture
         // sees the full packet stream (NodeId is uint8_t: 256 nodes max)
         for (int n = 0; n < 256; n++) {
             for (int p = 0; p < 8; p++) {
-                network.subscribeToPort((MicroFlo::NodeId)n, (MicroFlo::PortId)p, true);
+                network->subscribeToPort((MicroFlo::NodeId)n, (MicroFlo::PortId)p, true);
             }
         }
 
@@ -161,17 +164,17 @@ public:
         // (SetInit11/TbTopicDone/SetFirstGroup/TbCasePump) owns line pacing.
         for (size_t pos = 0; pos < sourceLen; pos += 255) {
             const size_t n = sourceLen - pos < 255 ? sourceLen - pos : 255;
-            if (network.sendMessageTo(srcNode, srcPort, Packet::makeStr(source + pos, n))
+            if (network->sendMessageTo(srcNode, srcPort, Packet::makeStr(source + pos, n))
                 != MicroFlo::ErrorOk) {
                 result.errors.push_back("queue full feeding source");
                 return result;
             }
             for (int tick = 0; tick < 200; tick++) {
-                network.runTick();
+                network->runTick();
             }
         }
-        network.sendMessageTo(endNode, endPort, Packet::bang());
-        network.sendMessageTo(pumpNode, pumpPort, Packet::bang());
+            network->sendMessageTo(endNode, endPort, Packet::bang());
+            network->sendMessageTo(pumpNode, pumpPort, Packet::bang());
         // A generous tick budget: the machinery is fully self-paced (EOF
         // waits for line completions via a relay-delayed done-side check).
         // Drain until the machinery has been idle for a sustained stretch:
@@ -180,9 +183,9 @@ public:
         // idle ticks.
         int idleStreak = 0;
         for (int tick = 0; tick < 20000000; tick++) {
-            network.runTick();
+            network->runTick();
             if (tick % 64 == 63) {
-                if (network.idle()) {
+                if (network->idle()) {
                     if (++idleStreak >= 16) {
                         break;
                     }
