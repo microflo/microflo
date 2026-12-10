@@ -696,6 +696,85 @@ for old in ["TbVQ2 out -> go OpAbFmt", "TbOpBeQ out -> go OpBeFmt",
             "TbOpEqKick out -> release ExpPieceL", "ExpPieceL out -> v1 OpEqFmt",
             "TbOpEqKick out -> go OpEqFmt"]:
     src = src.replace(old, "# legacy kick removed")
+# EOF flag: a latched Bool read at every case reset (not just at EOF)
+if "TbCaseResetDone out -> release EofFlagL" not in src:
+    src = src.replace("EofTrueB match -> value EofFlagL", """EofTrueB match -> value EofFlagL
+EofFalseB match -> value EofFlagL
+TbCaseResetDone out -> release EofFlagL""")
+    src = src.replace("EofTrueB match -> in NotEof", """EofFlagL out -> in NotEof
+EofFlagL out -> open GateEofInit
+EofFlagL out -> open GateEofSuite""")
+if "TbInitKick2 out -> trigger EofFalseKs" not in src:
+    src = src.replace("EofTrueB match -> value EofFlagL", """EofTrueB match -> value EofFlagL
+TbInitKick2 out -> trigger EofFalseKs
+TbCaseResetDone out -> trigger EofFalseKs
+EofFalseKs out -> value EofFalseB
+EofFalseB match -> value EofFlagL""")
+if "TbResetRelay(flow/ToBang)" not in src:
+    src = src.replace("NotEof(logic/Not)", "TbResetRelay(flow/ToBang)\nNotEof(logic/Not)")
+while "TbCaseResetDone out -> in GateEofInit\nTbCaseResetDone out -> in GateEofSuite" in src:
+    src = src.replace("TbCaseResetDone out -> in GateEofInit\nTbCaseResetDone out -> in GateEofSuite", "")
+if "TbCaseResetDone out -> in TbResetRelay" not in src:
+    src = src.replace("TbCaseResetDone out -> release EofFlagL", """TbCaseResetDone out -> release EofFlagL
+TbCaseResetDone out -> in TbResetRelay
+TbResetRelay out -> in GateEofInit
+TbResetRelay out -> in GateEofSuite""")
+if "TbResetRelay2(flow/ToBang)" not in src:
+    src = src.replace("TbResetRelay(flow/ToBang)", "TbResetRelay(flow/ToBang)\nTbResetRelay2(flow/ToBang)")
+    src = src.replace("TbResetRelay out -> in GateEofInit\nTbResetRelay out -> in GateEofSuite", """TbResetRelay out -> in TbResetRelay2
+TbResetRelay2 out -> in GateEofInit
+TbResetRelay2 out -> in GateEofSuite""")
+if "TbResetRelay2(flow/ToBang)" not in src:
+    src = src.replace("TbResetRelay(flow/ToBang)", "TbResetRelay(flow/ToBang)\nTbResetRelay2(flow/ToBang)")
+    src = src.replace("TbResetRelay out -> in GateEofInit\nTbResetRelay out -> in GateEofSuite", """TbResetRelay out -> in TbResetRelay2
+TbResetRelay2 out -> in GateEofInit
+TbResetRelay2 out -> in GateEofSuite""")
+# The VP runs on the dispatch rest (the operand after the op, or the whole
+# payload when none); the Demuxes route the operand to the op kickers
+if "DispOp3 rest -> value VRawL" not in src:
+    src = src.replace("EVPayL out -> value VRawL", "DispOp3 rest -> value VRawL")
+    src = src.replace("DispOp2 rest -> value DispOp3", """DispOp1 rest -> in DOp1
+DispOp2 rest -> in DOp2
+DispOp2 rest -> value DispOp3
+DispOp3 rest -> in DOp3""")
+# The dispatch chain proceeds only when no op matched
+for old in ["DispOp1 rest -> value DispOp2", "DispOp2 rest -> value DispOp3"]:
+    src = src.replace(old, "")
+if "DispOp1 none -> value DispOp2" not in src:
+    src = src.replace("DispOp1 index -> index DOp1", """DispOp1 index -> index DOp1
+DispOp1 none -> value DispOp2
+DispOp2 none -> value DispOp3""")
+# The none path must carry the rest through a latch, not a Bang
+for n in ["DispOp1", "DispOp2", "DispOp3"]:
+    src = src.replace(f"{n} none -> value DispOp2", f"# chain via rest latch below")
+src = src.replace("DispOp1 none -> value DispOp3", "# chain via rest latch below")
+src = src.replace("DispOp2 none -> value DispOp3", "# chain via rest latch below")
+if "Rest1L(flow/Latch)" not in src:
+    src = src.replace("DOp3(flow/Demux)", """Rest1L(flow/Latch)
+Rest2L(flow/Latch)
+Rest3L(flow/Latch)
+DOp3(flow/Demux)""")
+    src = src.replace("DispOp1 index -> index DOp1", """DispOp1 rest -> value Rest1L
+DispOp1 none -> release Rest1L
+Rest1L out -> value DispOp2
+DispOp1 index -> index DOp1""")
+    src = src.replace("DispOp2 index -> index DOp2", """DispOp2 rest -> value Rest2L
+DispOp2 none -> release Rest2L
+Rest2L out -> value DispOp3
+DispOp2 index -> index DOp2""")
+    src = src.replace("DispOp3 index -> index DOp3", """DispOp3 rest -> value Rest3L
+DispOp3 none -> release Rest3L
+Rest3L out -> value SEbracket
+DispOp3 index -> index DOp3""")
+    src = src.replace("DispOp3 rest -> value SEbracket", "# SEbracket fed via Rest3L")
+if "TbNone1(flow/ToBang)" not in src:
+    src = src.replace("Rest3L(flow/Latch)", """Rest3L(flow/Latch)
+TbNone1(flow/ToBang)
+TbNone2(flow/ToBang)
+TbNone3(flow/ToBang)""")
+    src = src.replace("DispOp1 none -> release Rest1L", "DispOp1 none -> in TbNone1\nTbNone1 out -> release Rest1L")
+    src = src.replace("DispOp2 none -> release Rest2L", "DispOp2 none -> in TbNone2\nTbNone2 out -> release Rest2L")
+    src = src.replace("DispOp3 none -> release Rest3L", "DispOp3 none -> in TbNone3\nTbNone3 out -> release Rest3L")
 # KndL (the kind-dispatch latch) never had a value source
 if "TokKindL out -> value KndL" not in src:
     src = src.replace("TbVKick out -> release KndL", """TbVKick out -> release KndL
@@ -865,6 +944,9 @@ if "TbEVF2(flow/ToBang)" not in src:
     src = src.replace("TbEVFBang out -> next EVS", """TbEVF out -> in TbEVF2
 TbEVF2 out -> in TbEVF3
 TbEVF3 out -> next EVS""")
+# final sweep: remove any direct EOF-gate kicks reintroduced by later edits
+while "TbCaseResetDone out -> in GateEofInit\nTbCaseResetDone out -> in GateEofSuite" in src:
+    src = src.replace("TbCaseResetDone out -> in GateEofInit\nTbCaseResetDone out -> in GateEofSuite", "")
 open('graphs/recparse2.fbp','w').write(src)
 EOF
 python3 tools/genchains.py >> graphs/recparse2.fbp

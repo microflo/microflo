@@ -781,6 +781,24 @@
   "DOp2": {
    "component": "flow/Demux"
   },
+  "Rest1L": {
+   "component": "flow/Latch"
+  },
+  "Rest2L": {
+   "component": "flow/Latch"
+  },
+  "Rest3L": {
+   "component": "flow/Latch"
+  },
+  "TbNone1": {
+   "component": "flow/ToBang"
+  },
+  "TbNone2": {
+   "component": "flow/ToBang"
+  },
+  "TbNone3": {
+   "component": "flow/ToBang"
+  },
   "DOp3": {
    "component": "flow/Demux"
   },
@@ -1329,6 +1347,12 @@
   },
   "KickZeroC": {
    "component": "flow/Const"
+  },
+  "TbResetRelay": {
+   "component": "flow/ToBang"
+  },
+  "TbResetRelay2": {
+   "component": "flow/ToBang"
   },
   "NotEof": {
    "component": "logic/Not"
@@ -2187,16 +2211,16 @@
    }
   },
   {
-   "data": "",
+   "data": "x",
    "tgt": {
-    "process": "OpSelB",
+    "process": "OpTrueB",
     "port": "expected"
    }
   },
   {
-   "data": "x",
+   "data": "",
    "tgt": {
-    "process": "OpTrueB",
+    "process": "OpSelB",
     "port": "expected"
    }
   },
@@ -4810,8 +4834,8 @@
   },
   {
    "src": {
-    "process": "EVPayL",
-    "port": "out"
+    "process": "DispOp3",
+    "port": "rest"
    },
    "tgt": {
     "process": "VRawL",
@@ -5241,6 +5265,46 @@
   {
    "src": {
     "process": "DispOp1",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "Rest1L",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispOp1",
+    "port": "none"
+   },
+   "tgt": {
+    "process": "TbNone1",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbNone1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "Rest1L",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "Rest1L",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DispOp2",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispOp1",
     "port": "index"
    },
    "tgt": {
@@ -5250,11 +5314,41 @@
   },
   {
    "src": {
-    "process": "DispOp1",
+    "process": "DispOp2",
     "port": "rest"
    },
    "tgt": {
+    "process": "Rest2L",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
     "process": "DispOp2",
+    "port": "none"
+   },
+   "tgt": {
+    "process": "TbNone2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbNone2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "Rest2L",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "Rest2L",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DispOp3",
     "port": "value"
    }
   },
@@ -5270,11 +5364,71 @@
   },
   {
    "src": {
+    "process": "DispOp1",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "DOp1",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
     "process": "DispOp2",
     "port": "rest"
    },
    "tgt": {
+    "process": "DOp2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
     "process": "DispOp3",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "DOp3",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "DispOp3",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "Rest3L",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DispOp3",
+    "port": "none"
+   },
+   "tgt": {
+    "process": "TbNone3",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbNone3",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "Rest3L",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "Rest3L",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SEbracket",
     "port": "value"
    }
   },
@@ -5286,16 +5440,6 @@
    "tgt": {
     "process": "DOp3",
     "port": "index"
-   }
-  },
-  {
-   "src": {
-    "process": "DispOp3",
-    "port": "rest"
-   },
-   "tgt": {
-    "process": "SEbracket",
-    "port": "value"
    }
   },
   {
@@ -8143,6 +8287,26 @@
   },
   {
    "src": {
+    "process": "TbInitKick2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofFalseKs",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCaseResetDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofFalseKs",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
     "process": "EofFalseKs",
     "port": "out"
    },
@@ -8159,6 +8323,56 @@
    "tgt": {
     "process": "EofFlagL",
     "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCaseResetDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofFlagL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCaseResetDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbResetRelay",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbResetRelay",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbResetRelay2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbResetRelay2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateEofInit",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbResetRelay2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateEofSuite",
+    "port": "in"
    }
   },
   {
@@ -10430,32 +10644,32 @@
   },
   {
    "src": {
-    "process": "TbCaseResetDone",
+    "process": "EofFlagL",
     "port": "out"
-   },
-   "tgt": {
-    "process": "GateEofInit",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TbCaseResetDone",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "GateEofSuite",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "EofTrueB",
-    "port": "match"
    },
    "tgt": {
     "process": "NotEof",
     "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "EofFlagL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateEofInit",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "EofFlagL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateEofSuite",
+    "port": "open"
    }
   },
   {
@@ -11036,26 +11250,6 @@
    "tgt": {
     "process": "NotExpect",
     "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "EofFlagL",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "NotEof",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "EofFlagL",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "GateEofSuite",
-    "port": "open"
    }
   }
  ],

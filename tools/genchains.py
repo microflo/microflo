@@ -485,8 +485,6 @@ def emit():
     chain("StateL", ("SetCaseOpenF", "CaseFalseB", "match", "caseOpen"), [
         ("TbCr2", ("str", ""), "SetCNameE", "cname"),
     ], final=("TbCaseResetDone", "in"))
-    E("TbCaseResetDone", "out", "GateEofInit", "in")
-    E("TbCaseResetDone", "out", "GateEofSuite", "in")
     E("EofFlagL", "out", "NotEof", "in")
     E("NotEof", "out", "GateEofInit", "open")
     E("EofFlagL", "out", "GateEofSuite", "open")
