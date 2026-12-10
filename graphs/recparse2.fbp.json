@@ -1159,7 +1159,19 @@
   "TbAppF": {
    "component": "flow/ToBang"
   },
-  "TbAppF2": {
+  "TbFieldB": {
+   "component": "flow/ToBang"
+  },
+  "ApproxDelimE": {
+   "component": "text/Split"
+  },
+  "TrimE": {
+   "component": "text/Trim"
+  },
+  "TbNext2": {
+   "component": "flow/ToBang"
+  },
+  "TbSplitGo": {
    "component": "flow/ToBang"
   },
   "TbAppGo": {
@@ -1397,6 +1409,27 @@
    "component": "flow/Const"
   },
   "BrC2C": {
+   "component": "flow/Const"
+  },
+  "GateStepOut": {
+   "component": "flow/Gate"
+  },
+  "GateStepBrC": {
+   "component": "flow/Gate"
+  },
+  "GateStepEmpty": {
+   "component": "flow/Gate"
+  },
+  "NotHasExpect": {
+   "component": "logic/Not"
+  },
+  "TbSC4b": {
+   "component": "flow/ToBang"
+  },
+  "TbSC4c": {
+   "component": "flow/ToBang"
+  },
+  "StepEmptyC": {
    "component": "flow/Const"
   },
   "BrO1C": {
@@ -2063,6 +2096,18 @@
    "component": "flow/ToBang"
   },
   "TrueSrcC": {
+   "component": "flow/Const"
+  },
+  "SetInit10": {
+   "component": "msg/SetField"
+  },
+  "TbI10": {
+   "component": "flow/ToBang"
+  },
+  "TbI10B": {
+   "component": "math/StrEqual"
+  },
+  "TbI10Ks": {
    "component": "flow/Const"
   }
  },
@@ -6956,6 +7001,16 @@
     "port": "out1"
    },
    "tgt": {
+    "process": "OpRestL1",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "DOp1",
+    "port": "out1"
+   },
+   "tgt": {
     "process": "TbApproxKick",
     "port": "in"
    }
@@ -6981,8 +7036,35 @@
    }
   },
   {
+   "data": " +",
+   "tgt": {
+    "process": "ApproxDelim",
+    "port": "delim"
+   }
+  },
+  {
    "src": {
-    "process": "TbApproxKick",
+    "process": "OpRestL1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ApproxDelimE",
+    "port": "text"
+   }
+  },
+  {
+   "src": {
+    "process": "OpRestL1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbSplitGo",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSplitGo",
     "port": "out"
    },
    "tgt": {
@@ -6996,36 +7078,6 @@
     "port": "field"
    },
    "tgt": {
-    "process": "AppVL",
-    "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "ApproxDelim",
-    "port": "field"
-   },
-   "tgt": {
-    "process": "TbAppF",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TbAppF",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "AppVL",
-    "port": "release"
-   }
-  },
-  {
-   "src": {
-    "process": "AppVL",
-    "port": "out"
-   },
-   "tgt": {
     "process": "ApproxFmt",
     "port": "v1"
    }
@@ -7036,8 +7088,8 @@
     "port": "field"
    },
    "tgt": {
-    "process": "AppEL",
-    "port": "value"
+    "process": "ApproxDelimE",
+    "port": "delim"
    }
   },
   {
@@ -7046,23 +7098,50 @@
     "port": "field"
    },
    "tgt": {
-    "process": "TbAppF2",
+    "process": "TbFieldB",
     "port": "in"
    }
   },
   {
    "src": {
-    "process": "TbAppF2",
+    "process": "TbFieldB",
     "port": "out"
    },
    "tgt": {
-    "process": "AppEL",
-    "port": "release"
+    "process": "TbNext2",
+    "port": "in"
    }
   },
   {
    "src": {
-    "process": "AppEL",
+    "process": "TbNext2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ApproxDelimE",
+    "port": "next"
+   }
+  },
+  {
+   "src": {
+    "process": "ApproxDelimE",
+    "port": "field"
+   },
+   "tgt": {
+    "process": "TrimE",
+    "port": "in"
+   }
+  },
+  {
+   "data": "/ +/-",
+   "tgt": {
+    "process": "TrimE",
+    "port": "chars"
+   }
+  },
+  {
+   "src": {
+    "process": "TrimE",
     "port": "out"
    },
    "tgt": {
@@ -7072,8 +7151,8 @@
   },
   {
    "src": {
-    "process": "ApproxDelim",
-    "port": "done"
+    "process": "TrimE",
+    "port": "out"
    },
    "tgt": {
     "process": "TbAppGo",
@@ -7088,6 +7167,16 @@
    "tgt": {
     "process": "ApproxFmt",
     "port": "go"
+   }
+  },
+  {
+   "src": {
+    "process": "ApproxFmt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GroupJ",
+    "port": "in"
    }
   },
   {
@@ -8658,6 +8747,13 @@
    "data": "}",
    "tgt": {
     "process": "BrC2C",
+    "port": "value"
+   }
+  },
+  {
+   "data": "{}",
+   "tgt": {
+    "process": "StepEmptyC",
     "port": "value"
    }
   },
@@ -10656,6 +10752,106 @@
     "port": "out"
    },
    "tgt": {
+    "process": "TbSC4b",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSC4",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateStepEmpty",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GetHasExpect",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "NotHasExpect",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "NotHasExpect",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateStepEmpty",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "GateStepEmpty",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "StepEmptyC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "StepEmptyC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ExpectsJ2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSC4b",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateStepOut",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GetHasExpect",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "GateStepOut",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSC4b",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbSC4c",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbSC4c",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "ExpectsJ",
+    "port": "flush"
+   }
+  },
+  {
+   "src": {
+    "process": "GateStepOut",
+    "port": "out"
+   },
+   "tgt": {
     "process": "BrO2C",
     "port": "trigger"
    }
@@ -10668,16 +10864,6 @@
    "tgt": {
     "process": "ExpectsJ2",
     "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TbSC4",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "ExpectsJ",
-    "port": "flush"
    }
   },
   {
@@ -10703,6 +10889,26 @@
   {
    "src": {
     "process": "TbSC5",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateStepBrC",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GetHasExpect",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "GateStepBrC",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "GateStepBrC",
     "port": "out"
    },
    "tgt": {
@@ -11157,16 +11363,6 @@
    },
    "tgt": {
     "process": "TbCaseCloseDone",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "GateKickResume",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TbCasePump",
     "port": "in"
    }
   },
@@ -12766,6 +12962,27 @@
    }
   },
   {
+   "data": "x",
+   "tgt": {
+    "process": "TbI10Ks",
+    "port": "value"
+   }
+  },
+  {
+   "data": "",
+   "tgt": {
+    "process": "TbI10B",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "hasExpect",
+   "tgt": {
+    "process": "SetInit10",
+    "port": "key"
+   }
+  },
+  {
    "src": {
     "process": "TbCaseFlush2",
     "port": "out"
@@ -12783,6 +13000,66 @@
    "tgt": {
     "process": "CaseAdd",
     "port": "b"
+   }
+  },
+  {
+   "src": {
+    "process": "SetInit9",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "TbI10",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbI10",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbI10Ks",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbI10Ks",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbI10B",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "TbI10B",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "SetInit10",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetInit9",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "SetInit10",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "SetInit10",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
    }
   }
  ],

@@ -861,6 +861,48 @@ DOp2 out1 -> in TbVPGo""")
 # approx: drop the stale VRawL release (the operand goes to ApproxDelim only)
 src = src.replace("DOp1 out1 -> release VRawL\nOpRestL1 out -> value VRawL\nDOp1 out1 -> in TbApproxKick",
                   "DOp1 out1 -> in TbApproxKick")
+# approx: the operand latch never had a value edge and the delimiter was
+# never latched; the epsilon needs a second Split field with parity-selective
+# release (Toggle flips FALSE/TRUE per field), and the go fires from the
+# epsilon release instead of a third next kick's done
+oldApprox = """DOp1 out1 -> in TbApproxKick
+TbApproxKick out -> release OpRestL1
+OpRestL1 out -> text ApproxDelim
+TbApproxKick out -> next ApproxDelim
+ApproxDelim field -> value AppVL
+ApproxDelim field -> in TbAppF
+TbAppF out -> release AppVL
+AppVL out -> v1 ApproxFmt
+ApproxDelim field -> value AppEL
+ApproxDelim field -> in TbAppF2
+TbAppF2 out -> release AppEL
+AppEL out -> v2 ApproxFmt
+ApproxDelim done -> in TbAppGo
+TbAppGo out -> go ApproxFmt"""
+if oldApprox in src:
+    src = src.replace(oldApprox, """DOp1 out1 -> value OpRestL1
+DOp1 out1 -> in TbApproxKick
+TbApproxKick out -> release OpRestL1
+OpRestL1 out -> text ApproxDelim
+' +' -> delim ApproxDelim
+OpRestL1 out -> text ApproxDelimE
+OpRestL1 out -> in TbSplitGo
+TbSplitGo out -> next ApproxDelim
+ApproxDelim field -> v1 ApproxFmt
+ApproxDelim field -> delim ApproxDelimE
+ApproxDelim field -> in TbFieldB
+TbFieldB out -> in TbNext2
+TbNext2 out -> next ApproxDelimE
+ApproxDelimE field -> in TrimE
+'/ +/-' -> chars TrimE
+TrimE out -> v2 ApproxFmt
+TrimE out -> in TbAppGo
+TbAppGo out -> go ApproxFmt""")
+    src = src.replace("TbAppF2(flow/ToBang)", """TbFieldB(flow/ToBang)
+ApproxDelimE(text/Split)
+TrimE(text/Trim)
+TbNext2(flow/ToBang)
+TbSplitGo(flow/ToBang)""")
 # approx piece must reach the group join like every other op's piece
 if "ApproxFmt out -> in GroupJ" not in src:
     src = src.replace("ApproxFmt out -> in TbOpDone", """ApproxFmt out -> in GroupJ
@@ -1210,6 +1252,35 @@ TbGrpDone2 out -> in TbGrpCloseGo""")
 GrpCloseBrC2 out -> in TbSC4""")
 while "TbGrpDone2 out -> in TbSC4" in src:
     src = src.replace("TbGrpDone2 out -> in TbSC4", "")
+# a step with no expect lines must emit {} — not an invalid {"out": } — so
+# the step braces gate on hasExpect (GetHasExpect was an orphan read)
+if "GetHasExpect value -> open GateStepOut" not in src:
+    src = src.replace("TbSC4 out -> trigger BrO2C", """TbSC4 out -> in TbSC4b
+TbSC4 out -> in GateStepEmpty
+GetHasExpect value -> in NotHasExpect
+NotHasExpect out -> open GateStepEmpty
+GateStepEmpty out -> trigger StepEmptyC
+StepEmptyC out -> in ExpectsJ2
+TbSC4b out -> in GateStepOut
+GetHasExpect value -> open GateStepOut
+TbSC4b out -> in TbSC4c
+TbSC4c out -> flush ExpectsJ
+GateStepOut out -> trigger BrO2C""")
+    src = src.replace("TbSC5 out -> trigger BrC2C", """TbSC5 out -> in GateStepBrC
+GetHasExpect value -> open GateStepBrC
+GateStepBrC out -> trigger BrC2C""")
+    src = src.replace("TbSC4 out -> flush ExpectsJ", "# flush staged via TbSC4b")
+    src = src.replace("BrC2C(flow/Const)", """BrC2C(flow/Const)
+GateStepOut(flow/Gate)
+GateStepBrC(flow/Gate)
+GateStepEmpty(flow/Gate)
+NotHasExpect(logic/Not)
+TbSC4b(flow/ToBang)
+TbSC4c(flow/ToBang)
+StepEmptyC(flow/Const)""")
+    src = src.replace("'}' -> value BrC2C", """'}' -> value BrC2C
+'{}' -> value StepEmptyC""")
+    src = src.replace("TbSC5 out -> trigger BrC2C\nBrC2C out -> in ExpectsJ2", "BrC2C out -> in ExpectsJ2")
 # EOF sequencing: Src.done fires when the LINE BUFFER empties, which can
 # happen while the last line's op is still processing. Route the EOF kick
 # through line completions gated on the done-flag so it fires only once

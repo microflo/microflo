@@ -169,6 +169,7 @@ def emit():
     SetInit1(msg/SetField) SetInit2(msg/SetField) SetInit3(msg/SetField)
     SetInit4(msg/SetField) SetInit5(msg/SetField) SetInit6(msg/SetField)
     SetInit7(msg/SetField) SetInit8(msg/SetField) SetInit9(msg/SetField)
+    SetInit10(msg/SetField)
     TbI2(flow/ToBang) TbI3(flow/ToBang) TbI4(flow/ToBang) TbI5(flow/ToBang)
     TbI6(flow/ToBang) TbI7(flow/ToBang) TbI8(flow/ToBang) TbI9(flow/ToBang)
     SeenFalseC(flow/Const) SeenFalseB(math/StrEqual)
@@ -359,12 +360,14 @@ def emit():
     E("StepCntCmp", "above", "GateEComma", "open")
     E("GateEComma", "out", "CommaStepC2", "trigger")
     E("CommaStepC2", "out", "ExpectsJ2", "in")
-    E("TbSC4", "out", "BrO2C", "trigger")
+    # the step braces gate on hasExpect (recparsefixes wires GateStepOut/
+    # GateStepBrC/StepEmptyC); the direct kicks must not fire
+    # E("TbSC4", "out", "BrO2C", "trigger")
     E("BrO2C", "out", "ExpectsJ2", "in")
-    E("TbSC4", "out", "ExpectsJ", "flush")
+    # E("TbSC4", "out", "ExpectsJ", "flush")  # staged via TbSC4c (hasExpect-gated braces)
     E("ExpectsJ", "out", "ExpectsJ2", "in")
     E("ExpectsJ", "done", "TbSC5", "in")
-    E("TbSC5", "out", "BrC2C", "trigger")
+    # E("TbSC5", "out", "BrC2C", "trigger")  # gated on hasExpect
     E("BrC2C", "out", "ExpectsJ2", "in")
     E("TbSC5", "out", "TbSC6", "in")
 
@@ -520,6 +523,7 @@ def emit():
         ("TbI7", ("false",), "SetInit7", "grpSecond"),
         ("TbI8", ("true",), "SetInit8", "firstSend"),
         ("TbI9", ("true",), "SetInit9", "firstGroup"),
+        ("TbI10", ("false",), "SetInit10", "hasExpect"),
     ], final=("StateL", "value"))
     E("SetInit9", "record", "TbCasePump", "in")
 

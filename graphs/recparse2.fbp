@@ -382,7 +382,11 @@ AppVL(flow/Latch)
 AppEL(flow/Latch)
 TbApproxKick(flow/ToBang)
 TbAppF(flow/ToBang)
-TbAppF2(flow/ToBang)
+TbFieldB(flow/ToBang)
+ApproxDelimE(text/Split)
+TrimE(text/Trim)
+TbNext2(flow/ToBang)
+TbSplitGo(flow/ToBang)
 TbAppGo(flow/ToBang)
 TbOpDone(flow/ToBang)
 OpTrueC(flow/Const)
@@ -462,6 +466,13 @@ OrAsserted(logic/Or)
 TbEAppendDone(flow/ToBang)
 BrC1C(flow/Const)
 BrC2C(flow/Const)
+GateStepOut(flow/Gate)
+GateStepBrC(flow/Gate)
+GateStepEmpty(flow/Gate)
+NotHasExpect(logic/Not)
+TbSC4b(flow/ToBang)
+TbSC4c(flow/ToBang)
+StepEmptyC(flow/Const)
 BrO1C(flow/Const)
 BrO2C(flow/Const)
 CNameTrim(text/Trim)
@@ -684,6 +695,10 @@ TbSC6(flow/ToBang)
 TbSCDone(flow/ToBang)
 TbStepCntKick(flow/ToBang)
 TrueSrcC(flow/Const)
+SetInit10(msg/SetField)
+TbI10(flow/ToBang)
+TbI10B(math/StrEqual)
+TbI10Ks(flow/Const)
 
 TbEof out -> in TbEofChk1
 TbEofChk1 out -> in TbEofChk2
@@ -1209,19 +1224,23 @@ OpEqC out -> value OpNameL
 OpEqC out -> template OpEqFmt
 GateEquals out -> in TbOpEqKick
 OpEqFmt out -> in GroupJ
+DOp1 out1 -> value OpRestL1
 DOp1 out1 -> in TbApproxKick
 TbApproxKick out -> release OpRestL1
 OpRestL1 out -> text ApproxDelim
-TbApproxKick out -> next ApproxDelim
-ApproxDelim field -> value AppVL
-ApproxDelim field -> in TbAppF
-TbAppF out -> release AppVL
-AppVL out -> v1 ApproxFmt
-ApproxDelim field -> value AppEL
-ApproxDelim field -> in TbAppF2
-TbAppF2 out -> release AppEL
-AppEL out -> v2 ApproxFmt
-ApproxDelim done -> in TbAppGo
+' +' -> delim ApproxDelim
+OpRestL1 out -> text ApproxDelimE
+OpRestL1 out -> in TbSplitGo
+TbSplitGo out -> next ApproxDelim
+ApproxDelim field -> v1 ApproxFmt
+ApproxDelim field -> delim ApproxDelimE
+ApproxDelim field -> in TbFieldB
+TbFieldB out -> in TbNext2
+TbNext2 out -> next ApproxDelimE
+ApproxDelimE field -> in TrimE
+'/ +/-' -> chars TrimE
+TrimE out -> v2 ApproxFmt
+TrimE out -> in TbAppGo
 TbAppGo out -> go ApproxFmt
 ApproxFmt out -> in GroupJ
 ApproxFmt out -> in TbOpDone
@@ -1385,6 +1404,7 @@ GetStepPorts2 value -> left ConcatP1
 '[' -> value GrpOpenBrC2
 '{"out": ' -> value BrO2C
 '}' -> value BrC2C
+'{}' -> value StepEmptyC
 '{' -> value CaseBrO
 '"name": ' -> value CaseNameH
 ',"skip": ' -> value CaseSkipH
@@ -1613,12 +1633,23 @@ TbECommaKick out -> in GateEComma
 StepCntCmp above -> open GateEComma
 GateEComma out -> trigger CommaStepC2
 CommaStepC2 out -> in ExpectsJ2
-TbSC4 out -> trigger BrO2C
+TbSC4 out -> in TbSC4b
+TbSC4 out -> in GateStepEmpty
+GetHasExpect value -> in NotHasExpect
+NotHasExpect out -> open GateStepEmpty
+GateStepEmpty out -> trigger StepEmptyC
+StepEmptyC out -> in ExpectsJ2
+TbSC4b out -> in GateStepOut
+GetHasExpect value -> open GateStepOut
+TbSC4b out -> in TbSC4c
+TbSC4c out -> flush ExpectsJ
+GateStepOut out -> trigger BrO2C
 BrO2C out -> in ExpectsJ2
-TbSC4 out -> flush ExpectsJ
 ExpectsJ out -> in ExpectsJ2
 ExpectsJ done -> in TbSC5
-TbSC5 out -> trigger BrC2C
+TbSC5 out -> in GateStepBrC
+GetHasExpect value -> open GateStepBrC
+GateStepBrC out -> trigger BrC2C
 BrC2C out -> in ExpectsJ2
 TbSC5 out -> in TbSC6
 TbSC6 out -> trigger RVS0
@@ -1825,5 +1856,14 @@ EofTrueB match -> in NotEof
 '1' -> value KickOneC
 '1' -> value KickOneC2
 1 -> b StepAdd
+'x' -> value TbI10Ks
+'' -> expected TbI10B
+'hasExpect' -> key SetInit10
 TbCaseFlush2 out -> trigger IncOneC2
 IncOneC2 out -> b CaseAdd
+SetInit9 record -> in TbI10
+TbI10 out -> trigger TbI10Ks
+TbI10Ks out -> value TbI10B
+TbI10B match -> value SetInit10
+SetInit9 record -> record SetInit10
+SetInit10 record -> value StateL
