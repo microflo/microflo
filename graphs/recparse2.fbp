@@ -699,6 +699,32 @@ SetInit10(msg/SetField)
 TbI10(flow/ToBang)
 TbI10B(math/StrEqual)
 TbI10Ks(flow/Const)
+TSSpaceF(text/StartsWith)
+SplitF(text/Split)
+OnceN(flow/Once)
+TrimC(text/Trim)
+FixFmt(text/Format)
+FixWrap(text/Format)
+FixPieceL(flow/Latch)
+TbFixKick2(flow/ToBang)
+TbFixKick3(flow/ToBang)
+TbFixGo(flow/ToBang)
+TbFixGo2(flow/ToBang)
+TbFixSet(flow/ToBang)
+FixTrueC(flow/Const)
+StrFixB(math/StrEqual)
+SetFixSeen(msg/SetField)
+GetFixSeen(msg/GetBool)
+TbFixDone(flow/ToBang)
+FixLineM(flow/Merge)
+TbFixRel(flow/ToBang)
+GateFixQ(flow/Gate)
+GateNoFixQ(flow/Gate)
+NotFixQ(logic/Not)
+SetInit11(msg/SetField)
+TbI11(flow/ToBang)
+TbI11B(math/StrEqual)
+TbI11Ks(flow/Const)
 
 TbEof out -> in TbEofChk1
 TbEofChk1 out -> in TbEofChk2
@@ -763,7 +789,7 @@ TbEofChk59 out -> in TbEofChk60
 TbEofChk60 out -> in1 EofGoM
 TbTopicDone out -> in0 LineDoneM
 TbUnknownRelay out -> in1 LineDoneM
-SetFirstSendS record -> in2 LineDoneM
+SetFirstSendS record -> in0 FixLineM
 TbEAppendDone out -> in3 LineDoneM
 LineDoneM out -> in0 EofGoM
 EofGoM out -> release EofFlagL
@@ -797,6 +823,55 @@ LineB out -> value DispB
 DispB none -> in TbUnknown
 '%rec:|Case:|Send-|Expect-' -> table DispA
 'Topic:|Fixture:|Skip:|Timeout:' -> table DispB
+' ' -> prefix TSSpaceF
+'(' -> delim SplitF
+')' -> chars TrimC
+'INPORT=~1.in:in\nOUTPORT=~1.out:out\n~1(~2)' -> template FixFmt
+',"fixture": {"type": "fbp", "data": "~1"}' -> template FixWrap
+'hasFixture' -> key SetFixSeen
+'hasFixture' -> key GetFixSeen
+'x' -> value FixTrueC
+'x' -> expected StrFixB
+D2r out1 -> value TSSpaceF
+TSSpaceF rest -> text SplitF
+D2 out1 -> in TbFixKick2
+TbFixKick2 out -> in TbFixKick3
+TbFixKick3 out -> next SplitF
+SplitF field -> in OnceN
+OnceN out -> v1 FixFmt
+SplitF field -> in TrimC
+TrimC out -> v2 FixFmt
+SplitF field -> in TbFieldB
+TbFieldB out -> in TbNext2
+TbNext2 out -> next SplitF
+SplitF done -> in TbFixGo
+TbFixGo out -> go FixFmt
+TbFixGo out -> in TbFixGo2
+TbFixGo2 out -> go FixWrap
+TbFixGo2 out -> in TbFixDone
+FixFmt out -> v1 FixWrap
+FixWrap out -> value FixPieceL
+D2 out1 -> in TbFixSet
+TbFixSet out -> trigger FixTrueC
+FixTrueC out -> value StrFixB
+StrFixB match -> value SetFixSeen
+StateL out -> record SetFixSeen
+SetFixSeen record -> value StateL
+SetFixSeen record -> release StateL
+StateL out -> record GetFixSeen
+TbFixDone out -> in1 FixLineM
+TbFixDone out -> in TbCasePump
+FixLineM out -> in2 LineDoneM
+TopicFmt out -> in TbFixRel
+TbFixRel out -> in GateFixQ
+GetFixSeen value -> open GateFixQ
+GetFixSeen value -> in NotFixQ
+NotFixQ out -> open GateNoFixQ
+TbFixRel out -> in GateNoFixQ
+GateFixQ out -> release FixPieceL
+GateNoFixQ out -> in TbTQ
+FixPieceL out -> in DocJoin
+FixPieceL out -> in TbTQ
 '{' -> value BrO1
 '"topic": ~1' -> template TopicFmt
 ',"cases": [' -> value CasesOpenC
@@ -954,7 +1029,6 @@ TbTGo out -> trigger SuiteOpenC
 TbTGo out -> go TopicFmt
 SuiteOpenC out -> in DocJoin
 TopicFmt out -> in DocJoin
-TopicFmt out -> in TbTQ
 TbTQ out -> trigger CasesOpenC
 CasesOpenC out -> in DocJoin
 TbTQ out -> in TbCasesFlush
@@ -1235,7 +1309,6 @@ TbSplitGo out -> next ApproxDelim
 ApproxDelim field -> v1 ApproxFmt
 ApproxDelim field -> delim ApproxDelimE
 ApproxDelim field -> in TbFieldB
-TbFieldB out -> in TbNext2
 TbNext2 out -> next ApproxDelimE
 ApproxDelimE field -> in TrimE
 '/ +/-' -> chars TrimE
@@ -1838,7 +1911,6 @@ SetInit6 record -> record SetInit7
 SetInit7 record -> record SetInit8
 SetInit8 record -> record SetInit9
 SetInit9 record -> value StateL
-SetInit9 record -> in TbCasePump
 TbSendGo out -> trigger SeenFalseC
 SeenFalseC out -> value SeenFalseB
 SeenFalseB match -> value SeenL
@@ -1859,11 +1931,21 @@ EofTrueB match -> in NotEof
 'x' -> value TbI10Ks
 '' -> expected TbI10B
 'hasExpect' -> key SetInit10
-TbCaseFlush2 out -> trigger IncOneC2
-IncOneC2 out -> b CaseAdd
 SetInit9 record -> in TbI10
 TbI10 out -> trigger TbI10Ks
 TbI10Ks out -> value TbI10B
 TbI10B match -> value SetInit10
 SetInit9 record -> record SetInit10
 SetInit10 record -> value StateL
+'x' -> value TbI11Ks
+'' -> expected TbI11B
+'hasFixture' -> key SetInit11
+TbCaseFlush2 out -> trigger IncOneC2
+IncOneC2 out -> b CaseAdd
+SetInit10 record -> in TbI11
+TbI11 out -> trigger TbI11Ks
+TbI11Ks out -> value TbI11B
+TbI11B match -> value SetInit11
+SetInit10 record -> record SetInit11
+SetInit11 record -> value StateL
+SetInit11 record -> in TbCasePump

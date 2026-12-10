@@ -1281,6 +1281,93 @@ StepEmptyC(flow/Const)""")
     src = src.replace("'}' -> value BrC2C", """'}' -> value BrC2C
 '{}' -> value StepEmptyC""")
     src = src.replace("TbSC5 out -> trigger BrC2C\nBrC2C out -> in ExpectsJ2", "BrC2C out -> in ExpectsJ2")
+# --- Fixture: line -------------------------------------------------------
+# The degenerate single-process fixture expands Name(Component) to the
+# INPORT/OUTPORT header + the process line; the data string keeps literal
+# backslash-n (the JSON-escaped form), so no real newlines ever flow.
+# The piece latches at fixture time and slots into DocJoin between the
+# topic and the cases-open bracket, gated on the hasFixture state flag.
+if "D2 out1 -> in TbFixKick2" not in src:
+    src = src.replace("'Topic:|Fixture:|Skip:|Timeout:' -> table DispB", """'Topic:|Fixture:|Skip:|Timeout:' -> table DispB
+TSSpaceF(text/StartsWith)
+SplitF(text/Split)
+OnceN(flow/Once)
+TrimC(text/Trim)
+FixFmt(text/Format)
+FixWrap(text/Format)
+FixPieceL(flow/Latch)
+TbFixKick2(flow/ToBang)
+TbFixKick3(flow/ToBang)
+TbFixGo(flow/ToBang)
+TbFixGo2(flow/ToBang)
+TbFieldB(flow/ToBang)
+TbNext2(flow/ToBang)
+TbFixSet(flow/ToBang)
+FixTrueC(flow/Const)
+StrFixB(math/StrEqual)
+SetFixSeen(msg/SetField)
+GetFixSeen(msg/GetBool)
+TbFixDone(flow/ToBang)
+FixLineM(flow/Merge)
+TbFixRel(flow/ToBang)
+GateFixQ(flow/Gate)
+GateNoFixQ(flow/Gate)
+NotFixQ(logic/Not)
+' ' -> prefix TSSpaceF
+'(' -> delim SplitF
+')' -> chars TrimC
+'INPORT=~1.in:in\\nOUTPORT=~1.out:out\\n~1(~2)' -> template FixFmt
+',"fixture": {"type": "fbp", "data": "~1"}' -> template FixWrap
+'hasFixture' -> key SetFixSeen
+'hasFixture' -> key GetFixSeen
+'x' -> value FixTrueC
+'x' -> expected StrFixB
+D2r out1 -> value TSSpaceF
+TSSpaceF rest -> text SplitF
+D2 out1 -> in TbFixKick2
+TbFixKick2 out -> in TbFixKick3
+TbFixKick3 out -> next SplitF
+SplitF field -> in OnceN
+OnceN out -> v1 FixFmt
+SplitF field -> in TrimC
+TrimC out -> v2 FixFmt
+SplitF field -> in TbFieldB
+TbFieldB out -> in TbNext2
+TbNext2 out -> next SplitF
+SplitF done -> in TbFixGo
+TbFixGo out -> go FixFmt
+TbFixGo out -> in TbFixGo2
+TbFixGo2 out -> go FixWrap
+TbFixGo2 out -> in TbFixDone
+FixFmt out -> v1 FixWrap
+FixWrap out -> value FixPieceL
+D2 out1 -> in TbFixSet
+TbFixSet out -> trigger FixTrueC
+FixTrueC out -> value StrFixB
+StrFixB match -> value SetFixSeen
+StateL out -> record SetFixSeen
+SetFixSeen record -> value StateL
+SetFixSeen record -> release StateL
+StateL out -> record GetFixSeen
+TbFixDone out -> in1 FixLineM
+TbFixDone out -> in TbCasePump
+FixLineM out -> in2 LineDoneM
+TopicFmt out -> in TbFixRel
+TbFixRel out -> in GateFixQ
+GetFixSeen value -> open GateFixQ
+GetFixSeen value -> in NotFixQ
+NotFixQ out -> open GateNoFixQ
+TbFixRel out -> in GateNoFixQ
+GateFixQ out -> release FixPieceL
+GateNoFixQ out -> in TbTQ
+FixPieceL out -> in DocJoin
+FixPieceL out -> in TbTQ""")
+    src = src.replace("TopicFmt out -> in TbTQ", "# routed through the fixture gates")
+    src = src.replace("SetFirstSendS record -> in2 LineDoneM", "SetFirstSendS record -> in0 FixLineM")
+# the init pump must fire after the FULL init chain — the SetInit9 pump
+# lets the topic line clobber the state with a stale pre-init record
+while "SetInit9 record -> in TbCasePump" in src:
+    src = src.replace("SetInit9 record -> in TbCasePump", "# init pump moved to SetInit11 (chain end)")
 # EOF sequencing: Src.done fires when the LINE BUFFER empties, which can
 # happen while the last line's op is still processing. Route the EOF kick
 # through line completions gated on the done-flag so it fires only once

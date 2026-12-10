@@ -170,6 +170,7 @@ def emit():
     SetInit4(msg/SetField) SetInit5(msg/SetField) SetInit6(msg/SetField)
     SetInit7(msg/SetField) SetInit8(msg/SetField) SetInit9(msg/SetField)
     SetInit10(msg/SetField)
+    SetInit11(msg/SetField)
     TbI2(flow/ToBang) TbI3(flow/ToBang) TbI4(flow/ToBang) TbI5(flow/ToBang)
     TbI6(flow/ToBang) TbI7(flow/ToBang) TbI8(flow/ToBang) TbI9(flow/ToBang)
     SeenFalseC(flow/Const) SeenFalseB(math/StrEqual)
@@ -524,8 +525,10 @@ def emit():
         ("TbI8", ("true",), "SetInit8", "firstSend"),
         ("TbI9", ("true",), "SetInit9", "firstGroup"),
         ("TbI10", ("false",), "SetInit10", "hasExpect"),
+        ("TbI11", ("false",), "SetInit11", "hasFixture"),
     ], final=("StateL", "value"))
-    E("SetInit9", "record", "TbCasePump", "in")
+    # pump after the FULL init chain (TbI10/TbI11 write the last fields)
+    E("SetInit11", "record", "TbCasePump", "in")
 
 
     # the membership loop's accumulate needs a false init at the send start

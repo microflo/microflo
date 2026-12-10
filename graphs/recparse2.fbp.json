@@ -2109,6 +2109,84 @@
   },
   "TbI10Ks": {
    "component": "flow/Const"
+  },
+  "TSSpaceF": {
+   "component": "text/StartsWith"
+  },
+  "SplitF": {
+   "component": "text/Split"
+  },
+  "OnceN": {
+   "component": "flow/Once"
+  },
+  "TrimC": {
+   "component": "text/Trim"
+  },
+  "FixFmt": {
+   "component": "text/Format"
+  },
+  "FixWrap": {
+   "component": "text/Format"
+  },
+  "FixPieceL": {
+   "component": "flow/Latch"
+  },
+  "TbFixKick2": {
+   "component": "flow/ToBang"
+  },
+  "TbFixKick3": {
+   "component": "flow/ToBang"
+  },
+  "TbFixGo": {
+   "component": "flow/ToBang"
+  },
+  "TbFixGo2": {
+   "component": "flow/ToBang"
+  },
+  "TbFixSet": {
+   "component": "flow/ToBang"
+  },
+  "FixTrueC": {
+   "component": "flow/Const"
+  },
+  "StrFixB": {
+   "component": "math/StrEqual"
+  },
+  "SetFixSeen": {
+   "component": "msg/SetField"
+  },
+  "GetFixSeen": {
+   "component": "msg/GetBool"
+  },
+  "TbFixDone": {
+   "component": "flow/ToBang"
+  },
+  "FixLineM": {
+   "component": "flow/Merge"
+  },
+  "TbFixRel": {
+   "component": "flow/ToBang"
+  },
+  "GateFixQ": {
+   "component": "flow/Gate"
+  },
+  "GateNoFixQ": {
+   "component": "flow/Gate"
+  },
+  "NotFixQ": {
+   "component": "logic/Not"
+  },
+  "SetInit11": {
+   "component": "msg/SetField"
+  },
+  "TbI11": {
+   "component": "flow/ToBang"
+  },
+  "TbI11B": {
+   "component": "math/StrEqual"
+  },
+  "TbI11Ks": {
+   "component": "flow/Const"
   }
  },
  "connections": [
@@ -2748,8 +2826,8 @@
     "port": "record"
    },
    "tgt": {
-    "process": "LineDoneM",
-    "port": "in2"
+    "process": "FixLineM",
+    "port": "in0"
    }
   },
   {
@@ -3074,6 +3152,469 @@
    "tgt": {
     "process": "DispB",
     "port": "table"
+   }
+  },
+  {
+   "data": " ",
+   "tgt": {
+    "process": "TSSpaceF",
+    "port": "prefix"
+   }
+  },
+  {
+   "data": "(",
+   "tgt": {
+    "process": "SplitF",
+    "port": "delim"
+   }
+  },
+  {
+   "data": ")",
+   "tgt": {
+    "process": "TrimC",
+    "port": "chars"
+   }
+  },
+  {
+   "data": "INPORT=~1.in:in\\nOUTPORT=~1.out:out\\n~1(~2)",
+   "tgt": {
+    "process": "FixFmt",
+    "port": "template"
+   }
+  },
+  {
+   "data": ",\"fixture\": {\"type\": \"fbp\", \"data\": \"~1\"}",
+   "tgt": {
+    "process": "FixWrap",
+    "port": "template"
+   }
+  },
+  {
+   "data": "hasFixture",
+   "tgt": {
+    "process": "SetFixSeen",
+    "port": "key"
+   }
+  },
+  {
+   "data": "hasFixture",
+   "tgt": {
+    "process": "GetFixSeen",
+    "port": "key"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "FixTrueC",
+    "port": "value"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "StrFixB",
+    "port": "expected"
+   }
+  },
+  {
+   "src": {
+    "process": "D2r",
+    "port": "out1"
+   },
+   "tgt": {
+    "process": "TSSpaceF",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "TSSpaceF",
+    "port": "rest"
+   },
+   "tgt": {
+    "process": "SplitF",
+    "port": "text"
+   }
+  },
+  {
+   "src": {
+    "process": "D2",
+    "port": "out1"
+   },
+   "tgt": {
+    "process": "TbFixKick2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixKick2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbFixKick3",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixKick3",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SplitF",
+    "port": "next"
+   }
+  },
+  {
+   "src": {
+    "process": "SplitF",
+    "port": "field"
+   },
+   "tgt": {
+    "process": "OnceN",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "OnceN",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixFmt",
+    "port": "v1"
+   }
+  },
+  {
+   "src": {
+    "process": "SplitF",
+    "port": "field"
+   },
+   "tgt": {
+    "process": "TrimC",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TrimC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixFmt",
+    "port": "v2"
+   }
+  },
+  {
+   "src": {
+    "process": "SplitF",
+    "port": "field"
+   },
+   "tgt": {
+    "process": "TbFieldB",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFieldB",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbNext2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbNext2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SplitF",
+    "port": "next"
+   }
+  },
+  {
+   "src": {
+    "process": "SplitF",
+    "port": "done"
+   },
+   "tgt": {
+    "process": "TbFixGo",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixGo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixFmt",
+    "port": "go"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixGo",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbFixGo2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixGo2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixWrap",
+    "port": "go"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixGo2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbFixDone",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "FixFmt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixWrap",
+    "port": "v1"
+   }
+  },
+  {
+   "src": {
+    "process": "FixWrap",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixPieceL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "D2",
+    "port": "out1"
+   },
+   "tgt": {
+    "process": "TbFixSet",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixSet",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixTrueC",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "FixTrueC",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "StrFixB",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "StrFixB",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "SetFixSeen",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "StateL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "SetFixSeen",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "SetFixSeen",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetFixSeen",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "StateL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GetFixSeen",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixLineM",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbCasePump",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "FixLineM",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineDoneM",
+    "port": "in2"
+   }
+  },
+  {
+   "src": {
+    "process": "TopicFmt",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbFixRel",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixRel",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateFixQ",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GetFixSeen",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "GateFixQ",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "GetFixSeen",
+    "port": "value"
+   },
+   "tgt": {
+    "process": "NotFixQ",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "NotFixQ",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateNoFixQ",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "TbFixRel",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateNoFixQ",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateFixQ",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "FixPieceL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "GateNoFixQ",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTQ",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "FixPieceL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "DocJoin",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "FixPieceL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbTQ",
+    "port": "in"
    }
   },
   {
@@ -4292,16 +4833,6 @@
    },
    "tgt": {
     "process": "DocJoin",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TopicFmt",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TbTQ",
     "port": "in"
    }
   },
@@ -7099,16 +7630,6 @@
    },
    "tgt": {
     "process": "TbFieldB",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
-    "process": "TbFieldB",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TbNext2",
     "port": "in"
    }
   },
@@ -12798,16 +13319,6 @@
   },
   {
    "src": {
-    "process": "SetInit9",
-    "port": "record"
-   },
-   "tgt": {
-    "process": "TbCasePump",
-    "port": "in"
-   }
-  },
-  {
-   "src": {
     "process": "TbSendGo",
     "port": "out"
    },
@@ -12984,26 +13495,6 @@
   },
   {
    "src": {
-    "process": "TbCaseFlush2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "IncOneC2",
-    "port": "trigger"
-   }
-  },
-  {
-   "src": {
-    "process": "IncOneC2",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "CaseAdd",
-    "port": "b"
-   }
-  },
-  {
-   "src": {
     "process": "SetInit9",
     "port": "record"
    },
@@ -13060,6 +13551,117 @@
    "tgt": {
     "process": "StateL",
     "port": "value"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
+    "process": "TbI11Ks",
+    "port": "value"
+   }
+  },
+  {
+   "data": "",
+   "tgt": {
+    "process": "TbI11B",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "hasFixture",
+   "tgt": {
+    "process": "SetInit11",
+    "port": "key"
+   }
+  },
+  {
+   "src": {
+    "process": "TbCaseFlush2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "IncOneC2",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "IncOneC2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "CaseAdd",
+    "port": "b"
+   }
+  },
+  {
+   "src": {
+    "process": "SetInit10",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "TbI11",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbI11",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbI11Ks",
+    "port": "trigger"
+   }
+  },
+  {
+   "src": {
+    "process": "TbI11Ks",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbI11B",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "TbI11B",
+    "port": "match"
+   },
+   "tgt": {
+    "process": "SetInit11",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetInit10",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "SetInit11",
+    "port": "record"
+   }
+  },
+  {
+   "src": {
+    "process": "SetInit11",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "StateL",
+    "port": "value"
+   }
+  },
+  {
+   "src": {
+    "process": "SetInit11",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "TbCasePump",
+    "port": "in"
    }
   }
  ],
