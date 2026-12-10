@@ -39,6 +39,9 @@ if "EofKickOnce(flow/Once)" in src:
 # decls: inject before the existing TbEofGo decl
 src = src.replace("TbEofGo(flow/ToBang)", wiring.split("\nTbEofGo(flow/ToBang)")[0] + "\nTbEofGo(flow/ToBang)", 1)
 
+# the close's resume must not re-fire the append (the send's own VP path
+# appends; the close's step-close chain flushes SendsJ at the boundary)
+src = src.replace("GateKickResume out -> in TbKeepKick", "")
 # remove the direct kick edge(s)
 while "TbEof out -> in TbEofGo" in src:
     src = src.replace("TbEof out -> in TbEofGo", "")

@@ -1,4 +1,6 @@
 src = open('graphs/recparse2.fbp').read()
+
+
 old = """TbEofGo out -> release EofL
 EofL out -> record GetTopic"""
 new = """TbCasesFlush(flow/ToBang)
@@ -142,9 +144,10 @@ oldap2 = """TbCloseBang out -> in GateKeep
 # --- Send: the append path -------------------------------------------------------
 GateKeep out -> in TbKeepKick"""
 if oldap2 in src:
+    # the close's resume must not re-fire the append: the send's own VP path
+    # appends; the close's step-close chain flushes SendsJ at the boundary
     src = src.replace(oldap2, """# --- Send: the append path -------------------------------------------------------
-VPDoneM out -> in TbKeepKick
-GateKickResume out -> in TbKeepKick""")
+VPDoneM out -> in TbKeepKick""")
 oldnc = """OrClose out -> in NotClose
 NotClose out -> open GateKeep"""
 if oldnc in src:
