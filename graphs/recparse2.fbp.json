@@ -6588,8 +6588,8 @@
   },
   {
    "src": {
-    "process": "TbGrpRead",
-    "port": "out"
+    "process": "GrpSecondCmp",
+    "port": "above"
    },
    "tgt": {
     "process": "GateGrpBracket",

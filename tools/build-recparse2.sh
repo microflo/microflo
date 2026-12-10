@@ -1171,6 +1171,11 @@ SetGrpSecond record -> release StateL""")
     src = src.replace("GrpSecondTrueB match -> value SetGrpSecond", """GrpSecondTrueB match -> value SetGrpSecond
 SetGrpSecond record -> value StateL
 SetGrpSecond record -> release StateL""")
+# Bracket gates open on the group-second Bool, not a Bang from TbGrpRead
+while "TbGrpRead out -> open GateGrpBracket" in src:
+    src = src.replace("TbGrpRead out -> open GateGrpBracket", "GrpSecondCmp above -> open GateGrpBracket")
+while "TbGrpRead2 out -> open GateGrpBracket2" in src:
+    src = src.replace("TbGrpRead2 out -> open GateGrpBracket2", "GrpSecondCmp2 above -> open GateGrpBracket2")
 # KndL (the kind-dispatch latch) never had a value source
 if "TokKindL out -> value KndL" not in src:
     src = src.replace("TbVKick out -> release KndL", """TbVKick out -> release KndL
