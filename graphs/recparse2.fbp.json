@@ -130,6 +130,201 @@
   "TbEof": {
    "component": "flow/ToBang"
   },
+  "TbEofChk1": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk2": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk3": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk4": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk5": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk6": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk7": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk8": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk9": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk10": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk11": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk12": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk13": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk14": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk15": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk16": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk17": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk18": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk19": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk20": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk21": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk22": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk23": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk24": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk25": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk26": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk27": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk28": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk29": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk30": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk31": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk32": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk33": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk34": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk35": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk36": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk37": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk38": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk39": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk40": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk41": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk42": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk43": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk44": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk45": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk46": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk47": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk48": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk49": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk50": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk51": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk52": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk53": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk54": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk55": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk56": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk57": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk58": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk59": {
+   "component": "flow/ToBang"
+  },
+  "TbEofChk60": {
+   "component": "flow/ToBang"
+  },
+  "EofGoM": {
+   "component": "flow/Merge"
+  },
+  "LineDoneM": {
+   "component": "flow/Merge"
+  },
+  "EofKickOnce": {
+   "component": "flow/Once"
+  },
+  "TbEofRelay": {
+   "component": "flow/ToBang"
+  },
+  "GateEofKick": {
+   "component": "flow/Gate"
+  },
   "TbEofGo": {
    "component": "flow/ToBang"
   },
@@ -1696,6 +1891,15 @@
   "TbGrpBracket2": {
    "component": "flow/ToBang"
   },
+  "TbGrpBareRelay": {
+   "component": "flow/ToBang"
+  },
+  "TbGrpBareRelay2": {
+   "component": "flow/ToBang"
+  },
+  "GateGrpBare4": {
+   "component": "flow/Gate"
+  },
   "TbGrpCloseGo": {
    "component": "flow/ToBang"
   },
@@ -1863,6 +2067,726 @@
   }
  },
  "connections": [
+  {
+   "src": {
+    "process": "TbEof",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk1",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk1",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk3",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk3",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk4",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk4",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk5",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk5",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk6",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk6",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk7",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk7",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk8",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk8",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk9",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk9",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk10",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk10",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk11",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk11",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk12",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk12",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk13",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk13",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk14",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk14",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk15",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk15",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk16",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk16",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk17",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk17",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk18",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk18",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk19",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk19",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk20",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk20",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk21",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk21",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk22",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk22",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk23",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk23",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk24",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk24",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk25",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk25",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk26",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk26",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk27",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk27",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk28",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk28",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk29",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk29",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk30",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk30",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk31",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk31",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk32",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk32",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk33",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk33",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk34",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk34",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk35",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk35",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk36",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk36",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk37",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk37",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk38",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk38",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk39",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk39",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk40",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk40",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk41",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk41",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk42",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk42",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk43",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk43",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk44",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk44",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk45",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk45",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk46",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk46",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk47",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk47",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk48",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk48",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk49",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk49",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk50",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk50",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk51",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk51",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk52",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk52",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk53",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk53",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk54",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk54",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk55",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk55",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk56",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk56",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk57",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk57",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk58",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk58",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk59",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk59",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofChk60",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofChk60",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofGoM",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "TbTopicDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineDoneM",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "TbUnknownRelay",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineDoneM",
+    "port": "in1"
+   }
+  },
+  {
+   "src": {
+    "process": "SetFirstSendS",
+    "port": "record"
+   },
+   "tgt": {
+    "process": "LineDoneM",
+    "port": "in2"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEAppendDone",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "LineDoneM",
+    "port": "in3"
+   }
+  },
+  {
+   "src": {
+    "process": "LineDoneM",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofGoM",
+    "port": "in0"
+   }
+  },
+  {
+   "src": {
+    "process": "EofGoM",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofFlagL",
+    "port": "release"
+   }
+  },
+  {
+   "src": {
+    "process": "EofGoM",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofRelay",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "EofFlagL",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateEofKick",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
+    "process": "TbEofRelay",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateEofKick",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateEofKick",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "EofKickOnce",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "EofKickOnce",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbEofGo",
+    "port": "in"
+   }
+  },
   {
    "src": {
     "process": "StateL",
@@ -2285,6 +3209,13 @@
   {
    "data": "x",
    "tgt": {
+    "process": "OpTrueB",
+    "port": "expected"
+   }
+  },
+  {
+   "data": "x",
+   "tgt": {
     "process": "SendTrueC",
     "port": "value"
    }
@@ -2329,13 +3260,6 @@
    "tgt": {
     "process": "GenOpFmt",
     "port": "template"
-   }
-  },
-  {
-   "data": "x",
-   "tgt": {
-    "process": "OpTrueB",
-    "port": "expected"
    }
   },
   {
@@ -2465,14 +3389,14 @@
    }
   },
   {
-   "data": "",
+   "data": "x",
    "tgt": {
     "process": "GrpSecondFalseC",
     "port": "value"
    }
   },
   {
-   "data": "",
+   "data": "x",
    "tgt": {
     "process": "GrpSecondFalseC2",
     "port": "value"
@@ -3244,16 +4168,6 @@
    "tgt": {
     "process": "EofL",
     "port": "value"
-   }
-  },
-  {
-   "src": {
-    "process": "TbEof",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "TbEofGo",
-    "port": "in"
    }
   },
   {
@@ -8028,6 +8942,13 @@
    }
   },
   {
+   "data": ",",
+   "tgt": {
+    "process": "GrpContC",
+    "port": "value"
+   }
+  },
+  {
    "data": "x",
    "tgt": {
     "process": "TbCVal2Ks",
@@ -9481,6 +10402,16 @@
   },
   {
    "src": {
+    "process": "NotGrpSecond2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateGrpBare4",
+    "port": "open"
+   }
+  },
+  {
+   "src": {
     "process": "TbSC2",
     "port": "out"
    },
@@ -9576,6 +10507,46 @@
    },
    "tgt": {
     "process": "TbGrpDone2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbGrpDone2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbGrpBareRelay",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbGrpBareRelay",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbGrpBareRelay2",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "TbGrpBareRelay2",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "GateGrpBare4",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "GateGrpBare4",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "TbSC4",
     "port": "in"
    }
   },

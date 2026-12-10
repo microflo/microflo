@@ -288,7 +288,7 @@ int main(int argc, char **argv) {
         network.runTick();
         if (tick % 64 == 63) {
             if (network.idle()) {
-                if (++idleStreak >= 4) {
+                if (++idleStreak >= 16) {
                     break;
                 }
             } else {
