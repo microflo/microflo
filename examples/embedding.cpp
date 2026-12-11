@@ -1,65 +1,113 @@
-#define MICROFLO_EMBED_GRAPH
+/* MicroFlo - Flow-Based Programming for microcontrollers
+ * Copyright (c) 2013-2018 Jon Nordby <jononor@gmail.com>
+ * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
+ * MicroFlo may be freely distributed under the MIT license
+ *
+ * Embedding API example (MicroFlo 2.0): build a graph programmatically in
+ * C++ for firmware that does not load graphs at runtime. The runtime-load
+ * path (FBP JSON via GraphLoader) is shown in the test suites and is what
+ * volvelle bundles use.
+ *
+ * Builds natively (uses the Linux IO backend) and on embedded targets with
+ * the Arduino IO backend.
+ */
+
 #include "microflo.h"
+#include "component.hpp"
+#include "io.hpp" // NullIO
+
+#ifdef ARDUINO
+#include "arduino_io.hpp" // provided by the firmware project
+#else
 #include "linux.hpp"
-#include <unistd.h>
+#endif
 
-#include "embedding.component.ports.h"
+#include <stdio.h>
 
-/* microflo_component yaml
-    name: PlusOne
-    description: Count upwards from 0, with step 1
-microflo_component */
-struct PlusOne : public SingleOutputComponent {
-    virtual void process(Packet in, MicroFlo::PortId port) {
-        using namespace PlusOnePorts;
-        if (!in.isData()) {
-            return;
-        }
-        send(Packet(in.asInteger()+1), OutPorts::out);
+namespace {
+
+const MicroFlo::PortMeta PlusOnePorts[] = {
+    { "in",  MicroFlo::WireType::Int, MicroFlo::PortDisposition::Trigger },
+    { "out", MicroFlo::WireType::Int, MicroFlo::PortDisposition::Trigger },
+};
+
+const MicroFlo::ComponentMeta PlusOneMeta = {
+    "example/PlusOne",
+    "Counts upwards from 0, with step 1",
+    1, 1,
+    PlusOnePorts
+};
+
+class PlusOne : public TriggeredComponent<1> {
+public:
+    PlusOne() : TriggeredComponent<1>(PlusOneMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        (void)port;
+        send(Packet::makeInt(in.asInt() + 1), 0);
     }
 };
 
-/* microflo_component yaml
-    name: PrintInteger
-    description: "Print integer to stdout"
-    inports:
-        in:
-            type: integer
-    outports: {}
-microflo_component */
-struct PrintInteger : public SingleOutputComponent {
-    virtual void process(Packet in, MicroFlo::PortId port) {
-        if (in.isData()) {
-            fprintf(stdout, "%ld\n", in.asInteger());
-            fflush(stdout);
-        }
+const MicroFlo::PortMeta PrintPorts[] = {
+    { "in", MicroFlo::WireType::Int, MicroFlo::PortDisposition::Trigger },
+};
+
+const MicroFlo::ComponentMeta PrintMeta = {
+    "example/PrintInteger",
+    "Prints integers to stdout/serial",
+    1, 0,
+    PrintPorts
+};
+
+class PrintInteger : public TriggeredComponent<1> {
+public:
+    PrintInteger() : TriggeredComponent<1>(PrintMeta) {}
+    virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+        (void)port;
+        printf("%d\n", in.asInt());
+        fflush(stdout);
     }
 };
 
-/* microflo_graph fbp
-    plusOne(PlusOne) OUT -> IN forward(Forward) OUT -> IN out(PrintInteger)
-    '13' -> IN plusOne
-microflo_graph */
+} // namespace
 
-#include "microflo.hpp"
-#include "embedding.component.lib.hpp"
-#include "embedding.graph.h" // generated graph definition
+#ifdef ARDUINO
+
+void setup() {
+    Serial.begin(115200);
+}
+
+void loop() {
+    // Firmware loop: drive the network from the Arduino scheduler
+    static Network *network = 0;
+    if (!network) {
+        // (see the volvelle firmware for the full boot wiring)
+        return;
+    }
+    network->runTick();
+}
+
+#else
 
 int main(void) {
-    LinuxIO io;
-    NullHostTransport transport;
+    NullIO io;
     FixedMessageQueue queue;
-    Network network(&io, &queue);
-    HostCommunication controller;
-    transport.setup(&io, &controller);
-    controller.setup(&network, &transport);
+    ComponentRegistry registry;
+    Network network(&io, &queue, &registry);
 
-    MICROFLO_LOAD_STATIC_GRAPH((&controller), graph);
+    registry.add(&PlusOneMeta, []() { return (Component *)new PlusOne(); });
+    registry.add(&PrintMeta, []() { return (Component *)new PrintInteger(); });
 
-    while (1) {
-        transport.runTick();
-        network.runTick();
-        // HACK: do some sane scheduling instead
-        usleep(1);
-    }
+    MicroFlo::NodeId plusOneId = 0;
+    MicroFlo::NodeId printId = 0;
+    network.addNode("example/PlusOne", &plusOneId);
+    network.addNode("example/PrintInteger", &printId);
+    network.connect(plusOneId, 0, printId, 0);
+
+    network.start();
+    network.sendMessageTo(plusOneId, 0, Packet::makeInt(13));
+    network.runTick();
+    network.runTick(); // the sent packet is delivered on the next tick
+    return 0;
 }
+
+#endif

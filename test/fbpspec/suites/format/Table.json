@@ -1,0 +1,37 @@
+{
+  "name": "format/Table",
+  "topic": "component",
+  "component": "format/Table",
+  "cases": [
+    {
+      "name": "renders paged tab-separated rows",
+      "inputs": { "schema": "name|n:i", "rows": [[{ "name": "a", "n": 1 }, { "name": "b", "n": 2 }, { "name": "c", "n": 3 }]] },
+      "expect": { "snapshot": { "equals": [{ "rows": ["a\t1", "b\t2", "c\t3"], "offset": 0, "total": 3 }] }, "error": [] }
+    },
+    {
+      "name": "offset and count page through the rows",
+      "inputs": { "schema": "name", "offset": 1, "count": 1, "rows": [[{ "name": "a" }, { "name": "b" }, { "name": "c" }]] },
+      "expect": { "snapshot": { "equals": [{ "rows": ["b"], "offset": 1, "total": 3 }] } }
+    },
+    {
+      "name": "missing cells render as --",
+      "inputs": { "schema": "a|b", "rows": [[{ "a": "x" }]] },
+      "expect": { "snapshot": { "equals": [{ "rows": ["x\t--"], "offset": 0, "total": 1 }] } }
+    },
+    {
+      "name": "accepts wire-shaped MsgPack rows",
+      "inputs": { "schema": "a", "rows": [[{ "a": "wire" }]] },
+      "expect": { "snapshot": { "equals": [{ "rows": ["wire"], "offset": 0, "total": 1 }] } }
+    },
+    {
+      "name": "errors on a non-array rows input",
+      "inputs": { "schema": "a", "rows": { "a": 1 } },
+      "expect": { "error": { "envelope": { "code": 2, "source": "format/Table" } }, "snapshot": [] }
+    },
+    {
+      "name": "errors on a non-map row",
+      "inputs": { "schema": "a", "rows": [[1, 2]] },
+      "expect": { "error": { "envelope": { "code": 2, "source": "format/Table" } } }
+    }
+  ]
+}

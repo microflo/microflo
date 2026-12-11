@@ -1,0 +1,1969 @@
+INPORT=Src.append:source
+INPORT=Src.end:end
+INPORT=Src.next:pump
+OUTPORT=DocJoin.out:out
+OUTPORT=ErrM.out:errorText
+
+Src(text/Lines)
+Trim(text/Trim)
+MsgRec(msg/Record)
+OnceRec(flow/Once)
+TbLine(flow/Pipe)
+TbLineDone(flow/Pipe)
+StateL(flow/Latch)
+DispA(text/Dispatch)
+DispB(text/Dispatch)
+TbIdxA(flow/Pipe)
+TbIdxB(flow/Pipe)
+D1(flow/Demux)
+D1r(flow/Demux)
+D2(flow/Demux)
+D2r(flow/Demux)
+TSSpace(text/StartsWith)
+SetTopic(msg/SetField)
+SetHasTopic(msg/SetField)
+ErrM(flow/Merge)
+EofL(flow/Latch)
+GetTopic(msg/GetStr)
+JQt(text/JsonQuote)
+TopicFmt(text/Format)
+SuiteOpenC(flow/Const)
+TbTGo(flow/Pipe)
+TbTQ(flow/Pipe)
+TbTopicDone(flow/Pipe)
+BrO1(flow/Const)
+CasesOpenC(flow/Const)
+CasesEndC(flow/Const)
+TbCO(flow/Pipe)
+BrC1(flow/Const)
+DocJoin(text/Join)
+TbDocFlush(flow/Pipe)
+TbEof(flow/Pipe)
+TbEofChk1(flow/Pipe)
+TbEofChk2(flow/Pipe)
+TbEofChk3(flow/Pipe)
+TbEofChk4(flow/Pipe)
+TbEofChk5(flow/Pipe)
+TbEofChk6(flow/Pipe)
+TbEofChk7(flow/Pipe)
+TbEofChk8(flow/Pipe)
+TbEofChk9(flow/Pipe)
+TbEofChk10(flow/Pipe)
+TbEofChk11(flow/Pipe)
+TbEofChk12(flow/Pipe)
+TbEofChk13(flow/Pipe)
+TbEofChk14(flow/Pipe)
+TbEofChk15(flow/Pipe)
+TbEofChk16(flow/Pipe)
+TbEofChk17(flow/Pipe)
+TbEofChk18(flow/Pipe)
+TbEofChk19(flow/Pipe)
+TbEofChk20(flow/Pipe)
+TbEofChk21(flow/Pipe)
+TbEofChk22(flow/Pipe)
+TbEofChk23(flow/Pipe)
+TbEofChk24(flow/Pipe)
+TbEofChk25(flow/Pipe)
+TbEofChk26(flow/Pipe)
+TbEofChk27(flow/Pipe)
+TbEofChk28(flow/Pipe)
+TbEofChk29(flow/Pipe)
+TbEofChk30(flow/Pipe)
+TbEofChk31(flow/Pipe)
+TbEofChk32(flow/Pipe)
+TbEofChk33(flow/Pipe)
+TbEofChk34(flow/Pipe)
+TbEofChk35(flow/Pipe)
+TbEofChk36(flow/Pipe)
+TbEofChk37(flow/Pipe)
+TbEofChk38(flow/Pipe)
+TbEofChk39(flow/Pipe)
+TbEofChk40(flow/Pipe)
+TbEofChk41(flow/Pipe)
+TbEofChk42(flow/Pipe)
+TbEofChk43(flow/Pipe)
+TbEofChk44(flow/Pipe)
+TbEofChk45(flow/Pipe)
+TbEofChk46(flow/Pipe)
+TbEofChk47(flow/Pipe)
+TbEofChk48(flow/Pipe)
+TbEofChk49(flow/Pipe)
+TbEofChk50(flow/Pipe)
+TbEofChk51(flow/Pipe)
+TbEofChk52(flow/Pipe)
+TbEofChk53(flow/Pipe)
+TbEofChk54(flow/Pipe)
+TbEofChk55(flow/Pipe)
+TbEofChk56(flow/Pipe)
+TbEofChk57(flow/Pipe)
+TbEofChk58(flow/Pipe)
+TbEofChk59(flow/Pipe)
+TbEofChk60(flow/Pipe)
+EofGoM(flow/Merge)
+LineDoneM(flow/Merge)
+EofKickOnce(flow/Once)
+TbEofRelay(flow/Pipe)
+GateEofKick(flow/Gate)
+TbEofGo(flow/Pipe)
+TbUnknown(flow/Pipe)
+TbA0(flow/Pipe)
+LineB(flow/Latch)
+RecL1(flow/Latch)
+RecL2(flow/Latch)
+RecL3(flow/Latch)
+RestL1(flow/Latch)
+RestL2(flow/Latch)
+TbUnknownRelay(flow/Pipe)
+TrimR(text/Trim)
+SErec(math/StrEqual)
+TbRecPump(flow/Pipe)
+ErrTypeC(flow/Const)
+CSSpace(text/StartsWith)
+GetCaseOpen(msg/GetBool)
+GateCaseClose(flow/Gate)
+NotCaseOpen(logic/Not)
+GateCaseFirst(flow/Gate)
+TbCaseGo(flow/Pipe)
+TrueC(math/StrEqual)
+NotC(logic/Not)
+SetCName(msg/SetField)
+SetCaseOpen(msg/SetField)
+SetSteps(msg/SetField)
+SetAsserts(msg/SetField)
+SetFirstStep(msg/SetField)
+SetFirstSend(msg/SetField)
+SetFirstGroup(msg/SetField)
+StepsZeroC(flow/Const)
+TbCasePump(flow/Pipe)
+VRawL(flow/Latch)
+VTrim(text/Trim)
+TbVGo(flow/Pipe)
+VScan(text/Scan)
+GKind(msg/GetStr)
+GVal(msg/GetStr)
+TokValL(flow/Latch)
+TokKindL(flow/Latch)
+TbVTok(flow/Pipe)
+VCntKeyC(flow/Const)
+CountV(msg/Count)
+VCntL(flow/Latch)
+SEend(math/StrEqual)
+TbVEnd(flow/Pipe)
+VCntCmp(math/Compare)
+TbVMulti(flow/Pipe)
+GateVMulti(flow/Gate)
+ErrVMultiC(flow/Const)
+ErrVNoLitC(flow/Const)
+TbVSingle(flow/Pipe)
+GateVSingle(flow/Gate)
+TbVEmpty(flow/Pipe)
+GateVEmpty(flow/Gate)
+ErrVEmptyC(flow/Const)
+TbVKick(flow/Pipe)
+KndL(flow/Latch)
+KndIdentL(flow/Latch)
+SEjson(math/StrEqual)
+TbVJson(flow/Pipe)
+GateVJson(flow/Gate)
+TbVJsonKick(flow/Pipe)
+VtTrim(text/Trim)
+TbVTrim(flow/Pipe)
+SEident(math/StrEqual)
+TbVIdent(flow/Pipe)
+GateVIdent(flow/Gate)
+SEtrue(math/StrEqual)
+SEfalse(math/StrEqual)
+SEnull(math/StrEqual)
+TbVNoLit(flow/Pipe)
+JQvM(text/JsonQuote)
+JQvAb(text/JsonQuote)
+JQvBe(text/JsonQuote)
+JQvCo(text/JsonQuote)
+TbVQ(flow/Pipe)
+VOutL(flow/Latch)
+VPDoneM(flow/Merge)
+PVS(text/Split)
+TbPVF(flow/Pipe)
+GatePVPort(flow/Gate)
+GatePVVal(flow/Gate)
+PVPortL(flow/Latch)
+TbPVReset(flow/Pipe)
+TbPVF2(flow/Pipe)
+TbPVF3(flow/Pipe)
+PVStartC(flow/Const)
+PVStartFalseB(math/StrEqual)
+PVStartTrueB(math/StrEqual)
+TogglePVR(logic/Toggle)
+NotPVMode(logic/Not)
+PVEmpC(flow/Const)
+PVJ(text/Join)
+TbPVDone(flow/Pipe)
+PVSS(text/StartsWith)
+GatePVStrip(flow/Gate)
+GatePVNoSpace(flow/Gate)
+NotPVSS(logic/Not)
+TbPVNoSpace(flow/Pipe)
+ErrPVSpaceC(flow/Const)
+PVValL(flow/Latch)
+SplitM(text/Split)
+TbMPump(flow/Pipe)
+PortC(flow/Const)
+StrEqM(math/StrEqual)
+SeenL(flow/Latch)
+SeenAcc(logic/Sticky)
+TbMDone(flow/Pipe)
+GetHasExpect(msg/GetBool)
+OrClose(logic/Or)
+NotClose(logic/Not)
+TbCloseBang(flow/Pipe)
+GateClose(flow/Gate)
+GateKeep(flow/Gate)
+TbCloseKick(flow/Pipe)
+SetKick0(msg/SetField)
+TbKeepKick(flow/Pipe)
+SendsJ(text/Join)
+EntryJ(text/Join)
+TbEntryFlush(flow/Pipe)
+NotFirstSend(logic/Not)
+GetFirstSend(msg/GetBool)
+TbSendGate(flow/Pipe)
+GateFirstSend(flow/Gate)
+CommaSendC(flow/Const)
+JQsp(text/JsonQuote)
+ColonSpaceC(flow/Const)
+GetStepPorts(msg/GetStr)
+GetStepPorts2(msg/GetStr)
+ConcatP1(text/Concat)
+ConcatP2(text/Concat)
+SetStepPorts(msg/SetField)
+PipeC(flow/Const)
+SetNoExpect(msg/SetField)
+TbAppendDone(flow/Pipe)
+CaseOpenL(flow/Latch)
+GateSendCase(flow/Gate)
+NotSendCase(logic/Not)
+PortPieceL(flow/Latch)
+RawPieceL(flow/Latch)
+QuotePieceL(flow/Latch)
+SendLineL(flow/Latch)
+SendTrueC(flow/Const)
+LineFalseC(flow/Const)
+MemArmC(flow/Const)
+MemArmB(math/StrEqual)
+MemPendingL(flow/Latch)
+MemFalseC(flow/Const)
+CloseL(flow/Latch)
+CloseGoC(flow/Const)
+CloseGoB(math/StrEqual)
+NotCloseGo(logic/Not)
+GateKeepBlock(flow/Gate)
+TbPieceDone3(flow/Pipe)
+TbPieceDone4(flow/Pipe)
+MemFalseB(math/StrEqual)
+LineFalseB(math/StrEqual)
+GateSDec(flow/Gate)
+TbMDoneRelay(flow/Pipe)
+TbMDoneRelay2(flow/Pipe)
+SendTrueB(math/StrEqual)
+SendFalseC(flow/Const)
+SendFalseB(math/StrEqual)
+GateKeepSend(flow/Gate)
+GateSendPiece(flow/Gate)
+TbPieceDone2(flow/Pipe)
+OpSelL(flow/Latch)
+OpSelB(math/StrEqual)
+TbOpKick(flow/Pipe)
+TbOpKick2(flow/Pipe)
+GenOpFmt(text/Format)
+StepFmt(text/Format)
+TbPortKick(flow/Pipe)
+TbPortKick2(flow/Pipe)
+OpNameL(flow/Latch)
+OpPendingB(math/StrEqual)
+OpNoneC(flow/Const)
+ExpPieceL(flow/Latch)
+TbPieceDone(flow/Pipe)
+PortQuotedL(flow/Latch)
+TbKeepKick2(flow/Pipe)
+TbKeepKick3(flow/Pipe)
+GateSendNoCase(flow/Gate)
+TbSendNoCase(flow/Pipe)
+ErrNoCaseC(flow/Const)
+TbSendGo(flow/Pipe)
+TbSendGo2(flow/Pipe)
+TbSendGo3(flow/Pipe)
+TbSendGate2(flow/Pipe)
+TbSendGate3(flow/Pipe)
+TbPVPiece(flow/Pipe)
+TbVPGo(flow/Pipe)
+TbCasesFlush(flow/Pipe)
+EVS(text/Split)
+TbEVF(flow/Pipe)
+EVFlagCntL(flow/Latch)
+EVFlagCmp(math/Compare)
+TbEVFBang(flow/Pipe)
+ToggleEVR(logic/Toggle)
+NotEVRMode(logic/Not)
+EVFalseC(flow/Const)
+EVFalseB(math/StrEqual)
+TbMemPump4(flow/Pipe)
+GateMemPump(flow/Gate)
+TbMemPump2(flow/Pipe)
+TbMemPump3(flow/Pipe)
+TbEVPump1(flow/Pipe)
+TbEVPump2(flow/Pipe)
+TbEVPump3(flow/Pipe)
+TbEVF2(flow/Pipe)
+TbEVF3(flow/Pipe)
+GateEVPort(flow/Gate)
+GateEVPay(flow/Gate)
+EVPortL(flow/Latch)
+TbEVPortTaken(flow/Pipe)
+EVTakenKeyC(flow/Const)
+CountEVTaken(msg/Count)
+TbEVReset(flow/Pipe)
+EVEmpC(flow/Const)
+EVJ(text/Join)
+TbEVDone(flow/Pipe)
+EVSS(text/StartsWith)
+GateEVStrip(flow/Gate)
+EVPayL(flow/Latch)
+TbEVPiece(flow/Pipe)
+GateECase(flow/Gate)
+NotECase(logic/Not)
+GateENoCase(flow/Gate)
+TbECaseGo(flow/Pipe)
+ErrENoCaseC(flow/Const)
+TbEGate(flow/Pipe)
+TbEGate2(flow/Pipe)
+GrpSecondTrue(flow/Const)
+GrpPortNew(flow/Const)
+TbGrpNewKick(flow/Pipe)
+TbOpGo(flow/Pipe)
+JQeL(flow/Latch)
+OpEqFmt(text/Format)
+ApproxFmt(text/Format)
+OpAbFmt(text/Format)
+OpBeFmt(text/Format)
+OpTyFmt(text/Format)
+OpCoFmt(text/Format)
+DispOp1(text/Dispatch)
+DispOp2(text/Dispatch)
+DispOp3(text/Dispatch)
+DOp1(flow/Demux)
+DOp2(flow/Demux)
+Rest1L(flow/Latch)
+Rest2L(flow/Latch)
+Rest3L(flow/Latch)
+TbNone1(flow/Pipe)
+TbNone2(flow/Pipe)
+TbNone3(flow/Pipe)
+DOp3(flow/Demux)
+IdxSafeC(flow/Const)
+TbOpP1(flow/Pipe)
+OpRestL1(flow/Latch)
+TbOpP2(flow/Pipe)
+OpRestL2(flow/Latch)
+OpNoneKick(flow/Pipe)
+TbOpNoneKick(flow/Pipe)
+GateEquals(flow/Gate)
+NotBracket(logic/Not)
+TbSilence(flow/Pipe)
+TbSilenceKick(flow/Pipe)
+TbEquals(flow/Pipe)
+TbOpEqKick(flow/Pipe)
+OpNoneL(flow/Latch)
+SEbracket(math/StrEqual)
+GateSilence(flow/Gate)
+SilenceC(flow/Const)
+OpEqC(flow/Const)
+OpAbC(flow/Const)
+OpBeC(flow/Const)
+OpCoC(flow/Const)
+OpTyC(flow/Const)
+TbOpJson(flow/Pipe)
+TypeQuote(text/JsonQuote)
+ApproxDelim(text/Split)
+AppVL(flow/Latch)
+AppEL(flow/Latch)
+TbApproxKick(flow/Pipe)
+TbEqKick(flow/Pipe)
+TbAppF(flow/Pipe)
+TbFieldB(flow/Pipe)
+ApproxDelimE(text/Split)
+TrimE(text/Trim)
+TbNext2(flow/Pipe)
+TbSplitGo(flow/Pipe)
+TbAppGo(flow/Pipe)
+TbOpDone(flow/Pipe)
+OpTrueC(flow/Const)
+OpTrueB(math/StrEqual)
+TbOpDone2(flow/Pipe)
+TbAbKick(flow/Pipe)
+TbAbKick2(flow/Pipe)
+TbAbGo(flow/Pipe)
+TbVQ2(flow/Pipe)
+TbVPGo2(flow/Pipe)
+VRawL2(flow/Latch)
+JQe(text/JsonQuote)
+GrpOpenFmt(text/Format)
+GroupJ(text/Join)
+ExpectsJ(text/Join)
+ColonSpaceC2(flow/Const)
+GrpContC(flow/Const)
+SEgrp(math/StrEqual)
+TbGrpCont(flow/Pipe)
+TbGrpNew(flow/Pipe)
+GateGrpCont(flow/Gate)
+NotGrpPort(logic/Not)
+GateGrpNew(flow/Gate)
+GrpPortEmptyC(flow/Const)
+SetGrpPort(msg/SetField)
+GrpPortEmptyC2(flow/Const)
+GetGrpPort(msg/GetStr)
+SetGrpSecond(msg/SetField)
+OpBeKickL(flow/Latch)
+OpBeL(flow/Latch)
+TbOpBeKick(flow/Pipe)
+TbOpBeGo(flow/Pipe)
+TbOpBeQ(flow/Pipe)
+OpTyL(flow/Latch)
+TbTypeKick(flow/Pipe)
+TbTypeQ(flow/Pipe)
+OpCoKickL(flow/Latch)
+OpCoL(flow/Latch)
+TbOpCoKick(flow/Pipe)
+TbOpCoGo(flow/Pipe)
+TbOpCoQ(flow/Pipe)
+GrpSecondTrueC(flow/Const)
+GrpSecondTrueB(math/StrEqual)
+GrpSecondFalseB(math/StrEqual)
+GrpSecondFalseC(flow/Const)
+GrpSecondFalseC2(flow/Const)
+GrpSecondResetKick(flow/Pipe)
+GrpOpenBrC(flow/Const)
+GrpCloseBrC(flow/Const)
+TbGFlushDone(flow/Pipe)
+GrpResetM(flow/Merge)
+GrpSecondC(msg/Count)
+GrpSecondCntL(flow/Latch)
+GrpSecondCmp(math/Compare)
+TbGrpRead(flow/Pipe)
+GateGrpBracket(flow/Gate)
+NotGrpSecond(logic/Not)
+GateGrpBare(flow/Gate)
+TbGrpBracket(flow/Pipe)
+TbGrpBare(flow/Pipe)
+TbGrpCommaGate(flow/Pipe)
+GateGrpComma(flow/Gate)
+NotGrpComma(logic/Not)
+GrpCommaCmp(math/Compare)
+GrpCommaKickL(flow/Latch)
+CommaGrpC(flow/Const)
+GrpSecondKickC(flow/Const)
+SetHasExpect(msg/SetField)
+SetAsserted(msg/SetField)
+AsstOneC(flow/Const)
+TbAsst(flow/Pipe)
+TbAsst2(flow/Pipe)
+GateAsst(flow/Gate)
+GetAsserts(msg/GetInt)
+AssertedCmp(math/Compare)
+OrAsserted(logic/Or)
+TbEAppendDone(flow/Pipe)
+BrC1C(flow/Const)
+BrC2C(flow/Const)
+GateStepOut(flow/Gate)
+GateStepBrC(flow/Gate)
+GateStepEmpty(flow/Gate)
+NotHasExpect(logic/Not)
+TbSC4b(flow/Pipe)
+TbSC4c(flow/Pipe)
+StepEmptyC(flow/Const)
+BrO1C(flow/Const)
+BrO2C(flow/Const)
+CNameTrim(text/Trim)
+CNameL(flow/Latch)
+CaseAdd(math/Add)
+CaseBrC(flow/Const)
+CaseBrO(flow/Const)
+CaseCommaC(flow/Const)
+CaseCommaCmp(math/Compare)
+CaseExpClose(flow/Const)
+CaseExpectH(flow/Const)
+CaseFalseB(math/StrEqual)
+CaseInClose(flow/Const)
+CaseInitM(flow/Merge)
+CaseInputsH(flow/Const)
+CaseNameH(flow/Const)
+CaseObjJ(text/Join)
+CaseSkipH(flow/Const)
+CaseTOH(flow/Const)
+CasesJ(text/Join)
+CasesRecL(flow/Latch)
+CnRecL(flow/Latch)
+CommaStepC(flow/Const)
+CommaStepC2(flow/Const)
+CrKickC(flow/Const)
+EofFalseB(math/StrEqual)
+EofFalseKs(flow/Const)
+EofFlagL(flow/Latch)
+EofTrueB(math/StrEqual)
+EofTrueKs(flow/Const)
+ExpectsJ2(text/Join)
+FSFalseB(math/StrEqual)
+FSKickC(flow/Const)
+FalseSrcC(flow/Const)
+GateCaseComma(flow/Gate)
+GateCaseDirect(flow/Gate)
+GateCaseKick(flow/Gate)
+GateEComma(flow/Gate)
+GateEofCase(flow/Gate)
+GateEofDirect(flow/Gate)
+GateEofInit(flow/Gate)
+GateEofSuite(flow/Gate)
+GateExpect(flow/Gate)
+GateGrpBare2(flow/Gate)
+GateGrpBracket2(flow/Gate)
+GateGrpClose(flow/Gate)
+GateKickCont(flow/Gate)
+GateKickResume(flow/Gate)
+GateNoExpect(flow/Gate)
+GateSComma(flow/Gate)
+GetCaseName(msg/GetStr)
+GetCaseSkip(msg/GetStr)
+GetCaseTO(msg/GetInt)
+GetCases(msg/GetInt)
+GetCases2(msg/GetInt)
+GetGrpSecond2(msg/GetBool)
+GetStepCnt(msg/GetInt)
+GetStepCnt2(msg/GetInt)
+GrpCloseBrC2(flow/Const)
+GrpOpenBrC2(flow/Const)
+GrpSecondCmp2(math/Compare)
+IncOneC(flow/Const)
+IncOneC2(flow/Const)
+InitFalseB(math/StrEqual)
+InitKickC(flow/Const)
+InitRecL(flow/Latch)
+JQcn(text/JsonQuote)
+JQsk(text/JsonQuote)
+KickCmp(math/StrEqual)
+KickM(flow/Merge)
+KickModeL(flow/Latch)
+KickOneC(flow/Const)
+KickOneC2(flow/Const)
+KickZeroC(flow/Const)
+TbResetRelay(flow/Pipe)
+TbResetRelay2(flow/Pipe)
+NotEof(logic/Not)
+NotExpect(logic/Not)
+NotGrpSecond2(logic/Not)
+NotKickC(logic/Not)
+RVS0(flow/Const)
+SeenFalseB(math/StrEqual)
+SeenFalseC(flow/Const)
+SetCNameE(msg/SetField)
+SetStepPortsE(msg/SetField)
+SetHasExpectE(msg/SetField)
+SetGrpPortE(msg/SetField)
+SetGrpSecondE(msg/SetField)
+StepPortsEmptyC(flow/Const)
+GrpPortEmptyEC(flow/Const)
+HasExpFalseC(flow/Const)
+HasExpFalseB(math/StrEqual)
+GrpSecFalseC(flow/Const)
+GrpSecFalseB(math/StrEqual)
+SetCaseOpenF(msg/SetField)
+SetCases(msg/SetField)
+SetFirstGroupR(msg/SetField)
+SetFirstSendR(msg/SetField)
+SetFirstSendS(msg/SetField)
+SetGrpPortR(msg/SetField)
+SetGrpSecondR(msg/SetField)
+SetHasExpectR(msg/SetField)
+SetInit1(msg/SetField)
+SetInit2(msg/SetField)
+SetInit3(msg/SetField)
+SetInit4(msg/SetField)
+SetInit5(msg/SetField)
+SetInit6(msg/SetField)
+SetInit7(msg/SetField)
+SetInit8(msg/SetField)
+SetInit9(msg/SetField)
+SetStepCnt(msg/SetField)
+SetStepPortsR(msg/SetField)
+SkipRecL(flow/Latch)
+SkipVL(flow/Latch)
+StepAdd(math/Add)
+StepCntCmp(math/Compare)
+StepsCmp(math/Compare)
+StepsJ(text/Join)
+TOFromInt(text/FromInt)
+TOHdrC(flow/Const)
+TOL(flow/Latch)
+TORecL(flow/Latch)
+TbCVal2(flow/Pipe)
+TbCVal2B(math/StrEqual)
+TbCVal2Ks(flow/Const)
+TbCVal3(flow/Pipe)
+TbCVal3Ks(flow/Const)
+TbCVal4(flow/Pipe)
+TbCVal4Ks(flow/Const)
+TbCVal5(flow/Pipe)
+TbCVal5B(math/StrEqual)
+TbCVal5Ks(flow/Const)
+TbCVal6(flow/Pipe)
+TbCVal6B(math/StrEqual)
+TbCVal6Ks(flow/Const)
+TbCaseBrCGo(flow/Pipe)
+TbCaseBrCNoEx(flow/Pipe)
+TbCaseCloseDone(flow/Pipe)
+TbCaseCommaBang(flow/Pipe)
+TbCaseCommaBang2(flow/Pipe)
+TbCaseDirect(flow/Pipe)
+TbCaseDirectKick(flow/Pipe)
+TbCaseExpCloseGo(flow/Pipe)
+TbCaseExpectGo(flow/Pipe)
+TbCaseFlush(flow/Pipe)
+TbCaseFlush2(flow/Pipe)
+TbCaseInCloseGo(flow/Pipe)
+TbCaseInitGo(flow/Pipe)
+TbCaseKick2(flow/Pipe)
+TbCaseNameDone(flow/Pipe)
+TbCaseResetDone(flow/Pipe)
+TbCaseResetKick(flow/Pipe)
+TbCaseSkipDone(flow/Pipe)
+TbCaseSkipGo(flow/Pipe)
+TbCaseTODone(flow/Pipe)
+TbCaseTOGo(flow/Pipe)
+TbCr2(flow/Pipe)
+TbCr2Ks(flow/Const)
+TbECommaKick(flow/Pipe)
+TbEofCase(flow/Pipe)
+TbEofGo2(flow/Pipe)
+TbGrpBare2(flow/Pipe)
+TbGrpBracket2(flow/Pipe)
+TbGrpBareRelay(flow/Pipe)
+TbGrpBareRelay2(flow/Pipe)
+GateGrpBare4(flow/Gate)
+TbGrpCloseGo(flow/Pipe)
+TbGrpDone2(flow/Pipe)
+TbGrpRead2(flow/Pipe)
+TbI2(flow/Pipe)
+TbI2Ks(flow/Const)
+TbI3(flow/Pipe)
+TbI3Ks(flow/Const)
+TbI4(flow/Pipe)
+TbI4Ks(flow/Const)
+TbI5(flow/Pipe)
+TbI5Ks(flow/Const)
+TbI6(flow/Pipe)
+TbI6Ks(flow/Const)
+TbI7(flow/Pipe)
+TbI7B(math/StrEqual)
+TbI7Ks(flow/Const)
+TbI8(flow/Pipe)
+TbI8B(math/StrEqual)
+TbI8Ks(flow/Const)
+TbI9(flow/Pipe)
+TbI9B(math/StrEqual)
+TbI9Ks(flow/Const)
+TbInitKick2(flow/Once)
+TbKickChainGo(flow/Pipe)
+TbKickGo1(flow/Pipe)
+TbKickGo2(flow/Pipe)
+TbKickGo3(flow/Pipe)
+TbKickRelease(flow/Pipe)
+TbR2(flow/Pipe)
+TbR2B(math/StrEqual)
+TbR2Ks(flow/Const)
+TbR3(flow/Pipe)
+TbR3Ks(flow/Const)
+TbR4(flow/Pipe)
+TbR4B(math/StrEqual)
+TbR4Ks(flow/Const)
+TbR5(flow/Pipe)
+TbR5B(math/StrEqual)
+TbR5Ks(flow/Const)
+TbR6(flow/Pipe)
+SeenClrC(flow/Const)
+SeenClrB(math/StrEqual)
+TbR6B(math/StrEqual)
+TbR6Ks(flow/Const)
+TbSC0(flow/Pipe)
+TbSC0b(flow/Pipe)
+TbSC1(flow/Pipe)
+TbSC2(flow/Pipe)
+TbSC3(flow/Pipe)
+TbSC4(flow/Pipe)
+TbSC5(flow/Pipe)
+TbSC6(flow/Pipe)
+TbSCDone(flow/Pipe)
+TbStepCntKick(flow/Pipe)
+TrueSrcC(flow/Const)
+SetInit10(msg/SetField)
+TbI10(flow/Pipe)
+TbI10B(math/StrEqual)
+TbI10Ks(flow/Const)
+TSSpaceF(text/StartsWith)
+SplitF(text/Split)
+OnceN(flow/Once)
+TrimC(text/Trim)
+FixFmt(text/Format)
+FixWrap(text/Format)
+FixPieceL(flow/Latch)
+TbFixKick2(flow/Pipe)
+TbFixKick3(flow/Pipe)
+TbFixGo(flow/Pipe)
+TbFixGo2(flow/Pipe)
+TbFixSet(flow/Pipe)
+FixTrueC(flow/Const)
+StrFixB(math/StrEqual)
+SetFixSeen(msg/SetField)
+GetFixSeen(msg/GetBool)
+TbFixDone(flow/Pipe)
+FixLineM(flow/Merge)
+TbFixRel(flow/Pipe)
+GateFixQ(flow/Gate)
+GateNoFixQ(flow/Gate)
+NotFixQ(logic/Not)
+SetInit11(msg/SetField)
+TbI11(flow/Pipe)
+TbI11B(math/StrEqual)
+TbI11Ks(flow/Const)
+
+TbEof out -> in TbEofChk1
+TbEofChk1 out -> in TbEofChk2
+TbEofChk2 out -> in TbEofChk3
+TbEofChk3 out -> in TbEofChk4
+TbEofChk4 out -> in TbEofChk5
+TbEofChk5 out -> in TbEofChk6
+TbEofChk6 out -> in TbEofChk7
+TbEofChk7 out -> in TbEofChk8
+TbEofChk8 out -> in TbEofChk9
+TbEofChk9 out -> in TbEofChk10
+TbEofChk10 out -> in TbEofChk11
+TbEofChk11 out -> in TbEofChk12
+TbEofChk12 out -> in TbEofChk13
+TbEofChk13 out -> in TbEofChk14
+TbEofChk14 out -> in TbEofChk15
+TbEofChk15 out -> in TbEofChk16
+TbEofChk16 out -> in TbEofChk17
+TbEofChk17 out -> in TbEofChk18
+TbEofChk18 out -> in TbEofChk19
+TbEofChk19 out -> in TbEofChk20
+TbEofChk20 out -> in TbEofChk21
+TbEofChk21 out -> in TbEofChk22
+TbEofChk22 out -> in TbEofChk23
+TbEofChk23 out -> in TbEofChk24
+TbEofChk24 out -> in TbEofChk25
+TbEofChk25 out -> in TbEofChk26
+TbEofChk26 out -> in TbEofChk27
+TbEofChk27 out -> in TbEofChk28
+TbEofChk28 out -> in TbEofChk29
+TbEofChk29 out -> in TbEofChk30
+TbEofChk30 out -> in TbEofChk31
+TbEofChk31 out -> in TbEofChk32
+TbEofChk32 out -> in TbEofChk33
+TbEofChk33 out -> in TbEofChk34
+TbEofChk34 out -> in TbEofChk35
+TbEofChk35 out -> in TbEofChk36
+TbEofChk36 out -> in TbEofChk37
+TbEofChk37 out -> in TbEofChk38
+TbEofChk38 out -> in TbEofChk39
+TbEofChk39 out -> in TbEofChk40
+TbEofChk40 out -> in TbEofChk41
+TbEofChk41 out -> in TbEofChk42
+TbEofChk42 out -> in TbEofChk43
+TbEofChk43 out -> in TbEofChk44
+TbEofChk44 out -> in TbEofChk45
+TbEofChk45 out -> in TbEofChk46
+TbEofChk46 out -> in TbEofChk47
+TbEofChk47 out -> in TbEofChk48
+TbEofChk48 out -> in TbEofChk49
+TbEofChk49 out -> in TbEofChk50
+TbEofChk50 out -> in TbEofChk51
+TbEofChk51 out -> in TbEofChk52
+TbEofChk52 out -> in TbEofChk53
+TbEofChk53 out -> in TbEofChk54
+TbEofChk54 out -> in TbEofChk55
+TbEofChk55 out -> in TbEofChk56
+TbEofChk56 out -> in TbEofChk57
+TbEofChk57 out -> in TbEofChk58
+TbEofChk58 out -> in TbEofChk59
+TbEofChk59 out -> in TbEofChk60
+TbEofChk60 out -> in1 EofGoM
+TbTopicDone out -> in0 LineDoneM
+TbUnknownRelay out -> in1 LineDoneM
+SetFirstSendS record -> in0 FixLineM
+TbEAppendDone out -> in3 LineDoneM
+LineDoneM out -> in0 EofGoM
+EofGoM out -> release EofFlagL
+EofGoM out -> in TbEofRelay
+EofFlagL out -> open GateEofKick
+TbEofRelay out -> in GateEofKick
+GateEofKick out -> in EofKickOnce
+EofKickOnce out -> in TbEofGo
+StateL out -> value RecL1
+StateL out -> value RecL2
+StateL out -> value RecL3
+DispA rest -> value RestL1
+DispB rest -> value RestL2
+DispA index -> in TbIdxA
+DispB index -> in TbIdxB
+DispA index -> index D1
+DispA index -> index D1r
+DispB index -> index D2
+DispB index -> index D2r
+TbIdxA out -> release RecL1
+TbIdxA out -> release RestL1
+TbIdxB out -> release RecL2
+TbIdxB out -> release RestL2
+RecL1 out -> in D1
+RecL2 out -> in D2
+RestL1 out -> in D1r
+RestL2 out -> in D2r
+DispA none -> in TbA0
+TbA0 out -> release LineB
+LineB out -> value DispB
+DispB none -> in TbUnknown
+'%rec:|Case:|Send-|Expect-' -> table DispA
+'Topic:|Fixture:|Skip:|Timeout:' -> table DispB
+' ' -> prefix TSSpaceF
+'(' -> delim SplitF
+')' -> chars TrimC
+'INPORT=~1.in:in\nOUTPORT=~1.out:out\n~1(~2)' -> template FixFmt
+',"fixture": {"type": "fbp", "data": "~1"}' -> template FixWrap
+'hasFixture' -> key SetFixSeen
+'hasFixture' -> key GetFixSeen
+'x' -> value FixTrueC
+'x' -> expected StrFixB
+D2r out1 -> value TSSpaceF
+TSSpaceF rest -> text SplitF
+D2 out1 -> in TbFixKick2
+TbFixKick2 out -> in TbFixKick3
+TbFixKick3 out -> next SplitF
+SplitF field -> in OnceN
+OnceN out -> v1 FixFmt
+SplitF field -> in TrimC
+TrimC out -> v2 FixFmt
+SplitF field -> in TbFieldB
+TbFieldB out -> in TbNext2
+TbNext2 out -> next SplitF
+SplitF done -> in TbFixGo
+TbFixGo out -> go FixFmt
+TbFixGo out -> in TbFixGo2
+TbFixGo2 out -> go FixWrap
+TbFixGo2 out -> in TbFixDone
+FixFmt out -> v1 FixWrap
+FixWrap out -> value FixPieceL
+D2 out1 -> in TbFixSet
+TbFixSet out -> trigger FixTrueC
+FixTrueC out -> value StrFixB
+StrFixB match -> value SetFixSeen
+StateL out -> record SetFixSeen
+SetFixSeen record -> value StateL
+SetFixSeen record -> release StateL
+StateL out -> record GetFixSeen
+TbFixDone out -> in1 FixLineM
+TbFixDone out -> in TbCasePump
+FixLineM out -> in2 LineDoneM
+TopicFmt out -> in TbFixRel
+TbFixRel out -> in GateFixQ
+GetFixSeen value -> open GateFixQ
+GetFixSeen value -> in NotFixQ
+NotFixQ out -> open GateNoFixQ
+TbFixRel out -> in GateNoFixQ
+GateFixQ out -> release FixPieceL
+GateNoFixQ out -> in TbTQ
+FixPieceL out -> in DocJoin
+FixPieceL out -> in TbTQ
+'{' -> value BrO1
+'"topic": ~1' -> template TopicFmt
+',"cases": [' -> value CasesOpenC
+']}' -> value CasesEndC
+'{' -> value SuiteOpenC
+'topic' -> key SetTopic
+'topic-seen' -> key SetHasTopic
+'topic' -> key GetTopic
+' ' -> prefix TSSpace
+':' -> delim EVS
+':' -> sep EVJ
+' ' -> prefix EVSS
+'taken' -> value EVTakenKeyC
+'' -> value EVEmpC
+99 -> value IdxSafeC
+'x' -> value EVFalseC
+'' -> expected EVFalseB
+0 -> threshold EVFlagCmp
+0 -> value EVFlagCntL
+'grpPort' -> key SetGrpPort
+'' -> value GrpPortEmptyC
+'grpPort' -> key GetGrpPort
+'grpSecond' -> key SetGrpSecond
+'hasExpect' -> key SetHasExpect
+'x' -> value OpTrueC
+'x' -> expected OpTrueB
+'x' -> value SendTrueC
+'x' -> expected SendTrueB
+'x' -> value SendFalseC
+'' -> expected SendFalseB
+'' -> expected OpPendingB
+'' -> value OpNoneC
+'{"~1": ~2}' -> template GenOpFmt
+'{~1: ~2}' -> template StepFmt
+'x' -> value SeenClrC
+'' -> expected SeenClrB
+'x' -> value LineFalseC
+'x' -> value MemArmC
+'x' -> expected MemArmB
+'x' -> value MemFalseC
+'x' -> value CloseGoC
+'x' -> expected CloseGoB
+'' -> expected MemFalseB
+'' -> expected LineFalseB
+'' -> expected OpSelB
+'asserts' -> key SetAsserted
+'asserts' -> key GetAsserts
+1 -> value AsstOneC
+0 -> threshold AssertedCmp
+'' -> value GrpPortEmptyC2
+'x' -> value GrpSecondTrue
+'x' -> expected GrpSecondTrueB
+'x' -> value GrpSecondFalseC
+'x' -> value GrpSecondFalseC2
+'' -> expected GrpSecondFalseB
+'{"~1": ' -> template GrpOpenFmt
+'{"equals": ~1}' -> template OpEqFmt
+'{"approx": {"value": ~1, "epsilon": ~2}}' -> template ApproxFmt
+'{"above": ~1}' -> template OpAbFmt
+'{"below": ~1}' -> template OpBeFmt
+'{"type": ~1}' -> template OpTyFmt
+'{"contains": ~1}' -> template OpCoFmt
+'equals |approx |above |below ' -> table DispOp1
+'type |contains |haveKeys |includeKeys ' -> table DispOp2
+'noterror|envelope |path ' -> table DispOp3
+'type |contains ' -> table DispOp2
+'equals' -> value OpEqC
+'above' -> value OpAbC
+'below' -> value OpBeC
+'contains' -> value OpCoC
+'type' -> value OpTyC
+'FbpSpec' -> expected SErec
+'unsupported datasheet type' -> value ErrTypeC
+' ' -> prefix CSSpace
+'cname' -> key SetCName
+'caseOpen' -> key SetCaseOpen
+'steps' -> key SetSteps
+'asserts' -> key SetAsserts
+'firstStep' -> key SetFirstStep
+'firstSend' -> key SetFirstSend
+'firstGroup' -> key SetFirstGroup
+'kick' -> key SetKick0
+'caseOpen' -> key GetCaseOpen
+'firstSend' -> key GetFirstSend
+'stepPorts' -> key GetStepPorts
+'stepPorts' -> key SetStepPorts
+0 -> value StepsZeroC
+'kind' -> key GKind
+'value' -> key GVal
+'end' -> expected SEend
+'json' -> expected SEjson
+'ident' -> expected SEident
+'true' -> expected SEtrue
+'false' -> expected SEfalse
+'null' -> expected SEnull
+'' -> chars VtTrim
+'v' -> value VCntKeyC
+1 -> threshold VCntCmp
+'' -> expected TrueC
+':' -> delim PVS
+'x' -> value PVStartC
+'' -> expected PVStartFalseB
+'x' -> expected PVStartTrueB
+':' -> sep PVJ
+' ' -> prefix PVSS
+'' -> value PVEmpC
+'|' -> value PipeC
+'|' -> left ConcatP2
+'|' -> delim SplitM
+'p' -> value PortC
+': ' -> value ColonSpaceC
+',' -> sep SendsJ
+'hasExpect' -> key GetHasExpect
+'hasExpect' -> key SetNoExpect
+'send port must have a value' -> value ErrPVSpaceC
+'Send- outside a Case record' -> value ErrNoCaseC
+'the value is empty' -> value ErrVEmptyC
+'multiple values in one operand' -> value ErrVMultiC
+MsgRec out -> value StateL
+Src line -> in Trim
+Trim out -> in TbLine
+Trim out -> value DispA
+Trim out -> value LineB
+TbLine out -> in OnceRec
+OnceRec out -> trigger MsgRec
+TbLine out -> in TbLineDone
+TbLineDone out -> release StateL
+TbLineDone out -> trigger LineFalseC
+TbLineDone out -> trigger MemFalseC
+TbLineDone out -> trigger SeenClrC
+LineFalseC out -> value LineFalseB
+LineFalseB match -> value SendLineL
+LineFalseB match -> value CloseL
+TbUnknown out -> release RecL3
+RecL3 out -> value StateL
+RecL3 out -> in TbUnknownRelay
+TbUnknownRelay out -> in TbCasePump
+D1 out0 -> value StateL
+D1 out0 -> in TbTopicDone
+D2r out0 -> value TSSpace
+D2 out0 -> record SetTopic
+TSSpace rest -> value SetTopic
+SetTopic record -> record SetHasTopic
+TSSpace match -> value SetHasTopic
+SetTopic record -> value StateL
+SetTopic record -> in TbTopicDone
+TbTopicDone out -> in TbCasePump
+Src done -> in TbEof
+TbEof out -> release StateL
+StateL out -> value EofL
+EofL out -> record GetTopic
+GetTopic value -> in JQt
+JQt out -> v1 TopicFmt
+JQt out -> in TbTGo
+TbTGo out -> trigger SuiteOpenC
+TbTGo out -> go TopicFmt
+SuiteOpenC out -> in DocJoin
+TopicFmt out -> in DocJoin
+TbTQ out -> trigger CasesOpenC
+CasesOpenC out -> in DocJoin
+TbTQ out -> in TbCasesFlush
+TbCasesFlush out -> flush CasesJ
+CasesJ out -> in DocJoin
+CasesJ done -> in TbCO
+TbCO out -> trigger CasesEndC
+CasesEndC out -> in DocJoin
+CasesEndC out -> in TbDocFlush
+TbDocFlush out -> flush DocJoin
+D1r out0 -> in TrimR
+TrimR out -> value SErec
+SErec no -> trigger ErrTypeC
+ErrTypeC out -> in0 ErrM
+D1 out2 -> in TbSendGo
+TbSendGo out -> release CaseOpenL
+TbSendGo out -> release StateL
+TbSendGo out -> trigger SendTrueC
+TbSendGo out -> trigger OpNoneC
+OpNoneC out -> value OpNameL
+SendTrueC out -> value SendTrueB
+SendTrueB match -> value SendLineL
+MemArmB match -> open GateMemPump
+MemArmB match -> in TbMemPump4
+TbMemPump4 out -> in GateMemPump
+GateMemPump out -> next SplitM
+CaseOpenL out -> open GateSendCase
+TbSendGo out -> in TbSendGate2
+TbSendGate2 out -> in GateSendCase
+CaseOpenL out -> in NotSendCase
+NotSendCase out -> open GateSendNoCase
+TbSendGo out -> in TbSendGate3
+TbSendGate3 out -> in GateSendNoCase
+GateSendNoCase out -> trigger ErrNoCaseC
+ErrNoCaseC out -> in0 ErrM
+RestL1 out -> text PVS
+GateSendCase out -> in TbPVReset
+TbPVReset out -> trigger PVStartC
+PVStartC out -> value PVStartFalseB
+PVStartC out -> value PVStartTrueB
+PVStartFalseB match -> start TogglePVR
+PVStartTrueB match -> open GatePVPort
+PVStartTrueB match -> next PVS
+PVS field -> in TbPVF
+TbPVF out -> in TogglePVR
+TbPVF out -> in TbPVF2
+TbPVF2 out -> in TbPVF3
+TbPVF3 out -> next PVS
+TogglePVR out -> open GatePVVal
+TogglePVR out -> in NotPVMode
+NotPVMode out -> open GatePVPort
+PVS field -> in GatePVPort
+PVS field -> in GatePVVal
+GatePVPort out -> value PVPortL
+GatePVVal out -> in PVJ
+PVS done -> in TbPVDone
+TbPVDone out -> flush PVJ
+PVJ out -> value PVSS
+PVSS match -> open GatePVStrip
+PVSS rest -> in GatePVStrip
+GatePVStrip out -> value PVValL
+GatePVStrip out -> in TbPVPiece
+TbPVPiece out -> release PVValL
+PVValL out -> value VRawL
+PVValL out -> in TbVPGo
+TbVPGo out -> release VRawL
+PVSS match -> in NotPVSS
+NotPVSS out -> open GatePVNoSpace
+NotPVSS out -> in TbPVNoSpace
+TbPVNoSpace out -> in GatePVNoSpace
+GatePVNoSpace out -> trigger ErrPVSpaceC
+ErrPVSpaceC out -> in0 ErrM
+VRawL out -> in VTrim
+VRawL out -> text VScan
+VRawL out -> next VScan
+VRawL out -> reset CountV
+VScan out -> record GKind
+VScan out -> record GVal
+VScan out -> in TbVTok
+GVal value -> value TokValL
+GKind value -> value TokKindL
+SEend no -> trigger VCntKeyC
+VCntKeyC out -> key CountV
+CountV count -> value VCntL
+GKind value -> value SEend
+SEend no -> release TokKindL
+SEend no -> next VScan
+SEend yes -> in TbVEnd
+TbVEnd out -> release VCntL
+VCntL out -> value VCntCmp
+VCntCmp above -> open GateVMulti
+VCntCmp above -> in TbVMulti
+TbVMulti out -> in GateVMulti
+GateVMulti out -> release QuotePieceL
+VRawL out -> in JQvM
+JQvM out -> value QuotePieceL
+VCntCmp equal -> open GateVSingle
+VCntCmp equal -> in TbVSingle
+TbVSingle out -> in GateVSingle
+GateVSingle out -> in TbVKick
+TbVKick out -> release KndL
+TokKindL out -> value KndL
+KndL out -> value SEjson
+SEjson match -> open GateVJson
+SEjson yes -> in TbVJson
+TbVJson out -> in GateVJson
+GateVJson out -> in TbVJsonKick
+TbVJsonKick out -> release RawPieceL
+VRawL out -> value RawPieceL
+RawPieceL out -> value VOutL
+QuotePieceL out -> value VOutL
+RawPieceL out -> in TbPieceDone
+QuotePieceL out -> in TbPieceDone
+TbOpKick out -> release OpSelL
+OpSelL out -> value OpSelB
+OpSelB no -> in TbOpKick
+TbOpKick out -> release VOutL
+VOutL out -> v2 GenOpFmt
+OpSelL out -> v1 GenOpFmt
+TbOpKick out -> in TbOpKick2
+TbOpKick2 out -> go GenOpFmt
+GenOpFmt out -> in GroupJ
+GenOpFmt out -> in TbOpDone
+TbPieceDone out -> release OpNameL
+OpNameL out -> v1 GenOpFmt
+OpNameL out -> value OpPendingB
+OpPendingB no -> in TbOpKick
+TbPieceDone out -> release CloseL
+TbPieceDone out -> release SendLineL
+TbPieceDone out -> in TbPieceDone2
+TbPieceDone2 out -> in TbPieceDone3
+TbPieceDone3 out -> in TbPieceDone4
+TbPieceDone4 out -> in GateKeepBlock
+CloseL out -> in NotCloseGo
+NotCloseGo out -> open GateKeepBlock
+GateKeepBlock out -> in GateKeepSend
+SendLineL out -> open GateKeepSend
+GateKeepSend out -> in TbKeepKick
+SEjson no -> release KndIdentL
+KndL out -> value KndIdentL
+KndIdentL out -> value SEident
+SEident match -> open GateVIdent
+SEident yes -> in TbVIdent
+TbVIdent out -> in GateVIdent
+GateVIdent out -> release TokValL
+TokValL out -> value SEtrue
+SEtrue yes -> in1 VPDoneM
+SEtrue no -> value SEfalse
+SEfalse yes -> in2 VPDoneM
+SEfalse no -> value SEnull
+SEnull yes -> in3 VPDoneM
+SEnull no -> in TbVNoLit
+TbVNoLit out -> release QuotePieceL
+VCntCmp below -> open GateVEmpty
+VCntCmp below -> in TbVEmpty
+TbVEmpty out -> in GateVEmpty
+GateVEmpty out -> trigger ErrVEmptyC
+ErrVEmptyC out -> in1 ErrM
+ErrVMultiC out -> in2 ErrM
+D1r out3 -> text EVS
+D1r out3 -> in TbEVPump1
+TbEVPump1 out -> in TbEVPump2
+TbEVPump2 out -> in TbEVPump3
+TbEVPump3 out -> next EVS
+D1 out3 -> in TbEVReset
+TbEVReset out -> trigger EVEmpC
+TbEVReset out -> trigger IdxSafeC
+IdxSafeC out -> index DOp1
+IdxSafeC out -> index DOp2
+IdxSafeC out -> index DOp3
+TbEVReset out -> trigger EVFalseC
+EVFalseC out -> value EVFalseB
+EVFalseB match -> start ToggleEVR
+EVFalseB match -> in NotEVRMode
+EVEmpC out -> value EVPayL
+EVS field -> in TbEVF
+TbEVF out -> in ToggleEVR
+TbEVF out -> in TbEVF2
+TbEVF2 out -> in TbEVF3
+TbEVF3 out -> next EVS
+EVS field -> in GateEVPort
+EVS field -> in GateEVPay
+ToggleEVR out -> open GateEVPay
+ToggleEVR out -> in NotEVRMode
+NotEVRMode out -> open GateEVPort
+GateEVPort out -> value EVPortL
+GateEVPay out -> in EVJ
+EVS done -> in TbEVDone
+TbEVDone out -> flush EVJ
+EVJ out -> value EVSS
+EVSS match -> open GateEVStrip
+EVSS rest -> in GateEVStrip
+GateEVStrip out -> value EVPayL
+GateEVStrip out -> in TbEVPiece
+TbEVPiece out -> release EVPayL
+DispOp3 rest -> value VRawL
+GateEquals out -> in TbVPGo
+TbEVPiece out -> release CaseOpenL
+CaseOpenL out -> open GateECase
+TbEVPiece out -> in TbEGate
+TbEGate out -> in GateECase
+CaseOpenL out -> in NotECase
+NotECase out -> open GateENoCase
+TbEVPiece out -> in TbEGate2
+TbEGate2 out -> in GateENoCase
+GateENoCase out -> trigger ErrENoCaseC
+ErrENoCaseC out -> in1 ErrM
+GateECase out -> in TbECaseGo
+TbECaseGo out -> release EVPortL
+TbECaseGo out -> trigger SendFalseC
+TbECaseGo out -> trigger OpNoneC
+SendFalseC out -> value SendFalseB
+SendFalseB match -> value SendLineL
+EVPortL out -> in JQe
+JQe out -> value JQeL
+StateL out -> record GetGrpPort
+StateL out -> record SetGrpPort
+StateL out -> record SetGrpSecond
+GetGrpPort value -> expected SEgrp
+EVPortL out -> value SEgrp
+SEgrp yes -> in TbGrpCont
+SEgrp no -> in TbGrpNew
+TbGrpCont out -> trigger GrpContC
+GrpContC out -> in GroupJ
+TbGrpCont out -> release StateL
+TbGrpCont out -> trigger GrpSecondTrue
+GrpSecondTrue out -> value GrpSecondTrueB
+GrpSecondTrueB match -> value SetGrpSecond
+SetGrpSecond record -> value StateL
+SetGrpSecond record -> release StateL
+GrpSecondFalseB match -> value SetGrpSecond
+GrpSecondTrue out -> value SetGrpSecond
+TbGrpCont out -> in TbOpGo
+SEgrp no -> in TbGrpNewKick
+EVPortL out -> value GrpPortNew
+TbGrpNew out -> release StateL
+TbGrpNew out -> trigger GrpPortNew
+GrpPortNew out -> value SetGrpPort
+TbGrpNew out -> in TbOpGo
+EVPayL out -> value DispOp1
+DispOp1 rest -> value Rest1L
+DispOp1 none -> in TbNone1
+TbNone1 out -> release Rest1L
+Rest1L out -> value DispOp2
+DispOp1 index -> index DOp1
+DispOp2 rest -> value Rest2L
+DispOp2 none -> in TbNone2
+TbNone2 out -> release Rest2L
+Rest2L out -> value DispOp3
+DispOp2 index -> index DOp2
+DispOp1 rest -> in DOp1
+DispOp2 rest -> in DOp2
+DispOp3 rest -> in DOp3
+DispOp3 rest -> value Rest3L
+DispOp3 none -> in TbNone3
+TbNone3 out -> release Rest3L
+Rest3L out -> value SEbracket
+DispOp3 index -> index DOp3
+SEbracket yes -> in TbSilence
+TbSilence out -> in GateSilence
+SEbracket match -> open GateSilence
+GateSilence out -> in TbSilenceKick
+TbSilenceKick out -> trigger SilenceC
+SilenceC out -> in GroupJ
+SEbracket no -> in TbEquals
+TbEquals out -> in GateEquals
+SEbracket match -> in NotBracket
+NotBracket out -> open GateEquals
+GateEquals out -> trigger OpEqC
+OpEqC out -> value OpNameL
+GateEquals out -> in TbOpEqKick
+DOp1 out1 -> value OpRestL1
+DOp1 out1 -> in TbApproxKick
+TbApproxKick out -> release OpRestL1
+OpRestL1 out -> text ApproxDelim
+' +' -> delim ApproxDelim
+OpRestL1 out -> text ApproxDelimE
+OpRestL1 out -> in TbSplitGo
+TbSplitGo out -> next ApproxDelim
+ApproxDelim field -> v1 ApproxFmt
+ApproxDelim field -> delim ApproxDelimE
+ApproxDelim field -> in TbFieldB
+TbNext2 out -> next ApproxDelimE
+ApproxDelimE field -> in TrimE
+'/ +/-' -> chars TrimE
+TrimE out -> v2 ApproxFmt
+TrimE out -> in TbAppGo
+TbAppGo out -> go ApproxFmt
+ApproxFmt out -> in GroupJ
+ApproxFmt out -> in TbOpDone
+DOp1 out0 -> value VRawL
+DOp1 out0 -> in TbEqKick
+TbEqKick out -> trigger OpEqC
+DOp1 out0 -> in TbVPGo
+DOp1 out2 -> value VRawL
+DOp1 out2 -> in TbAbGo
+TbAbGo out -> release OpSelL
+TbAbGo out -> trigger OpAbC
+OpAbC out -> value OpNameL
+DOp1 out2 -> in TbVPGo
+DOp1 out3 -> value VRawL
+DOp1 out3 -> in TbOpBeGo
+TbOpBeGo out -> trigger OpBeC
+OpBeC out -> value OpNameL
+DOp1 out3 -> in TbVPGo
+DOp2 out0 -> value VRawL
+DOp2 out0 -> in TbTypeKick
+TbTypeKick out -> trigger OpTyC
+OpTyC out -> value OpNameL
+DOp2 out0 -> in TbVPGo
+DOp2 out1 -> value VRawL
+DOp2 out1 -> in TbOpCoGo
+TbOpCoGo out -> trigger OpCoC
+OpCoC out -> value OpNameL
+DOp2 out1 -> in TbVPGo
+TbOpDone out -> release StateL
+StateL out -> record SetHasExpect
+TbOpDone out -> in TbOpDone2
+TbOpDone2 out -> trigger OpTrueC
+OpTrueC out -> value OpTrueB
+OpTrueB match -> value SetHasExpect
+SetHasExpect record -> value StateL
+OpTrueB match -> open GateAsst
+OpTrueB match -> in TbAsst
+TbAsst out -> in TbAsst2
+TbAsst2 out -> trigger AsstOneC
+AsstOneC out -> value SetAsserted
+SetHasExpect record -> record SetAsserted
+SetAsserted record -> value StateL
+TbOpDone2 out -> in TbEAppendDone
+TbEAppendDone out -> in TbCasePump
+TbGrpNewKick out -> release GrpSecondCntL
+GrpSecondCntL out -> value GrpSecondCmp
+GrpSecondCntL out -> in TbGrpRead
+GrpSecondCmp above -> open GateGrpBracket
+NotGrpSecond out -> open GateGrpBare
+TbGrpRead out -> in TbGrpBracket
+TbGrpRead out -> in TbGrpBare
+TbGrpBracket out -> in GateGrpBracket
+TbGrpBare out -> in GateGrpBare
+GateGrpBracket out -> trigger GrpOpenBrC
+GrpOpenBrC out -> in ExpectsJ
+GateGrpBracket out -> flush GroupJ
+GateGrpBare out -> flush GroupJ
+GroupJ out -> in ExpectsJ
+GroupJ done -> in TbGFlushDone
+TbGFlushDone out -> release StateL
+TbGFlushDone out -> trigger GrpCloseBrC
+GrpCloseBrC out -> in ExpectsJ
+TbGFlushDone out -> in0 GrpResetM
+GrpResetM out -> trigger GrpPortEmptyC2
+GrpPortEmptyC2 out -> value SetGrpPort
+GrpResetM out -> trigger GrpSecondFalseC
+GrpSecondFalseC out -> value GrpSecondFalseB
+TbGrpNewKick out -> release GrpCommaKickL
+GrpCommaKickL out -> value GrpCommaCmp
+GrpCommaKickL out -> in TbGrpCommaGate
+TbGrpCommaGate out -> open GateGrpComma
+TbGrpCommaGate out -> in GateGrpComma
+GateGrpComma out -> trigger CommaGrpC
+CommaGrpC out -> in ExpectsJ
+GrpSecondKickC out -> key GrpSecondC
+GrpSecondC count -> value GrpSecondCntL
+GrpSecondKickC out -> reset GrpSecondC
+SetGrpPort record -> value StateL
+SetGrpPort record -> release StateL
+SetGrpPort record -> record SetGrpSecond
+TbGrpNewKick out -> release StateL
+TbGrpNewKick out -> trigger GrpSecondFalseC2
+GrpSecondFalseC2 out -> value GrpSecondFalseB
+TbGrpNewKick out -> in GrpSecondResetKick
+GrpSecondResetKick out -> reset GrpSecondC
+TbPVPiece out -> in TbSendGo2
+TbSendGo2 out -> release PVPortL
+PVPortL out -> expected StrEqM
+StateL out -> record GetStepPorts
+GetStepPorts value -> left ConcatP1
+TbSendGo2 out -> release StateL
+TbSendGo2 out -> trigger MemArmC
+MemArmC out -> value MemArmB
+MemArmB match -> value MemPendingL
+GetStepPorts value -> text SplitM
+SplitM field -> in TbMPump
+TbMPump out -> next SplitM
+SplitM field -> value StrEqM
+StrEqM match -> value SeenAcc
+SeenAcc out -> value SeenL
+TbMDone out -> clear SeenAcc
+SplitM done -> in TbMDone
+TbMDone out -> release SeenL
+StateL out -> record GetHasExpect
+SeenL out -> a OrClose
+OrClose out -> open GateClose
+TbMDone out -> release MemPendingL
+MemPendingL out -> open GateSDec
+TbMDone out -> release SendLineL
+TbMDone out -> in TbMDoneRelay
+TbMDoneRelay out -> in TbMDoneRelay2
+TbMDoneRelay2 out -> in GateSDec
+GateSDec out -> in TbCloseBang
+GateClose out -> trigger CloseGoC
+CloseGoC out -> value CloseGoB
+CloseGoB match -> value CloseL
+MemFalseC out -> value MemFalseB
+MemFalseB match -> value MemPendingL
+TbCloseBang out -> in GateClose
+VPDoneM out -> in TbKeepKick
+GateKickResume out -> in TbKeepKick
+StateL out -> record GetFirstSend
+GetFirstSend value -> in NotFirstSend
+NotFirstSend out -> open GateFirstSend
+TbKeepKick out -> in GateFirstSend
+PVPortL out -> value PortPieceL
+PVPortL out -> in JQsp
+JQsp out -> value PortQuotedL
+PortQuotedL out -> in EntryJ
+TbKeepKick out -> release PortQuotedL
+TbKeepKick2 out -> release PortPieceL
+TbKeepKick out -> in TbKeepKick2
+PortPieceL out -> right ConcatP2
+ConcatP2 out -> right ConcatP1
+ConcatP1 out -> value SetStepPorts
+SetStepPorts record -> value StateL
+SetStepPorts record -> release StateL
+StateL out -> record SetStepPorts
+ColonSpaceC out -> in EntryJ
+TbKeepKick2 out -> trigger ColonSpaceC
+TbKeepKick2 out -> in TbKeepKick3
+TbKeepKick3 out -> release VOutL
+VOutL out -> in GateSendPiece
+SendLineL out -> open GateSendPiece
+GateSendPiece out -> in EntryJ
+GateSendPiece out -> in TbEntryFlush
+TbEntryFlush out -> flush EntryJ
+EntryJ out -> in SendsJ
+TbKeepKick3 out -> in TbSendGo3
+StateL out -> record GetStepPorts2
+GetStepPorts2 value -> left ConcatP1
+1 -> expected KickCmp
+0 -> value KickZeroC
+1 -> value KickOneC
+1 -> value KickOneC2
+0 -> threshold StepCntCmp
+',' -> value CommaStepC
+'{' -> value BrO1C
+'}' -> value BrC1C
+0 -> threshold GrpSecondCmp2
+']' -> value GrpCloseBrC2
+'[' -> value GrpOpenBrC2
+'{' -> value BrO2C
+'{}' -> value StepEmptyC
+'{' -> value CaseBrO
+'"name": ' -> value CaseNameH
+',"skip": ' -> value CaseSkipH
+',"timeout": ' -> value CaseTOH
+',"inputs": [' -> value CaseInputsH
+']' -> value CaseInClose
+',"expect": [' -> value CaseExpectH
+']' -> value CaseExpClose
+'}' -> value CaseBrC
+1 -> value IncOneC
+1 -> value IncOneC2
+0 -> threshold CaseCommaCmp
+',' -> value CaseCommaC
+'x' -> value CrKickC
+'' -> expected CaseFalseB
+'x' -> value InitKickC
+'' -> expected InitFalseB
+'x' -> value SeenFalseC
+'' -> expected SeenFalseB
+'x' -> value FSKickC
+'' -> expected FSFalseB
+'cname' -> key GetCaseName
+'skip' -> key GetCaseSkip
+'timeout' -> key GetCaseTO
+'cases' -> key GetCases
+'cases' -> key GetCases2
+'grpSecond' -> key GetGrpSecond2
+'steps' -> key GetStepCnt
+'steps' -> key GetStepCnt2
+'stepPorts' -> key GetStepPorts2
+'' -> value RVS0
+'steps' -> key SetStepCnt
+'cases' -> key SetCases
+1 -> b CaseAdd
+'x' -> value EofTrueKs
+'x' -> expected EofTrueB
+'x' -> value EofFalseKs
+'' -> expected EofFalseB
+',"timeout": ' -> value TOHdrC
+',' -> value CommaStepC2
+',' -> value GrpContC
+'x' -> value TbCVal2Ks
+'x' -> expected TbCVal2B
+0 -> value TbCVal3Ks
+0 -> value TbCVal4Ks
+'x' -> value TbCVal5Ks
+'x' -> expected TbCVal5B
+'x' -> value TbCVal6Ks
+'x' -> expected TbCVal6B
+'stepPorts' -> key SetStepPortsR
+'x' -> value TbR2Ks
+'' -> expected TbR2B
+'hasExpect' -> key SetHasExpectR
+'' -> value TbR3Ks
+'grpPort' -> key SetGrpPortR
+'x' -> value TbR4Ks
+'' -> expected TbR4B
+'grpSecond' -> key SetGrpSecondR
+'x' -> value TbR5Ks
+'x' -> expected TbR5B
+'firstSend' -> key SetFirstSendR
+'x' -> value TbR6Ks
+'x' -> expected TbR6B
+'firstGroup' -> key SetFirstGroupR
+'caseOpen' -> key SetCaseOpenF
+'' -> value TbCr2Ks
+'cname' -> key SetCNameE
+'stepPorts' -> key SetStepPortsE
+'hasExpect' -> key SetHasExpectE
+'grpPort' -> key SetGrpPortE
+'grpSecond' -> key SetGrpSecondE
+'x' -> value HasExpFalseC
+'' -> expected HasExpFalseB
+'x' -> value GrpSecFalseC
+'' -> expected GrpSecFalseB
+'caseOpen' -> key SetInit1
+0 -> value TbI2Ks
+'steps' -> key SetInit2
+0 -> value TbI3Ks
+'asserts' -> key SetInit3
+0 -> value TbI4Ks
+'cases' -> key SetInit4
+'' -> value TbI5Ks
+'stepPorts' -> key SetInit5
+'' -> value TbI6Ks
+'grpPort' -> key SetInit6
+'x' -> value TbI7Ks
+'' -> expected TbI7B
+'grpSecond' -> key SetInit7
+'x' -> value TbI8Ks
+'x' -> expected TbI8B
+'firstSend' -> key SetInit8
+'x' -> value TbI9Ks
+'x' -> expected TbI9B
+'firstGroup' -> key SetInit9
+'firstSend' -> key SetFirstSendS
+KickM out -> in TbKickRelease
+TbKickRelease out -> release KickModeL
+KickModeL out -> value KickCmp
+KickModeL out -> in TbKickChainGo
+KickCmp match -> open GateKickCont
+KickCmp match -> in NotKickC
+NotKickC out -> open GateKickResume
+TbKickChainGo out -> in TbSC0
+GateClose out -> trigger KickZeroC
+KickZeroC out -> value KickModeL
+GateClose out -> in TbKickGo1
+TbKickGo1 out -> in0 KickM
+GateCaseKick out -> trigger KickOneC
+KickOneC out -> value KickModeL
+GateCaseKick out -> in TbKickGo2
+TbKickGo2 out -> in1 KickM
+TbEofCase out -> trigger KickOneC2
+KickOneC2 out -> value KickModeL
+TbEofCase out -> in TbKickGo3
+TbKickGo3 out -> in2 KickM
+StateL out -> record GetCaseOpen
+GetCaseOpen value -> open GateCaseKick
+GetCaseOpen value -> value CaseOpenL
+GetCaseOpen value -> in NotCaseOpen
+NotCaseOpen out -> open GateCaseDirect
+NotCaseOpen out -> open GateEofDirect
+GetCaseOpen value -> open GateEofCase
+D1 out1 -> in TbCaseKick2
+TbCaseKick2 out -> in GateCaseKick
+D1 out1 -> in TbCaseDirectKick
+TbCaseDirectKick out -> in GateCaseDirect
+GateCaseDirect out -> in TbCaseDirect
+TbCaseDirect out -> in0 CaseInitM
+TbEof out -> trigger EofTrueKs
+EofTrueKs out -> value EofTrueB
+EofTrueB match -> value EofFlagL
+TbInitKick2 out -> trigger EofFalseKs
+TbCaseResetDone out -> trigger EofFalseKs
+EofFalseKs out -> value EofFalseB
+EofFalseB match -> value EofFlagL
+TbCaseResetDone out -> release EofFlagL
+TbCaseResetDone out -> in TbResetRelay
+TbResetRelay out -> in TbResetRelay2
+TbResetRelay2 out -> in GateEofInit
+TbResetRelay2 out -> in GateEofSuite
+TbEofGo out -> in TbEofGo2
+TbEofGo2 out -> in GateEofDirect
+TbEofGo2 out -> in GateEofCase
+GateEofDirect out -> release EofL
+GateEofCase out -> in TbEofCase
+D1r out1 -> in CNameTrim
+CNameTrim out -> value CNameL
+StateL out -> value InitRecL
+TbCaseInitGo out -> release InitRecL
+TbCaseInitGo out -> release CNameL
+CNameL out -> value SetCName
+InitRecL out -> record SetCName
+CaseInitM out -> in TbCaseInitGo
+SetCName record -> in TbCVal2
+TbCVal2 out -> trigger TbCVal2Ks
+TbCVal2Ks out -> value TbCVal2B
+TbCVal2B match -> value SetCaseOpen
+SetCaseOpen record -> in TbCVal3
+TbCVal3 out -> trigger TbCVal3Ks
+TbCVal3Ks out -> value SetSteps
+SetSteps record -> in TbCVal4
+TbCVal4 out -> trigger TbCVal4Ks
+TbCVal4Ks out -> value SetAsserts
+SetAsserts record -> in TbCVal5
+TbCVal5 out -> trigger TbCVal5Ks
+TbCVal5Ks out -> value TbCVal5B
+TbCVal5B match -> value SetFirstSend
+SetFirstSend record -> in TbCVal6
+TbCVal6 out -> trigger TbCVal6Ks
+TbCVal6Ks out -> value TbCVal6B
+TbCVal6B match -> value SetFirstGroup
+SetCName record -> record SetCaseOpen
+SetCaseOpen record -> record SetSteps
+SetSteps record -> record SetAsserts
+SetAsserts record -> record SetFirstSend
+SetFirstSend record -> record SetFirstGroup
+SetFirstGroup record -> value StateL
+SetFirstGroup record -> in TbCasePump
+TbCasePump out -> next Src
+StateL out -> record GetStepCnt
+GetStepCnt value -> value StepCntCmp
+GetStepCnt value -> value StepsCmp
+1 -> threshold StepsCmp
+StepCntCmp above -> open GateSComma
+TbSC0b out -> in GateSComma
+GateSComma out -> trigger CommaStepC
+CommaStepC out -> in StepsJ
+TbSC0 out -> trigger BrO1C
+BrO1C out -> in StepsJ
+TbKickRelease out -> in TbSC0b
+TbSC0 out -> flush SendsJ
+SendsJ out -> in StepsJ
+SendsJ done -> in TbSC1
+TbSC1 out -> trigger BrC1C
+BrC1C out -> in StepsJ
+TbSC1 out -> in TbSC2
+StateL out -> record GetGrpSecond2
+GetGrpSecond2 value -> value GrpSecondCmp2
+GetGrpSecond2 value -> in NotGrpSecond2
+GrpSecondCmp2 above -> open GateGrpBracket2
+GrpSecondCmp2 above -> open GateGrpClose
+NotGrpSecond2 out -> open GateGrpBare2
+NotGrpSecond2 out -> open GateGrpBare4
+TbSC2 out -> in TbGrpRead2
+TbGrpRead2 out -> in TbGrpBracket2
+TbGrpRead2 out -> in TbGrpBare2
+TbGrpBracket2 out -> in GateGrpBracket2
+TbGrpBare2 out -> in GateGrpBare2
+GateGrpBracket2 out -> trigger GrpOpenBrC2
+GrpOpenBrC2 out -> in ExpectsJ
+GateGrpBracket2 out -> flush GroupJ
+GateGrpBare2 out -> flush GroupJ
+GroupJ done -> in TbGrpDone2
+TbGrpDone2 out -> in TbGrpBareRelay
+TbGrpBareRelay out -> in TbGrpBareRelay2
+TbGrpBareRelay2 out -> in GateGrpBare4
+GateGrpBare4 out -> in TbSC4
+TbGrpDone2 out -> in TbGrpCloseGo
+TbGrpCloseGo out -> in GateGrpClose
+GateGrpClose out -> trigger GrpCloseBrC2
+GrpCloseBrC2 out -> in ExpectsJ
+GrpCloseBrC2 out -> in TbSC4
+TbSC0 out -> in TbECommaKick
+TbECommaKick out -> in GateEComma
+StepCntCmp above -> open GateEComma
+GateEComma out -> trigger CommaStepC2
+CommaStepC2 out -> in ExpectsJ2
+TbSC4 out -> in TbSC4b
+TbSC4 out -> in GateStepEmpty
+GetHasExpect value -> in NotHasExpect
+NotHasExpect out -> open GateStepEmpty
+GateStepEmpty out -> trigger StepEmptyC
+StepEmptyC out -> in ExpectsJ2
+TbSC4b out -> in GateStepOut
+GetHasExpect value -> open GateStepOut
+GateStepOut out -> in TbPortKick
+TbPortKick out -> release JQeL
+TbPortKick out -> in TbPortKick2
+TbPortKick2 out -> go StepFmt
+TbSC4b out -> in TbSC4c
+TbSC4c out -> flush ExpectsJ
+ExpectsJ out -> v2 StepFmt
+StepFmt out -> in ExpectsJ2
+JQeL out -> v1 StepFmt
+ExpectsJ done -> in TbSC5
+GetHasExpect value -> open GateStepBrC
+TbSC5 out -> in TbSC6
+TbSC6 out -> trigger RVS0
+StateL out -> record SetStepPortsR
+RVS0 out -> value SetStepPortsR
+SetStepPortsR record -> in TbR2
+TbR2 out -> trigger TbR2Ks
+TbR2Ks out -> value TbR2B
+TbR2B match -> value SetHasExpectR
+SetHasExpectR record -> in TbR3
+TbR3 out -> trigger TbR3Ks
+TbR3Ks out -> value SetGrpPortR
+SetGrpPortR record -> in TbR4
+TbR4 out -> trigger TbR4Ks
+TbR4Ks out -> value TbR4B
+TbR4B match -> value SetGrpSecondR
+SetGrpSecondR record -> in TbR5
+TbR5 out -> trigger TbR5Ks
+TbR5Ks out -> value TbR5B
+TbR5B match -> value SetFirstSendR
+SetFirstSendR record -> in TbR6
+TbR6 out -> trigger TbR6Ks
+TbR6Ks out -> value TbR6B
+TbR6B match -> value SetFirstGroupR
+SetStepPortsR record -> record SetHasExpectR
+SetHasExpectR record -> record SetGrpPortR
+SetGrpPortR record -> record SetGrpSecondR
+SetGrpSecondR record -> record SetFirstSendR
+SetFirstSendR record -> record SetFirstGroupR
+SetFirstGroupR record -> in TbStepCntKick
+SetFirstGroupR record -> record SetStepCnt
+SetFirstGroupR record -> record GetStepCnt2
+TbStepCntKick out -> trigger IncOneC
+GetStepCnt2 value -> a StepAdd
+IncOneC out -> b StepAdd
+StepAdd out -> value SetStepCnt
+SetStepCnt record -> value StateL
+SetStepCnt record -> release StateL
+SetStepCnt record -> in TbSCDone
+TbSCDone out -> trigger SeenClrC
+SeenClrC out -> value SeenClrB
+SeenClrB match -> value SeenL
+TbSCDone out -> in GateKickCont
+TbSCDone out -> in GateKickResume
+GateKickCont out -> in TbCaseCloseDone
+StateL out -> value CnRecL
+StateL out -> value SkipRecL
+StateL out -> value TORecL
+TbCaseCloseDone out -> trigger CaseBrO
+CaseBrO out -> in CaseObjJ
+TbCaseCloseDone out -> trigger CaseNameH
+CaseNameH out -> in CaseObjJ
+TbCaseCloseDone out -> release CnRecL
+CnRecL out -> record GetCaseName
+GetCaseName value -> in JQcn
+JQcn out -> in CaseObjJ
+JQcn out -> in TbCaseNameDone
+TbCaseNameDone out -> release SkipRecL
+SkipRecL out -> record GetCaseSkip
+GetCaseSkip value -> value SkipVL
+GetCaseSkip value -> in TbCaseSkipGo
+GetCaseSkip missing -> in TbCaseSkipDone
+TbCaseSkipGo out -> trigger CaseSkipH
+CaseSkipH out -> in CaseObjJ
+TbCaseSkipGo out -> release SkipVL
+SkipVL out -> in JQsk
+JQsk out -> in CaseObjJ
+JQsk out -> in TbCaseSkipDone
+TbCaseSkipDone out -> release TORecL
+TORecL out -> record GetCaseTO
+GetCaseTO value -> value TOL
+GetCaseTO value -> in TbCaseTOGo
+GetCaseTO missing -> in TbCaseTODone
+TbCaseTOGo out -> trigger TOHdrC
+TOHdrC out -> in CaseObjJ
+TbCaseTOGo out -> release TOL
+TOL out -> in TOFromInt
+TOFromInt out -> in CaseObjJ
+TOFromInt out -> in TbCaseTODone
+TbCaseTODone out -> trigger CaseInputsH
+CaseInputsH out -> in CaseObjJ
+TbCaseTODone out -> flush StepsJ
+StepsJ out -> in CaseObjJ
+StepsJ done -> in TbCaseInCloseGo
+TbCaseInCloseGo out -> trigger CaseInClose
+CaseInClose out -> in CaseObjJ
+CaseInClose out -> in TbCaseExpectGo
+TbCaseExpectGo out -> in GateExpect
+StepsCmp above -> open GateExpect
+GateExpect out -> trigger CaseExpectH
+CaseExpectH out -> in CaseObjJ
+GateExpect out -> flush ExpectsJ2
+ExpectsJ2 out -> in CaseObjJ
+ExpectsJ2 done -> in TbCaseExpCloseGo
+TbCaseExpCloseGo out -> trigger CaseExpClose
+CaseExpClose out -> in CaseObjJ
+CaseExpClose out -> in TbCaseBrCGo
+TbCaseTODone out -> in TbCaseBrCNoEx
+TbCaseBrCNoEx out -> in GateNoExpect
+StepsCmp above -> b OrAsserted
+AssertedCmp above -> a OrAsserted
+GetAsserts value -> value AssertedCmp
+StateL out -> record GetAsserts
+OrAsserted out -> open GateExpect
+OrAsserted out -> in NotExpect
+NotExpect out -> open GateNoExpect
+GateNoExpect out -> trigger CaseBrC
+TbCaseBrCGo out -> trigger CaseBrC
+CaseBrC out -> in CaseObjJ
+CaseBrC out -> in TbCaseFlush
+TbCaseFlush out -> flush CaseObjJ
+CaseObjJ out -> in CasesJ
+CaseObjJ done -> in TbCaseFlush2
+StateL out -> value CasesRecL
+TbCaseCloseDone out -> release CasesRecL
+CasesRecL out -> record GetCases2
+GetCases2 value -> value CaseCommaCmp
+GetCases2 value -> in TbCaseCommaBang
+CaseCommaCmp above -> open GateCaseComma
+TbCaseCommaBang out -> in TbCaseCommaBang2
+TbCaseCommaBang2 out -> in GateCaseComma
+GateCaseComma out -> trigger CaseCommaC
+CaseCommaC out -> in CasesJ
+CasesRecL out -> record SetCases
+CasesRecL out -> record GetCases
+GetCases value -> a CaseAdd
+CaseAdd out -> value SetCases
+SetCases record -> value StateL
+SetCases record -> release StateL
+SetCases record -> in TbCaseResetKick
+TbCaseResetKick out -> trigger CrKickC
+CrKickC out -> value CaseFalseB
+CaseFalseB match -> value SetCaseOpenF
+StateL out -> record SetCaseOpenF
+SetCaseOpenF record -> in TbCr2
+TbCr2 out -> trigger TbCr2Ks
+TbCr2Ks out -> value SetCNameE
+SetCaseOpenF record -> record SetCNameE
+SetCNameE record -> in TbCaseResetDone
+EofFlagL out -> in NotEof
+EofFlagL out -> open GateEofInit
+EofFlagL out -> open GateEofSuite
+NotEof out -> open GateEofInit
+EofTrueB match -> open GateEofSuite
+GateEofInit out -> in1 CaseInitM
+GateEofSuite out -> release EofL
+MsgRec out -> record SetInit1
+MsgRec out -> in TbInitKick2
+TbInitKick2 out -> trigger InitKickC
+InitKickC out -> value InitFalseB
+InitFalseB match -> value SetInit1
+StateL out -> record SetInit1
+SetInit1 record -> in TbI2
+TbI2 out -> trigger TbI2Ks
+TbI2Ks out -> value SetInit2
+SetInit2 record -> in TbI3
+TbI3 out -> trigger TbI3Ks
+TbI3Ks out -> value SetInit3
+SetInit3 record -> in TbI4
+TbI4 out -> trigger TbI4Ks
+TbI4Ks out -> value SetInit4
+SetInit4 record -> in TbI5
+TbI5 out -> trigger TbI5Ks
+TbI5Ks out -> value SetInit5
+SetInit5 record -> in TbI6
+TbI6 out -> trigger TbI6Ks
+TbI6Ks out -> value SetInit6
+SetInit6 record -> in TbI7
+TbI7 out -> trigger TbI7Ks
+TbI7Ks out -> value TbI7B
+TbI7B match -> value SetInit7
+SetInit7 record -> in TbI8
+TbI8 out -> trigger TbI8Ks
+TbI8Ks out -> value TbI8B
+TbI8B match -> value SetInit8
+SetInit8 record -> in TbI9
+TbI9 out -> trigger TbI9Ks
+TbI9Ks out -> value TbI9B
+TbI9B match -> value SetInit9
+SetInit1 record -> record SetInit2
+SetInit2 record -> record SetInit3
+SetInit3 record -> record SetInit4
+SetInit4 record -> record SetInit5
+SetInit5 record -> record SetInit6
+SetInit6 record -> record SetInit7
+SetInit7 record -> record SetInit8
+SetInit8 record -> record SetInit9
+SetInit9 record -> value StateL
+TbSendGo out -> trigger SeenFalseC
+SeenFalseC out -> value SeenFalseB
+SeenFalseB match -> value SeenL
+TbSendGo3 out -> trigger FSKickC
+FSKickC out -> value FSFalseB
+FSFalseB match -> value SetFirstSendS
+StateL out -> record SetFirstSendS
+SetFirstSendS record -> in TbCasePump
+D1r out1 -> value CNameL
+StepsCmp above -> in NotExpect
+GateExpect out -> in NotExpect
+EofTrueB match -> in NotEof
+'1' -> expected KickCmp
+'0' -> value KickZeroC
+'1' -> value KickOneC
+'1' -> value KickOneC2
+1 -> b StepAdd
+'x' -> value TbI10Ks
+'' -> expected TbI10B
+'hasExpect' -> key SetInit10
+SetInit9 record -> in TbI10
+TbI10 out -> trigger TbI10Ks
+TbI10Ks out -> value TbI10B
+TbI10B match -> value SetInit10
+SetInit9 record -> record SetInit10
+SetInit10 record -> value StateL
+'x' -> value TbI11Ks
+'' -> expected TbI11B
+'hasFixture' -> key SetInit11
+SetInit10 record -> in TbI11
+TbI11 out -> trigger TbI11Ks
+TbI11Ks out -> value TbI11B
+TbI11B match -> value SetInit11
+SetInit10 record -> record SetInit11
+SetInit11 record -> value StateL
+SetInit11 record -> in TbCasePump
+'{"out": ' -> value BrO2C
+SetFirstSendS record -> value StateL
+SetFirstSendS record -> release StateL
+SetStepPorts record -> record SetFirstSendS
+'}' -> value BrC2C
+BrO2C out -> in ExpectsJ2
+BrC2C out -> in ExpectsJ2
+TbCaseFlush2 out -> trigger IncOneC2
+IncOneC2 out -> b CaseAdd

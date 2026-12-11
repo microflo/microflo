@@ -1,4 +1,7 @@
-timer(Timer) OUT -> IN toggle(ToggleBoolean)
-toggle() OUT -> IN led(DigitalWrite)
-'300' -> INTERVAL timer()
-'13' -> PIN led()
+# Blink an LED without any peripherals: a timer pulses, a toggle flips
+# state, and a digital pin follows. Works on any board with one GPIO.
+# The io/Timer is polled by the engine tick, so no poll loop is needed.
+timer(io/Timer) out -> in toggle(logic/Toggle)
+toggle out -> in led(io/DigitalWrite)
+500 -> interval timer()
+13 -> pin led()

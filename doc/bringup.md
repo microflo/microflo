@@ -42,11 +42,9 @@ Have a look at the platform implementations that comes [included with MicroFlo](
 
 Program graph
 -------------------
-Create a `blink.fbp` file under to serve as the default program.
-`examples/blink.fbp` can be used as a starting point.
-
-Pass this file to microflo.js generate in the build system to embed the graph commandstream
-into program memory, so it can be read on startup.
+Graphs are data in MicroFlo 2.0: the engine loads an FBP JSON graph at
+runtime via the GraphLoader, validated against the compiled-in component
+registry. Author the graph in the .fbp DSL and convert it to FBP JSON with `tools/fbp2json.mjs` (or with the self-hosted parser, `build/fbpparse`, which is itself a MicroFlo graph) — see `doc/modernization.md` §6.4. `examples/blink.fbp` is a small example that runs on any board with one GPIO (the io/Timer is polled by the engine tick, so no poll loop is needed). Firmware that builds its graph in code can use the programmatic C++ API (`Network::addNode`/`connect`) instead, as in `examples/embedding.cpp`.
 
 I/O backend
 ------------

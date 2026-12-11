@@ -1,0 +1,51 @@
+examples/blink.fbp -> examples/blink.fbp.json
+[],
+ "processes": {
+  "timer": {
+   "component": "io/Timer"
+  },
+  "toggle": {
+   "component": "logic/Toggle"
+  },
+  "led": {
+   "component": "io/DigitalWrite"
+  }
+ },
+ "connections": [
+  {
+   "src": {
+    "process": "timer",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "toggle",
+    "port": "in"
+   }
+  },
+  {
+   "src": {
+    "process": "toggle",
+    "port": "out"
+   },
+   "tgt": {
+    "process": "led",
+    "port": "in"
+   }
+  },
+  {
+   "data": 500,
+   "tgt": {
+    "process": "timer",
+    "port": "interval"
+   }
+  },
+  {
+   "data": 13,
+   "tgt": {
+    "process": "led",
+    "port": "pin"
+   }
+  }
+ ],
+ "caseSensitive": true
+}

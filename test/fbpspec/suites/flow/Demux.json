@@ -1,0 +1,22 @@
+{
+  "name": "flow/Demux",
+  "topic": "component",
+  "component": "flow/Demux",
+  "cases": [
+    {
+      "name": "routes to out0 by default",
+      "inputs": { "in": "x" },
+      "expect": { "out0": { "equals": "x" }, "out1": [], "out2": [], "out3": [] }
+    },
+    {
+      "name": "routes to the latched index",
+      "inputs": { "index": 2, "in": "x" },
+      "expect": { "out2": { "equals": "x" }, "out0": [], "out1": [], "out3": [] }
+    },
+    {
+      "name": "drops when index is above 3",
+      "inputs": { "index": 4, "in": "x" },
+      "expect": { "out0": [], "out1": [], "out2": [], "out3": [] }
+    }
+  ]
+}

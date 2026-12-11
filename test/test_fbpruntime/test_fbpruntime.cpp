@@ -1,0 +1,1110 @@
+/*
+ * MicroFlo 2.0 — FBP Protocol 2.0 runtime tests.
+ *
+ * Exercises the opcode surface over a loopback transport (doc/modernization.md
+ * §7): handshake, CRDT sync + ops with rebuild semantics, ephemeral fixture
+ * planes, packet injection, run control, registry and telemetry. Wire shapes
+ * follow the FBP 2.0 spec (flat positional MsgPack arrays).
+ */
+
+#include <unity.h>
+
+#include "fbpruntime/Runtime.hpp"
+#include "fbpruntime/GraphModel.hpp"
+#include "components/components.hpp"
+#include "microflo/io.hpp"
+#include "microflo/msgpack.hpp"
+#include <string.h>
+#include <stdio.h>
+#include <stdio.h>
+#include <stdio.h>
+
+void setUp(void) {}
+void tearDown(void) {}
+
+namespace {
+
+// Loopback transport: records everything the runtime sends
+class LoopbackTransport : public MicroFlo::Runtime::FbpTransport {
+public:
+    struct Sent {
+        uintptr_t peer;
+        bool isResource;
+        char resourceHash[80];
+        uint8_t data[MICROFLO_MAX_FRAME_BYTES];
+        size_t len;
+    };
+    Sent sent[32];
+    int count = 0;
+
+    virtual void sendFrame(uintptr_t peer, const uint8_t *data, size_t len) {
+        if (count < 32 && len <= sizeof(sent[0].data)) {
+            Sent &s = sent[count++];
+            s.peer = peer;
+            s.isResource = false;
+            s.resourceHash[0] = '\0';
+            memcpy(s.data, data, len);
+            s.len = len;
+        }
+    }
+    virtual void sendResource(uintptr_t peer, const char *hash, const uint8_t *data, size_t len) {
+        if (count < 32 && len <= sizeof(sent[0].data)) {
+            Sent &s = sent[count++];
+            s.peer = peer;
+            s.isResource = true;
+            strncpy(s.resourceHash, hash, sizeof(s.resourceHash) - 1);
+            s.resourceHash[sizeof(s.resourceHash) - 1] = '\0';
+            memcpy(s.data, data, len);
+            s.len = len;
+        }
+    }
+    void reset() { count = 0; }
+    const Sent *last() const { return count > 0 ? &sent[count - 1] : 0; }
+
+    // Frame decode helper: [opcode, ...] flat array walk
+    static bool decode(const Sent &s, MsgPack::Reader &r) {
+        r = MsgPack::Reader(s.data, s.len);
+        return r.peek() == MsgPack::Type::Int;
+    }
+    static MsgPack::Reader decode(const Sent &s) {
+        MsgPack::Reader r(s.data, s.len);
+        size_t arity = 0;
+        r.readArrayHeader(arity);
+        return r;
+    }
+};
+
+struct TestHarness {
+    NullIO io;
+    FixedMessageQueue queue;
+    ComponentRegistry registry;
+    LoopbackTransport transport;
+    MicroFlo::Runtime::PermissiveCapabilityEvaluator caps;
+    MicroFlo::Runtime::FbpRuntime *runtime = 0;
+
+    TestHarness() {
+        TEST_ASSERT_TRUE(registerPureComponents(registry));
+        runtime = new MicroFlo::Runtime::FbpRuntime(&io, queue, registry, transport, caps);
+        runtime->setNodeName("test-node");
+    }
+    ~TestHarness() {
+        delete runtime;
+    }
+
+    void connect(uintptr_t peerId) {
+        MicroFlo::Runtime::PeerIdentity id;
+        memset(id.hash, (int)peerId, sizeof(id.hash));
+        runtime->onLinkEstablished(peerId, id);
+    }
+
+    // Sends a frame built with a writer lambda
+    template <typename BUILD>
+    void send(uintptr_t peer, BUILD build) {
+        uint8_t buf[512];
+        MsgPack::Writer w(buf, sizeof(buf));
+        TEST_ASSERT_TRUE(build(w));
+        runtime->onFrame(peer, buf, w.size());
+    }
+
+    // The last frame's opcode
+    int lastOpcode() {
+        if (transport.count == 0) return -1;
+        MsgPack::Reader r = LoopbackTransport::decode(transport.sent[transport.count - 1]);
+        int32_t op = -1;
+        r.readInt(op);
+        return (int)op;
+    }
+};
+
+// Builds [0x14, plane, client, clock, op, entity, payload]
+bool buildUpdate(MsgPack::Writer &w, const char *plane, const char *client,
+                 int clock, int opType, const char *entity)
+{
+    w.putArrayHeader(7);
+    w.putInt(0x14);
+    if (plane) { w.putStr(plane, strlen(plane)); } else { w.putNil(); }
+    w.putStr(client, strlen(client));
+    w.putInt(clock);
+    w.putInt(opType);
+    if (entity) { w.putStr(entity, strlen(entity)); } else { w.putNil(); }
+    return true;
+}
+
+} // namespace
+
+// A graph with an exported inport: shared by the stream tests. The runtime
+// has already synced (handshake done) when this runs.
+static void buildCountGraphWithExport(TestHarness &h, const char *plane,
+                                      const char *publicName)
+{
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, plane, "cli", 1, 0x01, "count"));
+        w.putMapHeader(1);
+        w.putStr("component", 9);
+        w.putStr("math/Count", 10);
+        return w.ok();
+    });
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, plane, "cli", 2, 0x06, "x1"));
+        w.putMapHeader(3);
+        w.putStr("direction", 9);
+        w.putStr("in", 2);
+        w.putStr("public", 6);
+        w.putStr(publicName, strlen(publicName));
+        w.putStr("internal", 8);
+        w.putMapHeader(2);
+        w.putStr("node", 4);
+        w.putStr("count", 5);
+        w.putStr("port", 4);
+        w.putStr("inc", 3);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count); // no rejections
+}
+
+// The 0x49/0x4A client streams: open/eot bookkeeping with the reference's
+// rejection semantics (the remote fbp-spec runner's case flow requires
+// this surface)
+void testClientStreams(void) {
+    TestHarness h;
+    h.connect(1);
+    // Sync first: the CRDT ops need the runtime's clock (the sync reply
+    // initializes the epoch)
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putNil();
+        w.putStr("0000", 4);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    TEST_ASSERT_TRUE(h.transport.count >= 1);
+    h.transport.reset();
+    buildCountGraphWithExport(h, 0, "kick");
+
+    // 1. EOT without an open stream: INVALID_STATE
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x4A);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x4A, v);
+    }
+
+    // 2. Open a stream: no reply frame on success
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+
+    // 2. Double-open: INVALID_STATE
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.transport.count);
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x49, v);
+        TEST_ASSERT_TRUE(r.skip()); // plane
+        // detail map {reason, message?}
+        TEST_ASSERT_EQUAL(MsgPack::Type::Map, r.peek());
+        size_t pairs = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+        int reason = -1;
+        for (size_t i = 0; i < pairs; i++) {
+            const char *k = 0;
+            size_t klen = 0;
+            TEST_ASSERT_TRUE(r.readStr(k, klen));
+            if (klen == 6 && strncmp(k, "reason", klen) == 0) {
+                TEST_ASSERT_TRUE(r.readInt(v));
+                reason = v;
+            } else {
+                TEST_ASSERT_TRUE(r.skip());
+            }
+        }
+        TEST_ASSERT_EQUAL_INT(0x0A, reason);
+    }
+
+    // 4. Packets still flow into the open-stream port (0x47)
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x47);
+        w.putNil();
+        w.putStr("kick", 4);
+        w.putInt(7);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+
+    // 5. Unknown export: UNKNOWN_TARGET
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putNil();
+        w.putStr("nosuch", 6);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.transport.count);
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x49, v);
+        TEST_ASSERT_TRUE(r.skip()); // plane
+        TEST_ASSERT_EQUAL(MsgPack::Type::Map, r.peek());
+    }
+
+    // 6. Close the stream: no reply; reopening succeeds again
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x4A);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putNil();
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+
+    // 7. Plane drop clears the plane's streams: reopen the same plane id
+    //    after a drop and the open succeeds (no stale INVALID_STATE)
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putStr("fix1", 4);
+        w.putStr("unknown", 7);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    TEST_ASSERT_TRUE(h.transport.count >= 1);
+    h.transport.reset();
+    buildCountGraphWithExport(h, "fix1", "kick");
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putStr("fix1", 4);
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+    // Drop the plane: streams for it are cleared
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x15);
+        w.putStr("fix1", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.transport.count); // the 0x15 ack
+    // Re-sync the same plane id and reopen: succeeds (the stale entry is gone)
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putStr("fix1", 4);
+        w.putStr("unknown", 7);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    h.transport.reset();
+    buildCountGraphWithExport(h, "fix1", "kick");
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putStr("fix1", 4);
+        w.putStr("kick", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+}
+
+void testHandshakeOnLinkEstablished(void) {
+    TestHarness h;
+    h.connect(1);
+
+    TEST_ASSERT_TRUE(h.transport.count >= 1);
+    const LoopbackTransport::Sent &s = h.transport.sent[0];
+    MsgPack::Reader r = LoopbackTransport::decode(s);
+    int32_t v = 0;
+    TEST_ASSERT_TRUE(r.readInt(v));
+    TEST_ASSERT_EQUAL_INT32(0x02, v);           // opcode
+    TEST_ASSERT_TRUE(r.readInt(v));
+    TEST_ASSERT_EQUAL_INT32(2, v);              // PROTOCOL_VERSION
+    TEST_ASSERT_TRUE(r.readInt(v));
+    TEST_ASSERT_EQUAL_INT32(0xFF, v);           // granted (permissive)
+    TEST_ASSERT_TRUE(r.readInt(v));
+    TEST_ASSERT_EQUAL_INT32(0x00, v);           // limitation: full access
+    // runtime_metadata map: type/label/version/planes/value_model/source
+    TEST_ASSERT_EQUAL(MsgPack::Type::Map, r.peek());
+    size_t pairs = 0;
+    TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+    TEST_ASSERT_EQUAL_UINT32(6, pairs);
+    const char *k = 0;
+    size_t klen = 0;
+    TEST_ASSERT_TRUE(r.readStr(k, klen));
+    TEST_ASSERT_EQUAL_MEMORY("type", k, 4);
+    const char *val = 0;
+    size_t vlen = 0;
+    TEST_ASSERT_TRUE(r.readStr(val, vlen));
+    TEST_ASSERT_EQUAL_MEMORY("microflo", val, 8);
+    for (size_t i = 1; i < pairs; i++) {
+        TEST_ASSERT_TRUE(r.readStr(k, klen));
+        TEST_ASSERT_TRUE(r.skip()); // value
+    }
+    TEST_ASSERT_TRUE(r.readInt(v));
+    TEST_ASSERT_EQUAL_INT32(0x5B, v);           // advertised surface
+}
+
+void testUnknownAndUnsupportedOpcodes(void) {
+    TestHarness h;
+    h.connect(1);
+
+    // Unknown opcode: UNKNOWN_COMMAND
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(1);
+        w.putInt(0x7F);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v);   // rejected cmd
+        TEST_ASSERT_EQUAL_INT32(0x7F, v);
+        TEST_ASSERT_TRUE(r.readNil()); // plane
+        TEST_ASSERT_EQUAL(MsgPack::Type::Map, r.peek());
+        size_t pairs = 0;
+        r.readMapHeader(pairs);
+        const char *k = 0;
+        size_t klen = 0;
+        r.readStr(k, klen);
+        TEST_ASSERT_EQUAL_MEMORY("reason", k, 6);
+        int32_t reason = 0;
+        r.readInt(reason);
+        TEST_ASSERT_EQUAL_INT32(MicroFlo::Runtime::Reason::UNKNOWN_COMMAND, reason);
+    }
+
+    // Client sending a runtime→client frame: UNSUPPORTED
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(1);
+        w.putInt(0x32); // FLOWTRACE_CHUNK is runtime→client
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v);
+        int32_t reason = 0;
+        TEST_ASSERT_TRUE(r.readNil());
+        // walk to the reason value
+        size_t pairs = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+        for (size_t i = 0; i < pairs; i++) {
+            const char *k = 0;
+            size_t klen = 0;
+            TEST_ASSERT_TRUE(r.readStr(k, klen));
+            if (klen == 6 && memcmp(k, "reason", 6) == 0) {
+                int32_t reason = 0;
+                TEST_ASSERT_TRUE(r.readInt(reason));
+                TEST_ASSERT_EQUAL_INT32(MicroFlo::Runtime::Reason::UNSUPPORTED, reason);
+            } else {
+                TEST_ASSERT_TRUE(r.skip());
+            }
+        }
+    }
+}
+
+void testPlaneSyncAndOpRebuild(void) {
+    TestHarness h;
+    h.connect(1);
+
+    // Sync with an unknown epoch: stale-epoch + baseline resource (main plane)
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putNil();
+        w.putStr("unknown", 7);
+        w.putMapHeader(1);
+        w.putStr("cli", 3);
+        w.putInt(1);
+        return w.ok();
+    });
+    TEST_ASSERT_TRUE(h.transport.count >= 3);
+    {
+        // sent[0] is the handshake; the stale-epoch reply and the baseline
+        // resource follow
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x12, v);
+        TEST_ASSERT_TRUE(r.readNil()); // main plane
+        char epoch[65] = { 0 };
+        const char *s = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_UINT32(64, len);
+        memcpy(epoch, s, len);
+        char resourceHash[80] = { 0 };
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        memcpy(resourceHash, s, len < 79 ? len : 79);
+        // The baseline arrives as a Resource with the same hash
+        TEST_ASSERT_TRUE(h.transport.sent[2].isResource);
+        TEST_ASSERT_EQUAL_STRING(resourceHash, h.transport.sent[2].resourceHash);
+        // The baseline payload is the canonical graph JSON
+        TEST_ASSERT_EQUAL_MEMORY("{\"connections\":", h.transport.sent[2].data, 15);
+    }
+
+    // Insert a node + edge + IIP via ops; the network rebuilds
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, 0, "cli", 1, 0x01, "count"));
+        w.putMapHeader(1);
+        w.putStr("component", 9);
+        w.putStr("math/Count", 10);
+        return w.ok();
+    });
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, 0, "cli", 2, 0x01, "out"));
+        w.putMapHeader(1);
+        w.putStr("component", 9);
+        w.putStr("flow/Once", 9);
+        return w.ok();
+    });
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, 0, "cli", 3, 0x02, "e1"));
+        w.putMapHeader(2);
+        w.putStr("from", 4);
+        w.putMapHeader(2);
+        w.putStr("node", 4);
+        w.putStr("count", 5);
+        w.putStr("port", 4);
+        w.putStr("count", 5);
+        w.putStr("to", 2);
+        w.putMapHeader(2);
+        w.putStr("node", 4);
+        w.putStr("out", 3);
+        w.putStr("port", 4);
+        w.putStr("in", 2);
+        return w.ok();
+    });
+    // No rejection received: the ops applied
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+
+    // The runtime's main network was rebuilt with the graph: inject a bang
+    // into the count node's exported... the export op first:
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, 0, "cli", 4, 0x06, "x1"));
+        w.putMapHeader(3);
+        w.putStr("direction", 9);
+        w.putStr("in", 2);
+        w.putStr("public", 6);
+        w.putStr("kick", 4);
+        w.putStr("internal", 8);
+        w.putMapHeader(2);
+        w.putStr("node", 4);
+        w.putStr("count", 5);
+        w.putStr("port", 4);
+        w.putStr("inc", 3);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.transport.count);
+
+    // Subscribe to telemetry, then inject via 0x47 and observe DATA events
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(5);
+        w.putInt(0x30);
+        w.putInt(1);    // sub id
+        w.putNil();     // target type
+        w.putNil();     // target id
+        w.putInt(0);    // flush immediately
+        return w.ok();
+    });
+
+    // Start the network (lifecycle event) and inject
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x40);
+        w.putInt(0x04); // Start
+        w.putNil();
+        return w.ok();
+    });
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x47);
+        w.putNil();
+        w.putStr("kick", 4);
+        w.putInt(0);    // null = bang
+        return w.ok();
+    });
+    h.runtime->poll();
+    h.runtime->poll();
+    h.runtime->poll();
+
+    // Expect flowtrace chunks with DATA events from the count node
+    bool sawData = false;
+    bool sawLifecycle = false;
+    int dataEvents = 0;
+    for (int i = 0; i < h.transport.count; i++) {
+
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[i]);
+        int32_t op = -1;
+        r.readInt(op);
+        if (op != 0x32) continue;
+        int32_t sub = 0;
+        r.readInt(sub);
+        TEST_ASSERT_TRUE(r.readNil()); // main plane
+        int32_t ts = 0;
+        r.readInt(ts);
+        TEST_ASSERT_EQUAL(MsgPack::Type::Array, r.peek());
+        size_t events = 0;
+        TEST_ASSERT_TRUE(r.readArrayHeader(events));
+        for (size_t e = 0; e < events; e++) {
+            size_t fields = 0;
+            TEST_ASSERT_TRUE(r.readArrayHeader(fields));
+            int32_t delta = 0, type = 0;
+            TEST_ASSERT_TRUE(r.readInt(delta));
+            TEST_ASSERT_TRUE(r.readInt(type));
+            if (type == 0x01) { // DATA
+                sawData = true;
+                // [src, tgt, value] — the chunk carries count's emission
+                // (tgt = out/in) and out's forwarded packet (tgt = nil)
+                size_t env = 0;
+                TEST_ASSERT_TRUE(r.readArrayHeader(env));
+                TEST_ASSERT_EQUAL_UINT32(3, env);
+                const char *s = 0;
+                size_t len = 0;
+                size_t ref = 0;
+                // src ref [node, port]
+                TEST_ASSERT_TRUE(r.readArrayHeader(ref));
+                TEST_ASSERT_TRUE(r.readStr(s, len));
+                TEST_ASSERT_EQUAL_MEMORY(dataEvents == 0 ? "count" : "out", s, len);
+                TEST_ASSERT_TRUE(r.readStr(s, len));
+                TEST_ASSERT_EQUAL_MEMORY(dataEvents == 0 ? "count" : "out", s, len);
+                // tgt: a [node, port] ref when connected, nil when not
+                if (r.peek() == MsgPack::Type::Nil) {
+                    TEST_ASSERT_EQUAL_INT(1, dataEvents);
+                    TEST_ASSERT_TRUE(r.readNil());
+                } else {
+                    TEST_ASSERT_EQUAL_INT(0, dataEvents);
+                    TEST_ASSERT_TRUE(r.readArrayHeader(ref));
+                    TEST_ASSERT_TRUE(r.readStr(s, len));
+                    TEST_ASSERT_EQUAL_MEMORY("out", s, len);
+                    TEST_ASSERT_TRUE(r.readStr(s, len));
+                    TEST_ASSERT_EQUAL_MEMORY("in", s, len);
+                }
+                // value: whatever the component emitted (count's Int, or
+                // out's forwarded packet, undelivered)
+                TEST_ASSERT_TRUE(r.skip());
+                dataEvents++;
+            } else if (type == 0x06) { // LIFECYCLE
+                sawLifecycle = true;
+                TEST_ASSERT_TRUE(r.skip());
+            } else {
+                TEST_ASSERT_TRUE(r.skip());
+            }
+        }
+    }
+    TEST_ASSERT_TRUE(sawData);
+    TEST_ASSERT_TRUE(sawLifecycle);
+    TEST_ASSERT_EQUAL_INT(2, dataEvents); // count emission + out's forward
+}
+
+void testEphemeralFixturePlaneLifecycle(void) {
+    TestHarness h;
+    h.connect(1);
+
+    // First sync to an ephemeral plane materializes it; stale reply carries
+    // the "ephemeral" sentinel and no baseline resource
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putStr("fix1", 4);
+        w.putStr("unknown", 7);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    TEST_ASSERT_TRUE(h.transport.count >= 2);
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x12, v);
+        const char *s = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("fix1", s, 4);
+        TEST_ASSERT_TRUE(r.readStr(s, len)); // epoch
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("ephemeral", s, 9);
+    }
+    TEST_ASSERT_EQUAL_INT(2, h.transport.count); // handshake + reply, no baseline
+
+    // Build a fixture: count + sink + export
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, "fix1", "cli", 1, 0x01, "count"));
+        w.putMapHeader(1);
+        w.putStr("component", 9);
+        w.putStr("math/Count", 10);
+        return w.ok();
+    });
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, "fix1", "cli", 2, 0x06, "x1"));
+        w.putMapHeader(3);
+        w.putStr("direction", 9);
+        w.putStr("in", 2);
+        w.putStr("public", 6);
+        w.putStr("inc", 3);
+        w.putStr("internal", 8);
+        w.putMapHeader(2);
+        w.putStr("node", 4);
+        w.putStr("count", 5);
+        w.putStr("port", 4);
+        w.putStr("inc", 3);
+        return w.ok();
+    });
+
+    // Plane list shows main + the ephemeral plane
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(1);
+        w.putInt(0x16);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        fprintf(stderr, "PLANELIST:");
+        for (size_t b = 0; b < h.transport.sent[h.transport.count - 1].len; b++) {
+            fprintf(stderr, " %02X", h.transport.sent[h.transport.count - 1].data[b]);
+        }
+        fprintf(stderr, "\n");
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x16, v);
+        size_t planes = 0;
+        TEST_ASSERT_TRUE(r.readArrayHeader(planes));
+        TEST_ASSERT_EQUAL_UINT32(2, planes);
+        // main first
+        size_t fields = 0;
+        TEST_ASSERT_TRUE(r.readArrayHeader(fields));
+        TEST_ASSERT_TRUE(r.readNil());
+        const char *s = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("main", s, 4);
+        // parent_plane, node_id, component_name, name: all nil here
+        TEST_ASSERT_TRUE(r.readNil());
+        TEST_ASSERT_TRUE(r.readNil());
+        TEST_ASSERT_TRUE(r.readNil());
+        TEST_ASSERT_TRUE(r.readNil());
+        // ephemeral entry
+        TEST_ASSERT_TRUE(r.readArrayHeader(fields));
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("fix1", s, 4);
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("ephemeral", s, 9);
+        TEST_ASSERT_TRUE(r.readNil());
+        TEST_ASSERT_TRUE(r.readNil());
+        TEST_ASSERT_TRUE(r.readNil());
+        TEST_ASSERT_TRUE(r.readNil());
+    }
+
+    // Start the fixture plane and inject one bang
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x40);
+        w.putInt(0x04);
+        w.putStr("fix1", 4);
+        return w.ok();
+    });
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x47);
+        w.putStr("fix1", 4);
+        w.putStr("inc", 3);
+        w.putInt(0);
+        return w.ok();
+    });
+    h.runtime->poll();
+    h.runtime->poll();
+
+    // Drop the plane: acknowledged by echo
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x15);
+        w.putStr("fix1", 4);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x15, v);
+    }
+
+    // The main plane is not droppable
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x15);
+        w.putNil();
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+    }
+}
+
+void testComponentRegistrySync(void) {
+    TestHarness h;
+    h.connect(1);
+
+    // Unknown registry hash: manifest
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x20);
+        w.putStr("unknown", 7);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x22, v);
+        const char *s = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_UINT32(64, len); // registry hash
+        TEST_ASSERT_EQUAL(MsgPack::Type::Map, r.peek());
+        size_t comps = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(comps));
+        TEST_ASSERT_TRUE(comps >= 20); // the pure set
+        // spot-check an entry shape [sig_hash, kind]
+        const char *k = 0;
+        size_t klen = 0;
+        TEST_ASSERT_TRUE(r.readStr(k, klen));
+        TEST_ASSERT_EQUAL_MEMORY("flow/Const", k, 10);
+        size_t pair = 0;
+        TEST_ASSERT_TRUE(r.readArrayHeader(pair));
+        TEST_ASSERT_EQUAL_UINT32(2, pair);
+        TEST_ASSERT_TRUE(r.readStr(s, len)); // sig hash
+        TEST_ASSERT_EQUAL_UINT32(64, len);
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("elementary", s, 10);
+    }
+
+    // Matching hash: up-to-date
+    // (re-request with the hash from the manifest: capture it first)
+    char hash[65] = { 0 };
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t op = 0;
+        r.readInt(op);
+        const char *s = 0;
+        size_t len = 0;
+        if (r.readStr(s, len) && len == 64) {
+            memcpy(hash, s, len);
+        }
+    }
+    h.transport.reset();
+    fprintf(stderr, "REGHASH captured=%.64s\n", hash);
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x20);
+        w.putStr(hash, 64);
+        return w.ok();
+    });
+    fprintf(stderr, "REGHASH reply frame first bytes: %02X %02X\n",
+            h.transport.sent[h.transport.count - 1].data[1],
+            h.transport.sent[h.transport.count - 1].data[2]);
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x21, v);
+    }
+
+    // Detail request: two-step cache second step
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x23);
+        w.putArrayHeader(1);
+        w.putStr("math/Add", 8);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        fprintf(stderr, "DETAIL op=%d frame:", (int)v);
+        for (size_t b = 0; b < h.transport.sent[h.transport.count - 1].len && b < 40; b++) {
+            fprintf(stderr, " %02X", h.transport.sent[h.transport.count - 1].data[b]);
+        }
+        fprintf(stderr, "\n");
+        TEST_ASSERT_EQUAL_INT32(0x24, v);
+        size_t comps = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(comps));
+        TEST_ASSERT_EQUAL_UINT32(1, comps);
+        const char *s = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("math/Add", s, 8);
+        size_t fields = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(fields));
+        // type, in, out
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("type", s, 4);
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("elementary", s, 10);
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("in", s, 2);
+        size_t ports = 0;
+        TEST_ASSERT_TRUE(r.readArrayHeader(ports));
+        TEST_ASSERT_EQUAL_UINT32(2, ports); // b, a
+        // first port map: {id, type, control}
+        size_t pf = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(pf));
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("id", s, 2);
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("b", s, 1);
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("type", s, 4);
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("int", s, 3);
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_MEMORY("control", s, 7);
+        bool ctrl = false;
+        TEST_ASSERT_TRUE(r.readBool(ctrl));
+        TEST_ASSERT_TRUE(ctrl);
+        TEST_ASSERT_TRUE(r.skip()); // second port
+        TEST_ASSERT_TRUE(r.skip()); // out array
+    }
+}
+
+void testGetStatus(void) {
+    TestHarness h;
+    h.connect(1);
+
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(1);
+        w.putInt(0x48);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x48, v);
+        const char *s = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(s, len));
+        TEST_ASSERT_EQUAL_UINT32(64, len); // main epoch
+        int32_t state = 0;
+        TEST_ASSERT_TRUE(r.readInt(state));
+        TEST_ASSERT_EQUAL_INT32(0x00, state); // stopped
+        int32_t uptime = 0;
+        TEST_ASSERT_TRUE(r.readInt(uptime));
+        int32_t mask = 0;
+        TEST_ASSERT_TRUE(r.readInt(mask));
+        TEST_ASSERT_EQUAL_INT32(0x5B, mask);
+    }
+
+    // Start, then status reports running
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x40);
+        w.putInt(0x04);
+        w.putNil();
+        return w.ok();
+    });
+    fprintf(stderr, "AFTER START: frames=%d\n", h.transport.count);
+    for (int f = 0; f < h.transport.count; f++) {
+        fprintf(stderr, " F%d:", f);
+        for (size_t b = 0; b < h.transport.sent[f].len && b < 20; b++) {
+            fprintf(stderr, " %02X", h.transport.sent[f].data[b]);
+        }
+        fprintf(stderr, "\n");
+    }
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(1);
+        w.putInt(0x48);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x48, v);
+        TEST_ASSERT_TRUE(r.skip()); // epoch
+        int32_t state = 0;
+        TEST_ASSERT_TRUE(r.readInt(state));
+        TEST_ASSERT_EQUAL_INT32(0x01, state); // running
+    }
+}
+
+void testCapabilityDenied(void) {
+    TestHarness h;
+    MicroFlo::Runtime::PeerIdentity id;
+    memset(id.hash, 0, sizeof(id.hash));
+
+    // A restrictive evaluator: no capabilities
+    class Restrictive : public MicroFlo::Runtime::CapabilityEvaluator {
+    public:
+        virtual void evaluate(const MicroFlo::Runtime::PeerIdentity &,
+                              uint8_t &grantedMask, uint8_t &limitationCode) {
+            grantedMask = 0x00;
+            limitationCode = MicroFlo::Runtime::Limitation::PERMISSION_DENIED;
+        }
+    } restrictive;
+    MicroFlo::Runtime::FbpRuntime runtime(&h.io, h.queue, h.registry, h.transport, restrictive);
+    runtime.setNodeName("restricted");
+
+    runtime.onLinkEstablished(9, id);
+    // Handshake carries the denied grant
+    TEST_ASSERT_TRUE(h.transport.count >= 1);
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x02, v);
+        r.readInt(v); // version
+        int32_t granted = 0;
+        r.readInt(granted);
+        TEST_ASSERT_EQUAL_INT32(0x00, granted);
+        int32_t limitation = 0;
+        r.readInt(limitation);
+        TEST_ASSERT_EQUAL_INT32(MicroFlo::Runtime::Limitation::PERMISSION_DENIED, limitation);
+    }
+
+    // A GRAPH_READ command is refused with PERMISSION_DENIED
+    // (sent to the restricted runtime directly, not the harness default)
+    h.transport.reset();
+    {
+        uint8_t buf[32];
+        MsgPack::Writer w(buf, sizeof(buf));
+        w.putArrayHeader(1);
+        w.putInt(0x48);
+        runtime.onFrame(9, buf, w.size());
+    }
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[h.transport.count - 1]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x17, v);
+        r.readInt(v); // rejected cmd 0x48
+        TEST_ASSERT_TRUE(r.readNil());
+        size_t pairs = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+        int32_t reason = 0;
+        for (size_t i = 0; i < pairs; i++) {
+            const char *k = 0;
+            size_t klen = 0;
+            TEST_ASSERT_TRUE(r.readStr(k, klen));
+            if (klen == 6 && memcmp(k, "reason", 6) == 0) {
+                TEST_ASSERT_TRUE(r.readInt(reason));
+            } else {
+                TEST_ASSERT_TRUE(r.skip());
+            }
+        }
+        TEST_ASSERT_EQUAL_INT32(MicroFlo::Runtime::Reason::PERMISSION_DENIED, reason);
+    }
+}
+
+void testGraphModelEpochStability(void) {
+    ComponentRegistry registry;
+    TEST_ASSERT_TRUE(registerPureComponents(registry));
+    MicroFlo::Runtime::GraphModel model(registry);
+
+    char e1[65];
+    model.epoch(e1);
+    char e1b[65];
+    model.epoch(e1b);
+    TEST_ASSERT_EQUAL_STRING(e1, e1b); // deterministic
+
+    TEST_ASSERT_EQUAL(0, model.addNode("a", "math/Add"));
+    TEST_ASSERT_EQUAL(0, model.addNode("b", "math/Count"));
+    TEST_ASSERT_EQUAL(0, model.addEdge("e1", "a", "out", "b", "inc"));
+    TEST_ASSERT_EQUAL(0, model.addIip("i1", "b", "step", Packet::makeInt(2)));
+    model.epoch(e1);
+
+    char json[2048];
+    model.canonicalJson(json, sizeof(json));
+    // The canonical form is loader-compatible FBP JSON
+    TEST_ASSERT_TRUE(strstr(json, "\"processes\":{") != 0);
+    TEST_ASSERT_TRUE(strstr(json, "\"math/Add\"") != 0);
+
+    // The same graph in a different insertion order yields the same epoch
+    MicroFlo::Runtime::GraphModel model2(registry);
+    TEST_ASSERT_EQUAL(0, model2.addNode("b", "math/Count"));
+    TEST_ASSERT_EQUAL(0, model2.addNode("a", "math/Add"));
+    TEST_ASSERT_EQUAL(0, model2.addEdge("e1", "a", "out", "b", "inc"));
+    TEST_ASSERT_EQUAL(0, model2.addIip("i1", "b", "step", Packet::makeInt(2)));
+    char e2[65];
+    model2.epoch(e2);
+    TEST_ASSERT_EQUAL_STRING(e1, e2); // insertion-order independent
+
+    // A tombstone changes the epoch
+    TEST_ASSERT_EQUAL(0, model2.tombstone("e1"));
+    model2.epoch(e2);
+    TEST_ASSERT_NOT_EQUAL(0, strcmp(e1, e2));
+}
+
+int main(void) {
+    UNITY_BEGIN();
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "1"))
+        RUN_TEST(testHandshakeOnLinkEstablished);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "2"))
+        RUN_TEST(testUnknownAndUnsupportedOpcodes);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "3"))
+        RUN_TEST(testPlaneSyncAndOpRebuild);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "4"))
+        RUN_TEST(testEphemeralFixturePlaneLifecycle);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "5"))
+        RUN_TEST(testComponentRegistrySync);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "6"))
+        RUN_TEST(testGetStatus);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "7"))
+        RUN_TEST(testCapabilityDenied);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "8"))
+        RUN_TEST(testGraphModelEpochStability);
+    if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "9"))
+        RUN_TEST(testClientStreams);
+    return UNITY_END();
+}

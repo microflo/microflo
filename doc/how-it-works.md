@@ -1,61 +1,35 @@
-
 Understanding how MicroFlo is built
 ======================================
 
 It may seem like magic, but in reality it is unicorns. All the way down.
 
-Build & initial graph
+Build & graph loading
 ---------------------
 
-The MicroFlo engine + a set of components (all standard C/C++) are compiled into a binary,
-using a normal compiler toolchain.
+The MicroFlo engine + a set of components (all standard C++17) are compiled into a binary,
+using a normal compiler toolchain: CMake for the native build, PlatformIO for embedded boards.
 
-    gcc -o .....
+Graphs are data. The engine loads a graph from an FBP JSON document at runtime via the GraphLoader,
+which validates it against the compiled-in component registry (component ids, port names and wire types)
+and builds the network. This is what makes live programming and installable bundles possible:
+a graph can be installed or changed without a reflash.
 
-An initial graph can be specified (as .json or .fbp).
-Can be created using a visual tool like [Flowhub](http://flowhub.io) or DrawFBP.
+Graphs can also be built programatically with the C++ API (`Network::addNode`/`connect`/`sendMessageTo`),
+for standalone firmware that builds its graph in code. See `examples/embedding.cpp`.
 
-    # examples/blink.fbp 
-    timer(Timer) OUT -> IN toggle(ToggleBoolean)
-    toggle() OUT -> IN led(DigitalWrite)
-    '300' -> INTERVAL timer()
-    '13' -> PIN led()
+For authoring, the .fbp DSL is the human-facing surface. For example,
+`examples/blink.fbp` blinks an LED on any board with one GPIO:
 
-It gets converted by a command-line tool into an compact binary "command stream".
-The commands are create-node/add-edge/send-initial-packet etc.
-[Definition of all commands](../microflo/commandformat.json).
+    timer(io/Timer) out -> in toggle(logic/Toggle)
+    toggle out -> in led(io/DigitalWrite)
+    500 -> interval timer()
+    13 -> pin led()
 
-    node microflo generate build/avr/firmware.cpp avr8
-
-The command stream is embedded into the firmware image itself, as static data in RAM or FLASH (progmem).
-[EEPROM support planned](https://github.com/jonnor/microflo/issues/7).
-
-Here is an annotated example. The first byte specifies which command it is.
-
-    // build/avr/firmware.cpp 
-    const unsigned char graph[] = {
-    0x75,0x43,0x2f,0x46,0x6c,0x6f,0x30,0x31, // magic string, opens communication
-    0xa,0x0,0x0,0x0,0x0,0x0,0x0,0x0, // stop network, clear old graph
-    0xf,0x1,0x0,0x0,0x0,0x0,0x0,0x0, // configure debug level etc
-    0xb,0x7,0x0,0x0,0x0,0x0,0x0,0x0, // create node of component 0x7. This becomes node 0x1, next one 0x2 etc
-    0xb,0xb,0x0,0x0,0x0,0x0,0x0,0x0,
-    0xb,0x5,0x0,0x0,0x0,0x0,0x0,0x0,
-    0xc,0x1,0x2,0x0,0x0,0x0,0x0,0x0, // connect node 0x1, outport 0x0 to node 0x2, inport 0x0
-    0xc,0x2,0x3,0x0,0x0,0x0,0x0,0x0,
-    0xd,0x1,0x0,0x7,0x2c,0x1,0x0,0x0, // send an initial packet of type 0x7 (integer) with data 0x2c,0x1,0x0,0x0 to inport 0x0
-    0xd,0x3,0x1,0x7,0xd,0x0,0x0,0x0,
-    0x14,0x0,0x0,0x0,0x0,0x0,0x0,0x0 // start network
-    0xe,0x0,0x0,0x0,0x0,0x0,0x0,0x0 // end-of-transmission
-    };
-    #define MICROFLO_EMBED_GRAPH
-    #include "microflo.h"
-    #include "microflo/arduino_main.hpp" // or a custom file which provides entrypoint
-
-
-When the program starts, the MicroFlo engine will parse the command-stream,
-load the graph and then start the network.
-
-The network executes entirely on-device (standalone).
+It is converted to FBP JSON by host tooling before the engine sees it.
+`tools/fbp2json.mjs` does that using the reference @noflo/fbp parser,
+and `build/fbpparse` does it with the .fbp parser that is itself implemented as a MicroFlo graph
+(`graphs/fbpparse.fbp`). The engine itself never parses .fbp — it only consumes FBP JSON.
+See `doc/modernization.md` §6.4 for the graph-definition design.
 
 Packet
 -------
@@ -65,30 +39,48 @@ It is a simple implementation of an "any-type" (type-erasure).
 
 Packets can contain
 
-* *primitive data* like a (byte, integer, float, etc),
-* *brackets* (which are used to group primitive data),
-* special non-data packets (setup, tick) used to delegate execution time
-
-Support for [enumerated values](https://github.com/jonnor/microflo/issues/33)
-and [error values](https://github.com/jonnor/microflo/issues/6) is planned.
+* *primitive data*: bang, bool, int32, string (UTF-8, 255 bytes max) or bytes (length-delimited)
+* *brackets*: start/end framing packets used to group primitive data
+* an *error envelope*: a bytes packet carrying error code, source and message
+* special non-data packets (tick) used to delegate execution time — these are engine-internal and never appear on the wire
 
 Component API
 -------------
 
 The nodes in a MicroFlo graph are instances of `Component`.
-For components with only one output ports, the `SingleOutputComponent` convenience can be used.
-Other baseclasses include `PureFunctionalComponent2`
+Components declare their ports and implement their behavior against a small base class set
+in `src/microflo/component.hpp`. The main convenience is `TriggeredComponent<IN_PORTS>`,
+which implements the latch/trigger contract: latch inports store control values,
+trigger inports fire the action.
 
-A Component must implement one virtual function: `process()`
-
-        class Forward : public SingleOutputComponent {
-            public:
-            virtual void process(Packet in, MicroFlo::PortId port) {
-                if (in.isData()) {
-                    send(in, port);
-                }
+        // flow/Pipe: forwards any arriving packet unchanged. Its outport
+        // declares Any — the payload it emits is exactly the payload it
+        // received. A Bang port type is only legal on inports: an outport
+        // must declare the payload it emits.
+        const PortMeta PipePorts[] = {
+            { "in",  WireType::Any,  PortDisposition::Trigger },
+            { "out", WireType::Any,  PortDisposition::Trigger },
+        };
+        const ComponentMeta PipeMeta = {
+            "flow/Pipe", "Forwards any arriving packet unchanged",
+            1, 1, PipePorts
+        };
+        class Pipe : public TriggeredComponent<1> {
+        public:
+            Pipe() : TriggeredComponent<1>(PipeMeta) {}
+            virtual void onTrigger(Packet in, MicroFlo::PortId port) {
+                send(in, outPortIndex("out"));
             }
         };
+
+Components are registered into the compiled-in registry with a factory lambda:
+
+        ok &= registry.add(&PipeMeta, []() -> Component * { return new Pipe(); });
+
+A latch inport stores its latest packet in the component (`latched(port)`/`hasLatched(port)` to read it).
+When a value arrives on a latch inport, `onLatched()` runs — override it to re-evaluate
+emissions from the updated state (as `logic/And` and `logic/Or` do).
+Components needing tick/bracket handling override `process()` instead of `onTrigger()`.
 
 Apart from adhering to this interface, components can essentially do what they want.
 However, well behaved components should follow these guidelines:
@@ -98,28 +90,22 @@ However, well behaved components should follow these guidelines:
 I/O should preferrably be done using the `IO` abstraction provided by MicroFlo.
 * Do not block the `process()` call for long amounts of time:
 Long-running tasks should be split up across multiple invocations or done asyncronously if possible.
+* Stay within the component contract: sending on invalid ports or with malformed payloads
+produces error envelopes, and bounded internal storage must report overflow the same way
+rather than dropping data silently.
 
 Component metadata
 --------------------
 
-The component metadata, like ports, of a Component is declared in a .json format.
-This allows programatic access without tools having to parse and/or execute C++ code.
+The component metadata, like ports, of a Component is declared in C++ right next to the class,
+as `PortMeta`/`ComponentMeta` tables (see the example above). This is the single source of truth:
+there is no codegen step and no separate description file to keep in sync.
 
-        "BreakBeforeMake": { "id": 16,
-            "description": "Break-before-make switch logic. Monitor ports must....",
-            "inPorts": {
-                "in": { "id": 0 },
-                "monitor1": { "id": 1 },
-                "monitor2": { "id": 2 }
-            },
-            "outPorts": {
-                "out1": { "id": 0 },
-                "out2": { "id": 1 }
-            }
-        },
-
-The `id` values are what is used during execution and in the command stream format.
-The human-readable text definition is never stored or transmitted to the device.
+The metadata drives everything: the GraphLoader validates graphs against it (unknown components,
+unknown ports and wrong wire types are rejected), the FBP 2.0 component registry serves it to clients,
+and `Network::inPortIndex()`/`outPortIndex()` resolve port names at load time.
+Component ids are case-sensitive strings (`group/Name`), so the human-readable names are what
+travel on the wire and in graph files — there are no numeric ids to map back.
 
 I/O abstraction
 -----------------
@@ -135,17 +121,18 @@ Components can of course opt to do their own I/O if desired.
 Network execution
 ------------------
 
-The current scheduling semantics of MicroFlo are very simple,
-and matches how many bare-metal programs structure the execution of independent "modules".
+The scheduling semantics of MicroFlo are simple, deterministic and dataflow-shaped.
+Each tick drains one message-queue buffer and then broadcasts a tick packet to all nodes:
 
     for each iteration of the main loop
-        for each message in queue
+        for each message queued since the previous tick
             deliver message to target through process()
-        for each node in running network
-            deliver a tick message through process()
+        broadcast a tick packet to every node
 
-It is expected that scheduling will grow more complicated over time,
-and [take into account](https://github.com/jonnor/microflo/issues/39):
+The queue is double-buffered per tick: messages emitted during a tick are delivered in the next one,
+so long chains of nodes progress deterministically, one hop per tick.
+
+It is expected that scheduling will grow more sophisticated over time:
 
 * Per-connection limitations on number of packets
 * Asyncronous input events/interrupts
@@ -156,50 +143,44 @@ and [take into account](https://github.com/jonnor/microflo/issues/39):
 Host<->device communication
 ------------------------
 
-After loading the command stream which was "baked in",
-MicroFlo will start listening for commands (same format) from a host.
+In MicroFlo 2.0 there is no separate host half: the FBP Protocol 2.0 runtime is implemented in C++
+(`src/fbpruntime/`) and runs in-process on the device itself, speaking over microReticulum links.
 
-The host<->device transport is *configurable and extendable*.
-Currently supported are serial/UART-based: USB/Bluetooth/RS232/RS485 etc.
-Support for an [IP-based transport is planned](https://github.com/jonnor/microflo/issues/38).
+The runtime:
 
-The host can send commands on the same format as was baked into the initial progam.
-It can:
+* Announces itself under the `fbp.runtime` destination so clients can discover it on the mesh
+* Negotiates a handshake and evaluates a capability mask (via Dacar) that scopes what a given link may do
+* Syncs graph state as CRDT operations, serving the baseline graph as a Reticulum Resource
+* Serves ephemeral fixture planes for remote fbp-spec conformance runs
+* Streams telemetry (packets on exported outports, errors) to subscribed clients
+* Accepts packet injection and run control (start/stop) on the served planes
 
-* Introspect the running network, including data flowing between nodes
-* Change current graph and start/stop the network
-* Send and receive packets on exported in/outports of graph
+Transports are implemented as small adapters (`RnsTransport`, `UdpTransport` in `src/fbpruntime/`),
+so the same protocol surface runs over the mesh or plain IP.
 
-Command stream -> human names
----------------------------------------
+The protocol details live in `doc/modernization.md` §7 and the FBP Protocol 2.0 specification.
+Interop against the reference JS clients (`@noflo/fbp-protocol`, `@noflo/fbp-client`) is tested
+in CI over real RNS/UDP.
 
-When building the command stream, a node and component map is kept in memory.
-This can be used to look up the human readable string names from the numeric ids.
-The maps are [currently not persisted](https://github.com/jonnor/microflo/issues/63).
+Interactive programming with FBP 2.0 clients
+---------------------------------------------
 
+Because the device speaks FBP Protocol 2.0 directly, standard clients — `noflo-ui`,
+`@noflo/fbp-client`, or any conformant IDE — can discover the runtime over the mesh,
+inspect the running graph, reprogram it, and observe the packets flowing on exported ports.
+There is no bridge process or translated protocol in between.
 
-Interactive programming with Flowhub
--------------------------------------
+Simulator and testing
+--------------------------
 
-MicroFlo also includes some host code which implements the FBP runtime protocol.
-It can run either on node.js or in browser.
-This translates message into the command stream understood by MicroFlo devices.
+The native build with a mock `IO` *is* the simulator: the same engine and components run on the host,
+with scripted pin levels and a recorded I/O log standing in for hardware.
 
-This allows the [Flowhub](http://flowhub.io) visual progamming IDE to interactively
-reprogram the graphs on the device.
+Automated testing comes in three layers, all running in CI:
 
-    TODO: screenshot
-
-
-Simulator
-----------
-
-Use the same I/O abstraction as for different hardware target.
-I/O backend sends commands across the command-stream protocol instead of to real hardware.
-
-One can build automated tests against this simulator. Using high-level languages like CoffeeScript
-![Automated tests of MicroFlo program](https://pbs.twimg.com/media/Be7H7DiCIAA9nvX.png)
-
-Support for [on-device testing](https://github.com/jonnor/microflo/issues/13) is planned.
-An interactive [user interface is planned](https://github.com/jonnor/microflo/issues/9).
-
+* Unity unit suites (`test/test_*`) covering the engine, the components and the loaders one C++ class at a time
+* The in-process fbp-spec runner (`test/test_fbpspec`), which executes the shared FBP conformance suites
+  against the components with single-activation semantics
+* Interop tests (`test/interop/`) that drive the real FBP 2.0 runtime process over RNS/UDP
+  with the reference JS clients, and run device-level fbp-spec suites through the protocol's
+  ephemeral-plane mechanism

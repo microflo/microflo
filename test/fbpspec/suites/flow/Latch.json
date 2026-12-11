@@ -1,0 +1,22 @@
+{
+  "name": "flow/Latch",
+  "topic": "component",
+  "component": "flow/Latch",
+  "cases": [
+    {
+      "name": "emits the latched value on release",
+      "inputs": { "value": "v", "release": null },
+      "expect": { "out": { "equals": "v" } }
+    },
+    {
+      "name": "stays silent on release before any value",
+      "inputs": { "release": null },
+      "expect": { "out": [] }
+    },
+    {
+      "name": "releases the latest value",
+      "inputs": { "value": ["1", "2"], "release": null },
+      "expect": { "out": { "equals": "2" } }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "name": "math/Count",
+  "topic": "component",
+  "component": "math/Count",
+  "cases": [
+    {
+      "name": "counts one per inc by default",
+      "inputs": {
+        "inc": [
+          null,
+          null,
+          null
+        ]
+      },
+      "expect": {
+        "count": {
+          "equals": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "steps by the latched step",
+      "inputs": {
+        "step": 5,
+        "inc": [
+          null,
+          null
+        ]
+      },
+      "expect": {
+        "count": {
+          "equals": [
+            5,
+            10
+          ]
+        }
+      }
+    },
+    {
+      "name": "resets to zero",
+      "inputs": [
+        [
+          "inc",
+          null
+        ],
+        [
+          "reset",
+          null
+        ],
+        [
+          "inc",
+          null
+        ]
+      ],
+      "expect": {
+        "count": {
+          "equals": [
+            1,
+            0,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}
