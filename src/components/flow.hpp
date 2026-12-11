@@ -210,22 +210,23 @@ private:
     bool hasLast_ = false;
 };
 
-// flow/ToBang: converts any arriving packet into a Bang pulse
-const PortMeta ToBangPorts[] = {
-    { "in",  WireType::Any,  PortDisposition::Trigger },
-    { "out", WireType::Bang, PortDisposition::Trigger },
+// flow/Pipe: forwards any arriving packet unchanged. A pure pass-through
+// relay: it never inspects the payload, so its outport declares Any — the
+// payload it emits is exactly the payload it received.
+const PortMeta PipePorts[] = {
+    { "in",  WireType::Any, PortDisposition::Trigger },
+    { "out", WireType::Any, PortDisposition::Trigger },
 };
-const ComponentMeta ToBangMeta = {
-    "flow/ToBang", "Converts any arriving packet into a Bang pulse",
-    1, 1, ToBangPorts
+const ComponentMeta PipeMeta = {
+    "flow/Pipe", "Forwards any arriving packet unchanged",
+    1, 1, PipePorts
 };
-class ToBang : public TriggeredComponent<1> {
+class Pipe : public TriggeredComponent<1> {
 public:
-    ToBang() : TriggeredComponent<1>(ToBangMeta) {}
+    Pipe() : TriggeredComponent<1>(PipeMeta) {}
     virtual void onTrigger(Packet in, MicroFlo::PortId port) {
-        (void)in;
         (void)port;
-        send(Packet::bang(), outPortIndex("out"));
+        send(in, outPortIndex("out"));
     }
 };
 

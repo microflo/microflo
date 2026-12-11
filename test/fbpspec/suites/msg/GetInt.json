@@ -11,7 +11,7 @@
     {
       "name": "emits missing for absent keys",
       "inputs": { "key": "n", "record": { "other": 1 } },
-      "expect": { "missing": { "equals": null }, "value": [], "error": [] }
+      "expect": { "missing": { "equals": true }, "value": [], "error": [] }
     },
     {
       "name": "errors on a non-map record",

@@ -53,26 +53,29 @@ in `src/microflo/component.hpp`. The main convenience is `TriggeredComponent<IN_
 which implements the latch/trigger contract: latch inports store control values,
 trigger inports fire the action.
 
-        // flow/ToBang: converts any arriving packet into a Bang pulse
-        const PortMeta ToBangPorts[] = {
+        // flow/Pipe: forwards any arriving packet unchanged. Its outport
+        // declares Any — the payload it emits is exactly the payload it
+        // received. A Bang port type is only legal on inports: an outport
+        // must declare the payload it emits.
+        const PortMeta PipePorts[] = {
             { "in",  WireType::Any,  PortDisposition::Trigger },
-            { "out", WireType::Bang, PortDisposition::Trigger },
+            { "out", WireType::Any,  PortDisposition::Trigger },
         };
-        const ComponentMeta ToBangMeta = {
-            "flow/ToBang", "Converts any arriving packet into a Bang pulse",
-            1, 1, ToBangPorts
+        const ComponentMeta PipeMeta = {
+            "flow/Pipe", "Forwards any arriving packet unchanged",
+            1, 1, PipePorts
         };
-        class ToBang : public TriggeredComponent<1> {
+        class Pipe : public TriggeredComponent<1> {
         public:
-            ToBang() : TriggeredComponent<1>(ToBangMeta) {}
+            Pipe() : TriggeredComponent<1>(PipeMeta) {}
             virtual void onTrigger(Packet in, MicroFlo::PortId port) {
-                send(Packet::bang(), outPortIndex("out"));
+                send(in, outPortIndex("out"));
             }
         };
 
 Components are registered into the compiled-in registry with a factory lambda:
 
-        ok &= registry.add(&ToBangMeta, []() -> Component * { return new ToBang(); });
+        ok &= registry.add(&PipeMeta, []() -> Component * { return new Pipe(); });
 
 A latch inport stores its latest packet in the component (`latched(port)`/`hasLatched(port)` to read it).
 When a value arrives on a latch inport, `onLatched()` runs — override it to re-evaluate

@@ -53,5 +53,5 @@ for (const file of process.argv.slice(2)) {
     }
     const out = file.replace(/\.fbp$/, ".fbp.json");
     writeFileSync(out, JSON.stringify(graph, null, " ") + "\n");
-    console.log(`${file} -> ${out}`);
+    console.error(`${file} -> ${out}`);
 }

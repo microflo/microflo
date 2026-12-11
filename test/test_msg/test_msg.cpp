@@ -107,7 +107,7 @@ void testGetIntExtractsField(void) {
     // Absent key: missing bang
     h.in(get, 1, mapWithInt("other", 1));
     TEST_ASSERT_EQUAL_INT(1, c.count(1));
-    TEST_ASSERT_TRUE(c.at(1, 0) == Packet::bang());
+    TEST_ASSERT_TRUE(c.at(1, 0) == Packet::makeBool(true));
 
     // Non-map record: error envelope with code 2
     const uint8_t notAMap[] = { 0x01 };

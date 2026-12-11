@@ -38,10 +38,10 @@
    "component": "flow/Once"
   },
   "TbLine": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbLineDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "StateL": {
    "component": "flow/Latch"
@@ -53,10 +53,10 @@
    "component": "text/Dispatch"
   },
   "TbIdxA": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbIdxB": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "D1": {
    "component": "flow/Demux"
@@ -98,13 +98,13 @@
    "component": "flow/Const"
   },
   "TbTGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbTQ": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbTopicDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "BrO1": {
    "component": "flow/Const"
@@ -116,7 +116,7 @@
    "component": "flow/Const"
   },
   "TbCO": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "BrC1": {
    "component": "flow/Const"
@@ -125,190 +125,190 @@
    "component": "text/Join"
   },
   "TbDocFlush": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEof": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk1": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk4": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk5": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk6": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk7": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk8": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk9": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk10": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk11": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk12": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk13": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk14": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk15": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk16": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk17": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk18": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk19": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk20": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk21": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk22": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk23": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk24": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk25": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk26": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk27": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk28": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk29": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk30": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk31": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk32": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk33": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk34": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk35": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk36": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk37": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk38": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk39": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk40": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk41": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk42": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk43": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk44": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk45": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk46": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk47": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk48": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk49": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk50": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk51": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk52": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk53": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk54": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk55": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk56": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk57": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk58": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk59": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofChk60": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "EofGoM": {
    "component": "flow/Merge"
@@ -320,19 +320,19 @@
    "component": "flow/Once"
   },
   "TbEofRelay": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateEofKick": {
    "component": "flow/Gate"
   },
   "TbEofGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbUnknown": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbA0": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "LineB": {
    "component": "flow/Latch"
@@ -353,7 +353,7 @@
    "component": "flow/Latch"
   },
   "TbUnknownRelay": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TrimR": {
    "component": "text/Trim"
@@ -362,7 +362,7 @@
    "component": "math/StrEqual"
   },
   "TbRecPump": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ErrTypeC": {
    "component": "flow/Const"
@@ -383,7 +383,7 @@
    "component": "flow/Gate"
   },
   "TbCaseGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TrueC": {
    "component": "math/StrEqual"
@@ -416,7 +416,7 @@
    "component": "flow/Const"
   },
   "TbCasePump": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "VRawL": {
    "component": "flow/Latch"
@@ -425,7 +425,7 @@
    "component": "text/Trim"
   },
   "TbVGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "VScan": {
    "component": "text/Scan"
@@ -443,7 +443,7 @@
    "component": "flow/Latch"
   },
   "TbVTok": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "VCntKeyC": {
    "component": "flow/Const"
@@ -458,13 +458,13 @@
    "component": "math/StrEqual"
   },
   "TbVEnd": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "VCntCmp": {
    "component": "math/Compare"
   },
   "TbVMulti": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateVMulti": {
    "component": "flow/Gate"
@@ -476,13 +476,13 @@
    "component": "flow/Const"
   },
   "TbVSingle": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateVSingle": {
    "component": "flow/Gate"
   },
   "TbVEmpty": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateVEmpty": {
    "component": "flow/Gate"
@@ -491,7 +491,7 @@
    "component": "flow/Const"
   },
   "TbVKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "KndL": {
    "component": "flow/Latch"
@@ -503,25 +503,25 @@
    "component": "math/StrEqual"
   },
   "TbVJson": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateVJson": {
    "component": "flow/Gate"
   },
   "TbVJsonKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "VtTrim": {
    "component": "text/Trim"
   },
   "TbVTrim": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "SEident": {
    "component": "math/StrEqual"
   },
   "TbVIdent": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateVIdent": {
    "component": "flow/Gate"
@@ -536,7 +536,7 @@
    "component": "math/StrEqual"
   },
   "TbVNoLit": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "JQvM": {
    "component": "text/JsonQuote"
@@ -551,7 +551,7 @@
    "component": "text/JsonQuote"
   },
   "TbVQ": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "VOutL": {
    "component": "flow/Latch"
@@ -563,7 +563,7 @@
    "component": "text/Split"
   },
   "TbPVF": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GatePVPort": {
    "component": "flow/Gate"
@@ -575,13 +575,13 @@
    "component": "flow/Latch"
   },
   "TbPVReset": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbPVF2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbPVF3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "PVStartC": {
    "component": "flow/Const"
@@ -605,7 +605,7 @@
    "component": "text/Join"
   },
   "TbPVDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "PVSS": {
    "component": "text/StartsWith"
@@ -620,7 +620,7 @@
    "component": "logic/Not"
   },
   "TbPVNoSpace": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ErrPVSpaceC": {
    "component": "flow/Const"
@@ -632,7 +632,7 @@
    "component": "text/Split"
   },
   "TbMPump": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "PortC": {
    "component": "flow/Const"
@@ -647,7 +647,7 @@
    "component": "logic/Sticky"
   },
   "TbMDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GetHasExpect": {
    "component": "msg/GetBool"
@@ -659,7 +659,7 @@
    "component": "logic/Not"
   },
   "TbCloseBang": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateClose": {
    "component": "flow/Gate"
@@ -668,13 +668,13 @@
    "component": "flow/Gate"
   },
   "TbCloseKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "SetKick0": {
    "component": "msg/SetField"
   },
   "TbKeepKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "SendsJ": {
    "component": "text/Join"
@@ -683,7 +683,7 @@
    "component": "text/Join"
   },
   "TbEntryFlush": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "NotFirstSend": {
    "component": "logic/Not"
@@ -692,7 +692,7 @@
    "component": "msg/GetBool"
   },
   "TbSendGate": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateFirstSend": {
    "component": "flow/Gate"
@@ -728,7 +728,7 @@
    "component": "msg/SetField"
   },
   "TbAppendDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "CaseOpenL": {
    "component": "flow/Latch"
@@ -785,10 +785,10 @@
    "component": "flow/Gate"
   },
   "TbPieceDone3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbPieceDone4": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "MemFalseB": {
    "component": "math/StrEqual"
@@ -800,10 +800,10 @@
    "component": "flow/Gate"
   },
   "TbMDoneRelay": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbMDoneRelay2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "SendTrueB": {
    "component": "math/StrEqual"
@@ -821,7 +821,7 @@
    "component": "flow/Gate"
   },
   "TbPieceDone2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "OpSelL": {
    "component": "flow/Latch"
@@ -830,10 +830,10 @@
    "component": "math/StrEqual"
   },
   "TbOpKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpKick2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GenOpFmt": {
    "component": "text/Format"
@@ -842,10 +842,10 @@
    "component": "text/Format"
   },
   "TbPortKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbPortKick2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "OpNameL": {
    "component": "flow/Latch"
@@ -860,55 +860,55 @@
    "component": "flow/Latch"
   },
   "TbPieceDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "PortQuotedL": {
    "component": "flow/Latch"
   },
   "TbKeepKick2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbKeepKick3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateSendNoCase": {
    "component": "flow/Gate"
   },
   "TbSendNoCase": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ErrNoCaseC": {
    "component": "flow/Const"
   },
   "TbSendGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSendGo2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSendGo3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSendGate2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSendGate3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbPVPiece": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbVPGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCasesFlush": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "EVS": {
    "component": "text/Split"
   },
   "TbEVF": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "EVFlagCntL": {
    "component": "flow/Latch"
@@ -917,7 +917,7 @@
    "component": "math/Compare"
   },
   "TbEVFBang": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ToggleEVR": {
    "component": "logic/Toggle"
@@ -932,31 +932,31 @@
    "component": "math/StrEqual"
   },
   "TbMemPump4": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateMemPump": {
    "component": "flow/Gate"
   },
   "TbMemPump2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbMemPump3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEVPump1": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEVPump2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEVPump3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEVF2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEVF3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateEVPort": {
    "component": "flow/Gate"
@@ -968,7 +968,7 @@
    "component": "flow/Latch"
   },
   "TbEVPortTaken": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "EVTakenKeyC": {
    "component": "flow/Const"
@@ -977,7 +977,7 @@
    "component": "msg/Count"
   },
   "TbEVReset": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "EVEmpC": {
    "component": "flow/Const"
@@ -986,7 +986,7 @@
    "component": "text/Join"
   },
   "TbEVDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "EVSS": {
    "component": "text/StartsWith"
@@ -998,7 +998,7 @@
    "component": "flow/Latch"
   },
   "TbEVPiece": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateECase": {
    "component": "flow/Gate"
@@ -1010,16 +1010,16 @@
    "component": "flow/Gate"
   },
   "TbECaseGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ErrENoCaseC": {
    "component": "flow/Const"
   },
   "TbEGate": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEGate2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GrpSecondTrue": {
    "component": "flow/Const"
@@ -1028,10 +1028,10 @@
    "component": "flow/Const"
   },
   "TbGrpNewKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "JQeL": {
    "component": "flow/Latch"
@@ -1079,13 +1079,13 @@
    "component": "flow/Latch"
   },
   "TbNone1": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbNone2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbNone3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "DOp3": {
    "component": "flow/Demux"
@@ -1094,22 +1094,22 @@
    "component": "flow/Const"
   },
   "TbOpP1": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "OpRestL1": {
    "component": "flow/Latch"
   },
   "TbOpP2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "OpRestL2": {
    "component": "flow/Latch"
   },
   "OpNoneKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpNoneKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateEquals": {
    "component": "flow/Gate"
@@ -1118,16 +1118,16 @@
    "component": "logic/Not"
   },
   "TbSilence": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSilenceKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEquals": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpEqKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "OpNoneL": {
    "component": "flow/Latch"
@@ -1157,7 +1157,7 @@
    "component": "flow/Const"
   },
   "TbOpJson": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TypeQuote": {
    "component": "text/JsonQuote"
@@ -1172,16 +1172,16 @@
    "component": "flow/Latch"
   },
   "TbApproxKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEqKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbAppF": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbFieldB": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ApproxDelimE": {
    "component": "text/Split"
@@ -1190,16 +1190,16 @@
    "component": "text/Trim"
   },
   "TbNext2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSplitGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbAppGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "OpTrueC": {
    "component": "flow/Const"
@@ -1208,22 +1208,22 @@
    "component": "math/StrEqual"
   },
   "TbOpDone2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbAbKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbAbKick2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbAbGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbVQ2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbVPGo2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "VRawL2": {
    "component": "flow/Latch"
@@ -1250,10 +1250,10 @@
    "component": "math/StrEqual"
   },
   "TbGrpCont": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpNew": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateGrpCont": {
    "component": "flow/Gate"
@@ -1286,22 +1286,22 @@
    "component": "flow/Latch"
   },
   "TbOpBeKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpBeGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpBeQ": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "OpTyL": {
    "component": "flow/Latch"
   },
   "TbTypeKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbTypeQ": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "OpCoKickL": {
    "component": "flow/Latch"
@@ -1310,13 +1310,13 @@
    "component": "flow/Latch"
   },
   "TbOpCoKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpCoGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbOpCoQ": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GrpSecondTrueC": {
    "component": "flow/Const"
@@ -1334,7 +1334,7 @@
    "component": "flow/Const"
   },
   "GrpSecondResetKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GrpOpenBrC": {
    "component": "flow/Const"
@@ -1343,7 +1343,7 @@
    "component": "flow/Const"
   },
   "TbGFlushDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GrpResetM": {
    "component": "flow/Merge"
@@ -1358,7 +1358,7 @@
    "component": "math/Compare"
   },
   "TbGrpRead": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateGrpBracket": {
    "component": "flow/Gate"
@@ -1370,13 +1370,13 @@
    "component": "flow/Gate"
   },
   "TbGrpBracket": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpBare": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpCommaGate": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateGrpComma": {
    "component": "flow/Gate"
@@ -1406,10 +1406,10 @@
    "component": "flow/Const"
   },
   "TbAsst": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbAsst2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateAsst": {
    "component": "flow/Gate"
@@ -1424,7 +1424,7 @@
    "component": "logic/Or"
   },
   "TbEAppendDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "BrC1C": {
    "component": "flow/Const"
@@ -1445,10 +1445,10 @@
    "component": "logic/Not"
   },
   "TbSC4b": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSC4c": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "StepEmptyC": {
    "component": "flow/Const"
@@ -1676,10 +1676,10 @@
    "component": "flow/Const"
   },
   "TbResetRelay": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbResetRelay2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "NotEof": {
    "component": "logic/Not"
@@ -1823,7 +1823,7 @@
    "component": "flow/Latch"
   },
   "TbCVal2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCVal2B": {
    "component": "math/StrEqual"
@@ -1832,19 +1832,19 @@
    "component": "flow/Const"
   },
   "TbCVal3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCVal3Ks": {
    "component": "flow/Const"
   },
   "TbCVal4": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCVal4Ks": {
    "component": "flow/Const"
   },
   "TbCVal5": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCVal5B": {
    "component": "math/StrEqual"
@@ -1853,7 +1853,7 @@
    "component": "flow/Const"
   },
   "TbCVal6": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCVal6B": {
    "component": "math/StrEqual"
@@ -1862,139 +1862,139 @@
    "component": "flow/Const"
   },
   "TbCaseBrCGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseBrCNoEx": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseCloseDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseCommaBang": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseCommaBang2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseDirect": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseDirectKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseExpCloseGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseExpectGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseFlush": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseFlush2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseInCloseGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseInitGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseKick2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseNameDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseResetDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseResetKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseSkipDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseSkipGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseTODone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCaseTOGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCr2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbCr2Ks": {
    "component": "flow/Const"
   },
   "TbECommaKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofCase": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbEofGo2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpBare2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpBracket2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpBareRelay": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpBareRelay2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateGrpBare4": {
    "component": "flow/Gate"
   },
   "TbGrpCloseGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpDone2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbGrpRead2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI2Ks": {
    "component": "flow/Const"
   },
   "TbI3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI3Ks": {
    "component": "flow/Const"
   },
   "TbI4": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI4Ks": {
    "component": "flow/Const"
   },
   "TbI5": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI5Ks": {
    "component": "flow/Const"
   },
   "TbI6": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI6Ks": {
    "component": "flow/Const"
   },
   "TbI7": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI7B": {
    "component": "math/StrEqual"
@@ -2003,7 +2003,7 @@
    "component": "flow/Const"
   },
   "TbI8": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI8B": {
    "component": "math/StrEqual"
@@ -2012,7 +2012,7 @@
    "component": "flow/Const"
   },
   "TbI9": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI9B": {
    "component": "math/StrEqual"
@@ -2024,22 +2024,22 @@
    "component": "flow/Once"
   },
   "TbKickChainGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbKickGo1": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbKickGo2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbKickGo3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbKickRelease": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbR2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbR2B": {
    "component": "math/StrEqual"
@@ -2048,13 +2048,13 @@
    "component": "flow/Const"
   },
   "TbR3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbR3Ks": {
    "component": "flow/Const"
   },
   "TbR4": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbR4B": {
    "component": "math/StrEqual"
@@ -2063,7 +2063,7 @@
    "component": "flow/Const"
   },
   "TbR5": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbR5B": {
    "component": "math/StrEqual"
@@ -2072,7 +2072,7 @@
    "component": "flow/Const"
   },
   "TbR6": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "SeenClrC": {
    "component": "flow/Const"
@@ -2087,34 +2087,34 @@
    "component": "flow/Const"
   },
   "TbSC0": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSC0b": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSC1": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSC2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSC3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSC4": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSC5": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSC6": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbSCDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbStepCntKick": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TrueSrcC": {
    "component": "flow/Const"
@@ -2123,7 +2123,7 @@
    "component": "msg/SetField"
   },
   "TbI10": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI10B": {
    "component": "math/StrEqual"
@@ -2153,19 +2153,19 @@
    "component": "flow/Latch"
   },
   "TbFixKick2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbFixKick3": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbFixGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbFixGo2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbFixSet": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "FixTrueC": {
    "component": "flow/Const"
@@ -2180,13 +2180,13 @@
    "component": "msg/GetBool"
   },
   "TbFixDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "FixLineM": {
    "component": "flow/Merge"
   },
   "TbFixRel": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateFixQ": {
    "component": "flow/Gate"
@@ -2201,7 +2201,7 @@
    "component": "msg/SetField"
   },
   "TbI11": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbI11B": {
    "component": "math/StrEqual"

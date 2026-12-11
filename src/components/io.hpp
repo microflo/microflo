@@ -145,7 +145,7 @@ public:
 const PortMeta TimerPorts[] = {
     { "interval", WireType::Int,  PortDisposition::Latch },
     { "poll",     WireType::Bang, PortDisposition::Trigger },
-    { "out",      WireType::Bang, PortDisposition::Trigger },
+    { "out",      WireType::Bool, PortDisposition::Trigger },
 };
 const ComponentMeta TimerMeta = {
     "io/Timer", "Emits a Bang every time the latched interval elapses",
@@ -183,7 +183,7 @@ private:
             if (lastEmitMs_ + intervalMs < now) {
                 lastEmitMs_ = now; // fell far behind: resync
             }
-            send(Packet::bang(), outPortIndex("out"));
+            send(Packet::makeBool(true), outPortIndex("out"));
         }
     }
     long lastEmitMs_ = 0;

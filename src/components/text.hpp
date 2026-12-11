@@ -275,7 +275,7 @@ const PortMeta TextLinesPorts[] = {
     { "end",    WireType::Bang,  PortDisposition::Trigger },
     { "next",   WireType::Bang,  PortDisposition::Trigger },
     { "line",   WireType::Str,   PortDisposition::Trigger },
-    { "done",   WireType::Bang,  PortDisposition::Trigger },
+    { "done",   WireType::Bool,  PortDisposition::Trigger },
     { "error",  WireType::Bytes, PortDisposition::Trigger },
 };
 const ComponentMeta TextLinesMeta = {
@@ -349,7 +349,7 @@ private:
         // done is one-shot: extra next triggers after end stay silent
         if (!doneSent_) {
             doneSent_ = true;
-            send(Packet::bang(), outPortIndex("done"));
+            send(Packet::makeBool(true), outPortIndex("done"));
         }
     }
 
@@ -373,7 +373,7 @@ const PortMeta TextSplitPorts[] = {
     { "nest",  WireType::Str,  PortDisposition::Latch },
     { "next",  WireType::Bang, PortDisposition::Trigger },
     { "field", WireType::Str,  PortDisposition::Trigger },
-    { "done",  WireType::Bang, PortDisposition::Trigger },
+    { "done",  WireType::Bool, PortDisposition::Trigger },
 };
 const ComponentMeta TextSplitMeta = {
     "text/Split", "Streams fields out of latched text, one per next trigger",
@@ -395,7 +395,7 @@ public:
         }
         const Packet text = latched(0, Packet());
         if (!text.isStr()) {
-            send(Packet::bang(), outPortIndex("done"));
+            send(Packet::makeBool(true), outPortIndex("done"));
             return;
         }
         const Packet delimPacket = latched(1, Packet());
@@ -488,7 +488,7 @@ public:
         // silent so spurious pacing triggers cannot cascade
         if (!doneSent_) {
             doneSent_ = true;
-            send(Packet::bang(), outPortIndex("done"));
+            send(Packet::makeBool(true), outPortIndex("done"));
         }
     }
 
@@ -743,7 +743,7 @@ const PortMeta TextJoinPorts[] = {
     { "in",     WireType::Str,   PortDisposition::Trigger },
     { "flush",  WireType::Bang,  PortDisposition::Trigger },
     { "out",    WireType::Str,   PortDisposition::Trigger },
-    { "done",   WireType::Bang,  PortDisposition::Trigger },
+    { "done",   WireType::Bool,  PortDisposition::Trigger },
 };
 const ComponentMeta TextJoinMeta = {
     "text/Join", "Streams the separator-joined concatenation of strings in 255-byte chunks",
@@ -802,7 +802,7 @@ private:
             send(Packet::makeStr(buf_ + pos, n), outPortIndex("out"));
             pos += n;
         }
-        send(Packet::bang(), outPortIndex("done"));
+        send(Packet::makeBool(true), outPortIndex("done"));
         used_ = 0;
         count_ = 0;
     }
@@ -825,7 +825,7 @@ const PortMeta TextCutPorts[] = {
     { "index",   WireType::Int,  PortDisposition::Latch },
     { "cut",     WireType::Bang, PortDisposition::Trigger },
     { "out",     WireType::Str,  PortDisposition::Trigger },
-    { "missing", WireType::Bang, PortDisposition::Trigger },
+    { "missing", WireType::Bool, PortDisposition::Trigger },
 };
 const ComponentMeta TextCutMeta = {
     "text/Cut", "Emits the index-th field of text split at delim; missing when absent",
@@ -849,7 +849,7 @@ public:
         text_detail::textOf(text, t, len);
         text_detail::textOf(delim, d0, d0len);
         if (!t || !d0 || d0len != 1) {
-            send(Packet::bang(), outPortIndex("missing"));
+            send(Packet::makeBool(true), outPortIndex("missing"));
             return;
         }
         const char d = d0[0];
@@ -869,7 +869,7 @@ public:
             start = end + 1;
             field++;
         }
-        send(Packet::bang(), outPortIndex("missing"));
+        send(Packet::makeBool(true), outPortIndex("missing"));
     }
 };
 
@@ -884,7 +884,7 @@ const PortMeta DispatchPorts[] = {
     { "value", WireType::Str,  PortDisposition::Trigger },
     { "rest",  WireType::Str,  PortDisposition::Trigger },
     { "index", WireType::Int,  PortDisposition::Trigger },
-    { "none",  WireType::Bang, PortDisposition::Trigger },
+    { "none",  WireType::Bool, PortDisposition::Trigger },
 };
 const ComponentMeta DispatchMeta = {
     "text/Dispatch", "Matches value against a pipe-separated prefix table; rest carries the remainder, index the first match",
@@ -931,7 +931,7 @@ public:
             }
         }
         // none before rest for the same reason
-        send(Packet::bang(), outPortIndex("none"));
+        send(Packet::makeBool(true), outPortIndex("none"));
         send(Packet::makeStr(s, slen), outPortIndex("rest"));
     }
 
@@ -955,7 +955,7 @@ const PortMeta PairPorts[] = {
     { "in",    WireType::Any,   PortDisposition::Trigger },
     { "reset", WireType::Bang,  PortDisposition::Trigger },
     { "out",   WireType::Bytes, PortDisposition::Trigger },
-    { "first", WireType::Bang,  PortDisposition::Trigger },
+    { "first", WireType::Bool,  PortDisposition::Trigger },
 };
 const ComponentMeta PairMeta = {
     "text/Pair", "Emits each input paired with the previous one as {prev, cur}; the first input emits only first; reset clears the previous value",
@@ -970,7 +970,7 @@ public:
             return;
         }
         if (!hasPrev_) {
-            send(Packet::bang(), outPortIndex("first"));
+            send(Packet::makeBool(true), outPortIndex("first"));
             prev_ = in;
             hasPrev_ = true;
             return;
@@ -1085,7 +1085,7 @@ private:
 const PortMeta DequotePorts[] = {
     { "in",      WireType::Str,  PortDisposition::Trigger },
     { "out",     WireType::Str,  PortDisposition::Trigger },
-    { "missing", WireType::Bang, PortDisposition::Trigger },
+    { "missing", WireType::Bool, PortDisposition::Trigger },
 };
 const ComponentMeta DequoteMeta = {
     "text/Dequote", "Decodes a single-quoted literal (\\' escapes) to its content; missing when unquoted",
@@ -1100,7 +1100,7 @@ public:
         size_t len0 = 0;
         if (!text_detail::textOf(in, s0, len0) || len0 < 2 || s0[0] != '\''
             || s0[len0 - 1] != '\'') {
-            send(Packet::bang(), outPortIndex("missing"));
+            send(Packet::makeBool(true), outPortIndex("missing"));
             return;
         }
         const char *s = s0 + 1;

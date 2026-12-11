@@ -45,11 +45,15 @@ endforeach()
 # passes the suite dir so both layouts work.
 #
 # The shared suites are copied into test/fbpspec/suites/ as a pinned
-# snapshot (volvelle rev 7703d09, 2026-12) so conformance runs in CI,
-# where the volvelle checkout (an rns:// mesh remote) is not reachable.
-# Refresh the copy when the volvelle suites change; point
-# FBP_FBPSPEC_SUITE_DIR at a volvelle checkout to test against the live
-# suites during shared-contract iteration.
+# snapshot (volvelle rev c4d6aa1, 2026-12 — the Bang-port-type contract:
+# Bang is inport-only, fact outports emit Bool, flow/ToBang dropped) so
+# conformance runs in CI, where the volvelle checkout (an rns:// mesh
+# remote) is not reachable. Refresh the copy when the volvelle suites
+# change; point FBP_FBPSPEC_SUITE_DIR at a volvelle checkout to test
+# against the live suites during shared-contract iteration. The snapshot
+# carries the microflo-only suites (io/*, logic/Toggle, suites/microflo)
+# and omits volvelle suites for components MicroFlo does not implement
+# yet (math/Mul, math/Div).
 set(FBP_FBPSPEC_SUITE_DIR "${PROJECT_SOURCE_DIR}/test/fbpspec/suites" CACHE PATH
     "fbp-spec suite directory (default: the pinned snapshot)")
 # The .fbp parser graph (graphs/fbpparse.fbp) run in-process: the graph's

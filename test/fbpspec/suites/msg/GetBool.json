@@ -11,7 +11,7 @@
     {
       "name": "emits missing for absent keys",
       "inputs": { "key": "flag", "record": {} },
-      "expect": { "missing": { "equals": null } }
+      "expect": { "missing": { "equals": true } }
     },
     {
       "name": "errors on a wrong-typed field",

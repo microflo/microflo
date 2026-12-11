@@ -56,7 +56,7 @@
    "component": "math/StrEqual"
   },
   "Skip": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "DefInL": {
    "component": "flow/Latch"
@@ -65,7 +65,7 @@
    "component": "flow/Latch"
   },
   "DefTb": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "M1": {
    "component": "flow/Merge"
@@ -101,7 +101,7 @@
    "component": "text/Format"
   },
   "ExGo2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ExShard": {
    "component": "text/Format"
@@ -110,7 +110,7 @@
    "component": "text/StartsWith"
   },
   "ExGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ExSw": {
    "component": "flow/Switch"
@@ -122,31 +122,31 @@
    "component": "text/Join"
   },
   "ExDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "CS": {
    "component": "text/Split"
   },
   "ASdone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "M2": {
    "component": "flow/Merge"
   },
   "CSdone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "AS": {
    "component": "text/Split"
   },
   "TbChain": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "EdgeDone": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "FirstIn": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "M3": {
    "component": "flow/Merge"
@@ -176,7 +176,7 @@
    "component": "flow/Latch"
   },
   "TbISplit": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "Gs4": {
    "component": "msg/GetStr"
@@ -200,7 +200,7 @@
    "component": "text/FromInt"
   },
   "AnGo2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "AnFmt": {
    "component": "text/Format"
@@ -209,13 +209,13 @@
    "component": "flow/Gate"
   },
   "AnGo": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateGo": {
    "component": "flow/Gate"
   },
   "Gnm0": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GnmM": {
    "component": "flow/Merge"
@@ -275,7 +275,7 @@
    "component": "flow/Merge"
   },
   "TbNotI": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GateI": {
    "component": "flow/Gate"
@@ -293,7 +293,7 @@
    "component": "flow/Gate"
   },
   "TbMatch": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "CP0": {
    "component": "text/Cut"
@@ -350,19 +350,19 @@
    "component": "text/Pick"
   },
   "GoSrcP2": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GoSrcP": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GoTgtN": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "GoTgtP": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TbName": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "SplitTb": {
    "component": "flow/Split"
@@ -377,13 +377,13 @@
    "component": "text/Join"
   },
   "TbGB": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "ERec": {
    "component": "text/Format"
   },
   "GoRec": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "RecM": {
    "component": "flow/Merge"
@@ -428,13 +428,13 @@
    "component": "math/StrEqual"
   },
   "TbGi": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "SrcF": {
    "component": "text/Format"
   },
   "GoS": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "TgtF": {
    "component": "text/Format"
@@ -446,7 +446,7 @@
    "component": "flow/Gate"
   },
   "GoV": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "EdgeFN": {
    "component": "text/Format"
@@ -491,7 +491,7 @@
    "component": "flow/Const"
   },
   "St3Tb": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "St4": {
    "component": "flow/Const"
@@ -503,7 +503,7 @@
    "component": "flow/Const"
   },
   "St6Tb": {
-   "component": "flow/ToBang"
+   "component": "flow/Pipe"
   },
   "DocJoin": {
    "component": "text/Join"
@@ -765,20 +765,6 @@
    "tgt": {
     "process": "SSGt",
     "port": "prefix"
-   }
-  },
-  {
-   "data": "kind",
-   "tgt": {
-    "process": "KQ",
-    "port": "key"
-   }
-  },
-  {
-   "data": "ident",
-   "tgt": {
-    "process": "SE1",
-    "port": "expected"
    }
   },
   {
@@ -1604,16 +1590,6 @@
    "tgt": {
     "process": "ExC7",
     "port": "cut"
-   }
-  },
-  {
-   "src": {
-    "process": "ExC5",
-    "port": "out"
-   },
-   "tgt": {
-    "process": "ExShard",
-    "port": "v2"
    }
   },
   {

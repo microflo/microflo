@@ -18,6 +18,7 @@
 #include "microflo/msgpack.hpp"
 #include "components/components.hpp"
 #include <string.h>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -67,9 +68,11 @@ struct Capture : public NetworkNotificationHandler {
 
 std::string parseSource(const char *source, Capture &capture) {
     NullIO io;
-    FixedMessageQueue queue;
+    // The queue is heap-allocated: 8192 messages x ~520 B is too much for
+    // the main thread's stack frame
+    std::unique_ptr<FixedMessageQueue> queue(new FixedMessageQueue());
     ComponentRegistry registry;
-    Network network(&io, &queue, &registry);
+    Network network(&io, queue.get(), &registry);
     TEST_ASSERT_TRUE(registerPureComponents(registry));
     network.setNotificationHandler(&capture);
 

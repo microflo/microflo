@@ -501,7 +501,7 @@ void testPlaneSyncAndOpRebuild(void) {
         TEST_ASSERT_TRUE(buildUpdate(w, 0, "cli", 2, 0x01, "out"));
         w.putMapHeader(1);
         w.putStr("component", 9);
-        w.putStr("flow/ToBang", 11);
+        w.putStr("flow/Once", 9);
         return w.ok();
     });
     h.send(1, [&](MsgPack::Writer &w) {
@@ -601,7 +601,7 @@ void testPlaneSyncAndOpRebuild(void) {
             if (type == 0x01) { // DATA
                 sawData = true;
                 // [src, tgt, value] — the chunk carries count's emission
-                // (tgt = out/in) and ToBang's forwarded bang (tgt = nil)
+                // (tgt = out/in) and out's forwarded packet (tgt = nil)
                 size_t env = 0;
                 TEST_ASSERT_TRUE(r.readArrayHeader(env));
                 TEST_ASSERT_EQUAL_UINT32(3, env);
@@ -627,7 +627,7 @@ void testPlaneSyncAndOpRebuild(void) {
                     TEST_ASSERT_EQUAL_MEMORY("in", s, len);
                 }
                 // value: whatever the component emitted (count's Int, or
-                // ToBang's bang->nil)
+                // out's forwarded packet, undelivered)
                 TEST_ASSERT_TRUE(r.skip());
                 dataEvents++;
             } else if (type == 0x06) { // LIFECYCLE
@@ -640,7 +640,7 @@ void testPlaneSyncAndOpRebuild(void) {
     }
     TEST_ASSERT_TRUE(sawData);
     TEST_ASSERT_TRUE(sawLifecycle);
-    TEST_ASSERT_EQUAL_INT(2, dataEvents); // count emission + ToBang forward
+    TEST_ASSERT_EQUAL_INT(2, dataEvents); // count emission + out's forward
 }
 
 void testEphemeralFixturePlaneLifecycle(void) {

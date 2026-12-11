@@ -27,8 +27,8 @@ bool registerPureComponents(ComponentRegistry &registry)
     ok &= registry.add(&LatchMeta, []() -> Component * { return new Latch(); });
     ok &= registry.add(&OnceMeta, []() -> Component * { return new Once(); });
     ok &= registry.add(&DropRepeatMeta, []() -> Component * { return new DropRepeat(); });
-    ok &= registry.add(&ToBangMeta, []() -> Component * { return new ToBang(); });
     ok &= registry.add(&ConstMeta, []() -> Component * { return new Const(); });
+    ok &= registry.add(&PipeMeta, []() -> Component * { return new Pipe(); });
 
     // logic/*
     ok &= registry.add(&NotMeta, []() -> Component * { return new Not(); });

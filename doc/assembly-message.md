@@ -19,7 +19,7 @@ What carries over to MicroFlo is the relay discipline: uniform message shape, un
 Use it for pipeline graphs — compilers, codecs, line-oriented parsers — where the same state (counters, flags, an accumulator string, the current item) is read and updated by many stages. The pattern removes the three plumbing categories that dominate hand-wired graphs of this kind:
 
 - **Flag circuits**: a `msg/Count`-based flag is a latch plus a compare plus gates; in the message it is a field, read with `msg/GetBool` and set with `msg/SetField`. Missing fields mean "default/absent", so no initial population is needed beyond the constructor.
-- **Kick chains**: sequential processing (close a step, then the case, then assemble) becomes linear stage order. The message flows from stage to stage; there is no kick `ToBang` per hop and no completion fan-in `Merge` cascade — the queue restart is a single feedback edge from the last stage.
+- **Kick chains**: sequential processing (close a step, then the case, then assemble) becomes linear stage order. The message flows from stage to stage; there is no kick relay per hop and no completion fan-in `Merge` cascade — the queue restart is a single feedback edge from the last stage.
 - **Per-branch dispatch races**: the record is routed once per line by the classifier; per-dispatch-stage record latches released only by that table's index bang mean exactly one branch fires per line (no stale-index demux races).
 
 Do not use it for control-heavy graphs (test runners, protocol handlers) or when the payload per stage exceeds the record bound (below).
@@ -36,7 +36,7 @@ One record circulates through the graph for the lifetime of the run:
 
 1. A `flow/Once`-gated `msg/Record` constructs the empty state record into the state latch (`StateL`) at the first line's arrival, before the latch releases it (the edge order guarantees the record is stored before the release fires).
 2. Each line: the trimmed line bangs the state latch; the record releases; the classifier (`text/Dispatch`) routes both the record and the line's rest by line type through per-table record/rest latches; the branch does its work against the record, mutates fields, and relays the record back into the state latch.
-3. The branch's completion ToBang pumps the line queue (`next`) — one feedback edge, no merges.
+3. The branch's completion relay (flow/Pipe) pumps the line queue (`next`) — one feedback edge, no merges.
 4. Sub-loops (token scans, field splits) keep their internal pump feedback; the record re-enters the cycle at the loop exit.
 5. End-of-input stages release the record through their own latch so per-line relays do not re-fire assembly.
 

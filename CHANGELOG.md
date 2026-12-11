@@ -70,6 +70,7 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
 * Runtime introspection and live programming happen over FBP Protocol 2.0 (implemented in C++, over microReticulum), not the 10-byte command stream.
 * Graphs load at runtime from FBP JSON; graphs are no longer baked into firmware at build time.
 * Engine: value model becomes Bang/Bool/Int32/Str/Bytes (+ bracket framing, error envelope) with the `long` parity bug fixed as `int32_t`; node/edge/message limits become 64/128/128; connections move to a bounded global edge table; component ids become strings (`group/Name`).
+* Port contract: Bang is a port type only on trigger inports ("react to any arriving IP regardless of payload"); outports declare the payload they emit. `flow/ToBang` (a Bang outport) is removed — replaced by `flow/Pipe`, an Any pass-through relay with the same one-hop pacing the compiler graphs lean on. Fact outports now emit Bool instead of a Bang pulse: `math/StrEqual` `yes`/`no` (true/false), `msg/Get{Int,Str,Bool,Bytes}` `missing` (true), `text/{Lines,Split,Join}` `done`, `text/{Cut,Dequote}` `missing`, `text/Dispatch` `none`, `text/Pair` `first`, `io/Timer` `out` (true).
 
 ### Removed
 

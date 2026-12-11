@@ -49,7 +49,7 @@ emits below/equal/above bools on EVERY trigger).
 - **Latch-before-trigger**: within one delivery pass, edges deliver in .fbp
   declaration order. Feed a component's latch ports before its trigger port.
 - **Gating a bool decision**: `Compare`/`StrEqual` emit bool *packets*; a
-  `flow/ToBang` on a bool fires regardless of the value. The canonical gate
+  `flow/Pipe` on a bool forwards the packet regardless of the value. The canonical gate
   pattern: `SE match -> open Gate`, `SE yes -> in Tb`, `Tb out -> in Gate`,
   `Gate out -> <action>` — the bang arrives one pass after the open settles.
 - **Delaying data behind a decision**: route the data through a `flow/Latch`

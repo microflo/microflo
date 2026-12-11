@@ -26,6 +26,7 @@ c++ -std=gnu++17 -fexceptions -include stdint.h \
     "$ROOT/src/microflo/microflo.cpp" \
     "$ROOT/src/microflo/component.cpp" \
     "$ROOT/src/microflo/packet.cpp" \
+    "$ROOT/src/microflo/graphloader.cpp" \
     "$ROOT/src/components/components.cpp" \
     $SRC \
     -o "$OUT" 2>&1

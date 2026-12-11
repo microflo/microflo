@@ -4,7 +4,7 @@ An evaluation of the NoFlo Assembly Line pattern (`@noflo/assembly`, message-rel
 
 ## Why the pattern resonates
 
-The recparse graph (`graphs/recparse.fbp`, in the fbpparse shape) spends roughly half of its ~200 nodes on pacing and error plumbing rather than parsing: kick `flow/ToBang`s, the gate patterns for every boolean decision (`Compare`/`StrEqual` emit bool packets, so each path needs open-latch/bang ordering), per-site error `flow/Const`s fanned into the error merge, and per-branch completion `flow/Merge` cascades. This is exactly the boilerplate the Assembly Line rationale lists: verbose component wiring, kitchen-sink error handling, hard-to-debug failure points. The fbpparse element records (`{"1".."7"}` from `text/Format`) are a positional poor-man's assembly message.
+The recparse graph (`graphs/recparse.fbp`, in the fbpparse shape) spends roughly half of its ~200 nodes on pacing and error plumbing rather than parsing: kick `flow/Pipe` relays (the former kick `flow/ToBang`s), the gate patterns for every boolean decision (`Compare`/`StrEqual` emit bool packets, so each path needs open-latch/bang ordering), per-site error `flow/Const`s fanned into the error merge, and per-branch completion `flow/Merge` cascades. This is exactly the boilerplate the Assembly Line rationale lists: verbose component wiring, kitchen-sink error handling, hard-to-debug failure points. The fbpparse element records (`{"1".."7"}` from `text/Format`) are a positional poor-man's assembly message.
 
 ## What maps to MicroFlo
 

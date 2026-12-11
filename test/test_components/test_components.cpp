@@ -248,17 +248,47 @@ void testDropRepeatDropsRepeatsAndRespectsReset(void) {
     TEST_ASSERT_EQUAL_INT(7, c.count(0));
 }
 
-void testToBangConvertsPackets(void) {
+void testTriggerEatsAnyPayload(void) {
+    // A Bang (trigger) inport reacts to the arrival of an IP regardless of
+    // its payload: an Str packet on flow/Const's trigger fires the action.
     TestHarness h;
     Capture c;
     h.network.setNotificationHandler(&c);
-    const MicroFlo::NodeId tb = h.create("flow/ToBang");
-    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(tb, 0, true));
+    const MicroFlo::NodeId konst = h.create("flow/Const");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(konst, 0, true));
+    TEST_ASSERT_EQUAL(0, h.network.start());
+    h.in(konst, 0, Packet::makeInt(7)); // latch a value
+
+    h.in(konst, 1, Packet::makeStr("anything"));
+    TEST_ASSERT_EQUAL_INT(1, c.count(0));
+    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::makeInt(7));
+}
+
+void testPipeForwardsPacketUnchanged(void) {
+    // flow/Pipe is a pure pass-through relay: whatever arrives is forwarded,
+    // payload and all (its outport declares Any, never Bang).
+    TestHarness h;
+    Capture c;
+    h.network.setNotificationHandler(&c);
+    const MicroFlo::NodeId pipe = h.create("flow/Pipe");
+    TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(pipe, 0, true));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    h.in(tb, 0, Packet::makeStr("anything"));
-    TEST_ASSERT_EQUAL_INT(1, c.count(0));
-    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::bang());
+    h.in(pipe, 0, Packet::makeInt(42));
+    h.in(pipe, 0, Packet::makeStr("hi"));
+    h.in(pipe, 0, Packet::makeBool(true));
+    h.in(pipe, 0, Packet::bang());
+    TEST_ASSERT_EQUAL_INT(4, c.count(0));
+    const Packet want = Packet::makeStr("hi");
+    const Packet got = c.at(1, 0);
+    for (int i = 0; i < 4; i++) {
+        fprintf(stderr, "dbg: seen[%d].type=%d len=%u\n", i,
+                (int)c.at(0, i).type(), (unsigned)c.at(0, i).strLength());
+    }
+    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::makeInt(42));
+    TEST_ASSERT_TRUE(c.at(0, 1) == Packet::makeStr("hi"));
+    TEST_ASSERT_TRUE(c.at(0, 2) == Packet::makeBool(true));
+    TEST_ASSERT_TRUE(c.at(0, 3) == Packet::bang());
 }
 
 void testConstEmitsOnEveryTrigger(void) {
@@ -457,7 +487,8 @@ int main(void) {
     RUN_TEST(testLatchHoldsAndReleases);
     RUN_TEST(testOncePassesFirstThenBlocksAndRearms);
     RUN_TEST(testDropRepeatDropsRepeatsAndRespectsReset);
-    RUN_TEST(testToBangConvertsPackets);
+    RUN_TEST(testTriggerEatsAnyPayload);
+    RUN_TEST(testPipeForwardsPacketUnchanged);
     RUN_TEST(testConstEmitsOnEveryTrigger);
     RUN_TEST(testLogicGates);
     RUN_TEST(testLogicToggleFlipsState);

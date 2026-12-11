@@ -214,7 +214,7 @@ void testTimerEmitsPerInterval(void) {
     h.io.nowMs = 100;
     h.in(timer, 1, Packet::bang());
     TEST_ASSERT_EQUAL_INT(1, c.count(0));
-    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::bang());
+    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::makeBool(true));
 
     // Next interval
     h.io.nowMs = 200;
@@ -249,7 +249,7 @@ void testTimerPollsOnTick(void) {
     h.network.runTick(); // tick poll emits (queued)
     h.network.runTick(); // delivers the bang
     TEST_ASSERT_EQUAL_INT(1, c.count(0));
-    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::bang());
+    TEST_ASSERT_TRUE(c.at(0, 0) == Packet::makeBool(true));
 
     h.io.nowMs = 150;
     h.network.runTick();

@@ -92,8 +92,8 @@ const PortMeta StrEqualPorts[] = {
     { "expected", WireType::Str,  PortDisposition::Latch },
     { "value",    WireType::Str,  PortDisposition::Trigger },
     { "match",    WireType::Bool, PortDisposition::Trigger },
-    { "yes",      WireType::Bang, PortDisposition::Trigger },
-    { "no",       WireType::Bang, PortDisposition::Trigger },
+    { "yes",      WireType::Bool, PortDisposition::Trigger },
+    { "no",       WireType::Bool, PortDisposition::Trigger },
 };
 const ComponentMeta StrEqualMeta = {
     "math/StrEqual", "Exact string equality check",
@@ -109,7 +109,7 @@ public:
             && in.strLength() == expected.strLength()
             && memcmp(in.asStr(), expected.asStr(), in.strLength()) == 0;
         send(Packet::makeBool(equal), outPortIndex("match"));
-        send(Packet::bang(), outPortIndex(equal ? "yes" : "no"));
+        send(Packet::makeBool(equal), outPortIndex(equal ? "yes" : "no"));
     }
 };
 
