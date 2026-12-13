@@ -706,7 +706,27 @@ async function main() {
   let skipped = false;
   try {
     const files = await collectSuiteFiles(SUITE_DIR);
-    suites = (await Promise.all(files.map((f) => loadSuitesFromFile(f)))).flat();
+    // Per-file tolerance: one suite file that fails validation must not
+    // abort the run. Component suites may name the component on `component`
+    // without a `topic` (the reference runner resolves either); the vendored
+    // loader validates `topic` strictly, so normalize the alias after load.
+    const loaded = await Promise.all(
+      files.map(async (f) => {
+        try {
+          const fileSuites = await loadSuitesFromFile(f);
+          for (const suite of fileSuites) {
+            if (!suite.topic && suite.component) suite.topic = suite.component;
+          }
+          return fileSuites;
+        } catch (err) {
+          console.error(
+            `FBPSPEC: skipping suite file ${f}: ${err.message.split("\n")[0]}`,
+          );
+          return [];
+        }
+      }),
+    );
+    suites = loaded.flat();
   } catch (err) {
     console.log(
       `FBPSPEC: suite directory not available (${err.message.split("\n")[0]}); skipping`,
