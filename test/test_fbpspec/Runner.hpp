@@ -529,10 +529,10 @@ public:
             fprintf(stderr, "FBPSPEC: %s compiles without a topic (component name)\n", path);
             return 1;
         }
-        const char *saved = currentComponent_;
-        currentComponent_ = component;
+        const std::string saved = suiteComponent_;
+        suiteComponent_ = component;
         const int rc = runSuiteDoc(doc, component);
-        currentComponent_ = saved;
+        suiteComponent_ = saved;
         return rc;
     }
 
@@ -587,7 +587,7 @@ private:
         // Component suites name the component at the suite level; the case
         // may override for shared fixtures. Resolve from the enclosing run.
         if (!componentName) {
-            componentName = currentComponent_;
+            componentName = currentComponent();
         }
         if (!componentName) {
             result.ok = false;
@@ -1208,7 +1208,12 @@ private:
 
 public:
     // The component under test for the current suite (suite-level "component")
-    const char *currentComponent_ = 0;
+    // The suite-level component name; owned here (a suite file's JSON
+    // document dies with its scope, so a pointer into it would dangle)
+    void setSuiteComponent(const char *name) { suiteComponent_ = name ? name : ""; }
+    const char *currentComponent() const { return suiteComponent_.c_str(); }
+private:
+    std::string suiteComponent_;
     JsonVariantConst currentIoState_;
 
     // The __io expectation: assert the TestIO's recorded writes. Shape:

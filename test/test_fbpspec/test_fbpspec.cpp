@@ -91,14 +91,13 @@ int main(int argc, char **argv)
     }
 
     FbpSpec::Runner runner(registry);
-    std::string currentComponent;
     for (const std::string &suite : suites) {
         // Suite-level component name applies to all its cases (the JSON
         // suites carry one; a .rec datasheet names the component on its
-        // Topic: line and the runner resolves it from the compiled model)
-        // Keep the suite's component name in our own storage: assigning a
-        // JsonVariant's const char* would dangle once `doc` goes out of
-        // scope at the end of this iteration.
+        // Topic: line and the runner resolves it from the compiled model).
+        // The runner owns the name: assigning a JsonVariant's const char*
+        // would dangle once `doc` goes out of scope at the end of this
+        // iteration.
         if (suite.size() <= 4 || suite.substr(suite.size() - 4) != ".rec") {
             FILE *f = fopen(suite.c_str(), "rb");
             if (!f) {
@@ -113,15 +112,13 @@ int main(int argc, char **argv)
             buf[len] = '\0';
             JsonDocument doc;
             if (!deserializeJson(doc, buf.data(), len)) {
-                const char *component = doc["component"] | (const char *)0;
-                currentComponent = component ? component : "";
+                runner.setSuiteComponent(doc["component"] | (const char *)0);
             } else {
-                currentComponent.clear();
+                runner.setSuiteComponent(0);
             }
         } else {
-            currentComponent.clear();
+            runner.setSuiteComponent(0);
         }
-        runner.currentComponent_ = currentComponent.empty() ? 0 : currentComponent.c_str();
         runner.runSuiteFile(suite.c_str());
     }
 
