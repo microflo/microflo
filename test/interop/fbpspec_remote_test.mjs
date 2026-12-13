@@ -164,7 +164,136 @@ function packetsFromInput(payload) {
  * packet sequence; `envelope` decodes the single received packet; an
  * empty list is silence.
  */
-function evaluateAlignedStep(expectStep, arrivals) {
+/**
+ * Chai-compatible type names (the reference `type` operator's names; arrays
+ * and null keep their names; the wire value model has no date/regexp forms)
+ */
+function typeNameOf(v) {
+  if (v === null || v === undefined) return "null";
+  if (Array.isArray(v)) return "array";
+  if (typeof v === "object") return "object";
+  if (typeof v === "boolean") return "boolean";
+  if (typeof v === "number") return "number";
+  return "string";
+}
+
+function isNum(v) {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+function keysOf(v) {
+  if (v && typeof v === "object" && !Array.isArray(v)) return Object.keys(v);
+  if (Array.isArray(v)) return v.map((_, i) => String(i));
+  return [];
+}
+
+function deepEqual(a, b) {
+  if (a === b) return true;
+  if (typeof a !== typeof b) return false;
+  if (a === null || b === null || typeof a !== "object") return a === b;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) => deepEqual(a[k], b[k]));
+}
+
+/** Whether a decoded wire value is an error-envelope packet form */
+function isErrorEnvelope(pkt) {
+  return Array.isArray(pkt) && pkt.length >= 2
+    && Number.isInteger(pkt[0])
+    && (pkt.length === 2 || typeof pkt[1] === "string");
+}
+
+/**
+ * One predicate against a decoded payload (the M1 runner's operator set).
+ * `expected` is the operator's value from the suite (the envelope object
+ * for `envelope`, the epsilon object for `approx`, the key list for
+ * haveKeys/includeKeys).
+ */
+function evaluatePredicate(op, actual, expected, portName) {
+  const fail = (detail) => {
+    throw new Error(`fbp-spec: ${portName}: ${detail}`);
+  };
+  if (op === "equals") {
+    // One packet deep-equal to the value (arrays are packet payloads)
+    if (!deepEqual(actual, expected)) {
+      fail(`expected deep equality with ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    }
+    return;
+  }
+  if (op === "approx") {
+    const { value, epsilon } = expected ?? {};
+    if (!isNum(value) || !isNum(epsilon) || epsilon < 0) {
+      fail("approx expects a numeric 'value' and non-negative 'epsilon'");
+    }
+    if (!isNum(actual)) fail("expected a finite number");
+    if (Math.abs(actual - value) > epsilon) fail("value outside the approx window");
+    return;
+  }
+  if (op === "above" || op === "below") {
+    if (!isNum(actual) || !isNum(expected)) fail(`${op} expects numbers`);
+    const ok = op === "above" ? actual > expected : actual < expected;
+    if (!ok) fail("value outside the bound");
+    return;
+  }
+  if (op === "type") {
+    const got = typeNameOf(actual);
+    if (got !== expected) fail(`expected type '${expected}', got '${got}'`);
+    return;
+  }
+  if (op === "contains") {
+    const tn = typeNameOf(actual);
+    if (tn === "string") {
+      if (typeof expected !== "string" || !actual.includes(expected)) {
+        fail("string does not contain the expected value");
+      }
+      return;
+    }
+    if (tn === "array") {
+      if (!actual.some((member) => deepEqual(member, expected))) {
+        fail("array does not contain the expected value");
+      }
+      return;
+    }
+    if (tn === "object") {
+      if (!expected || typeof expected !== "object" || Array.isArray(expected)) {
+        fail("contains on an object expects an object");
+        return;
+      }
+      for (const [key, value] of Object.entries(expected)) {
+        if (!deepEqual(actual[key], value)) {
+          fail("object does not contain the expected value");
+          return;
+        }
+      }
+      return;
+    }
+    fail(`cannot check contains on ${tn}`);
+    return;
+  }
+  if (op === "haveKeys" || op === "includeKeys") {
+    if (!Array.isArray(expected)) fail(`${op} expects a key list`);
+    const got = keysOf(actual).sort();
+    const want = [...expected].sort();
+    if (op === "haveKeys") {
+      if (got.length !== want.length || !got.every((k, i) => k === want[i])) {
+        fail("keys do not match");
+      }
+    } else if (!want.every((k) => got.includes(k))) {
+      fail(`key list does not include '${want.find((k) => !got.includes(k))}'`);
+    }
+    return;
+  }
+  if (op === "noterror") {
+    // The packet form: an error envelope is the error-like value
+    if (isErrorEnvelope(actual)) fail("unexpected error envelope");
+    return;
+  }
+  fail(`unsupported operator '${op}'`);
+}
+
+function evaluateAlignedStep(expectStep, arrivals, legacySequence = false) {
   for (const [portName, expectations] of Object.entries(expectStep || {})) {
     const list = Array.isArray(expectations) ? expectations : [expectations];
     const seq = arrivals[portName] ?? [];
@@ -193,20 +322,31 @@ function evaluateAlignedStep(expectStep, arrivals) {
             `fbp-spec: port ${portName} expected envelope source '${spec.source}', got '${pkt[1]}'`,
           );
         }
-      } else if (expectation && typeof expectation === "object" && "equals" in expectation) {
-        const v = expectation.equals;
-        const expectedPackets = packetsFromInput(v);
-        if (seq.length !== expectedPackets.length
-            || !expectedPackets.every((p, i) => packetsEqual(seq[i], p))) {
-          throw new Error(
-            `fbp-spec: port ${portName} expected sequence ${JSON.stringify(expectedPackets)}, got ${JSON.stringify(seq)}`,
-          );
-        }
-      } else {
+        continue;
+      }
+      const op = expectation && typeof expectation === "object"
+        ? Object.keys(expectation).find((k) => k !== "path")
+        : "equals";
+      if (!op) {
         throw new Error(
           `fbp-spec: unsupported expectation on port ${portName}: ${JSON.stringify(expectation)}`,
         );
       }
+      if (op === "equals" && legacySequence && Array.isArray(expectation.equals)) {
+        // The legacy deviation: an array equals value is a packet sequence
+        // on the port, matched in order across the whole case window
+        const expectedPackets = packetsFromInput(expectation.equals);
+        if (seq.length !== expectedPackets.length
+            || !expectedPackets.every((p, i) => deepEqual(seq[i], p))) {
+          throw new Error(
+            `fbp-spec: port ${portName} expected sequence ${JSON.stringify(expectedPackets)}, got ${JSON.stringify(seq)}`,
+          );
+        }
+        continue;
+      }
+      // Every other predicate applies to the LAST packet received in the
+      // window (the M1 runner's same-packet AND-list semantics)
+      evaluatePredicate(op, seq[seq.length - 1], expectation[op], portName);
     }
   }
 }
@@ -243,8 +383,8 @@ function srcToPublic(src, outports) {
 }
 
 /** Build the case's fixture on a fresh ephemeral plane (the driver's flow). */
-async function buildFixturePlane(session, suite, planeId) {
-  const topic = suite.component ?? suite.topic;
+async function buildFixturePlane(session, suite, planeId, componentOverride) {
+  const topic = componentOverride ?? suite.component ?? suite.topic;
   const graphJson = resolveFixtureGraph(suite);
   const model = graphJson
     ? importFbpJson(graphJson)
@@ -364,7 +504,27 @@ async function executeAlignedRemoteCase(session, suite, testCase, timeout, optio
   let pendingError = /** @type {Error | null} */ (null);
   let planeStarted = false;
 
-  const expectedPorts = Object.keys(testCase.expect ?? {});
+  // The datasheet step-array form: inputs is an array of port-map objects
+  // with a pairwise expect array (the reference compiler's canonical shape).
+  // The object and legacy [port, value] pairs forms post in one pass; the
+  // step form posts per step and evaluates each expect against that step's
+  // arrival window (the M1 runner's per-step window semantics).
+  const inputSpec = testCase.inputs ?? {};
+  const isStepArray = Array.isArray(inputSpec)
+    && inputSpec.length > 0
+    && inputSpec.every((entry) => entry && typeof entry === "object" && !Array.isArray(entry));
+  const expectSteps = isStepArray ? (testCase.expect ?? []) : null;
+  if (isStepArray) {
+    if (!Array.isArray(expectSteps) || expectSteps.length !== inputSpec.length) {
+      throw new Error(
+        `fbp-spec: mismatch between number of inputs (${inputSpec.length}) and expect steps (${Array.isArray(expectSteps) ? expectSteps.length : "none"})`,
+      );
+    }
+  }
+
+  const expectedPorts = isStepArray
+    ? expectSteps.flatMap((step) => Object.keys(step ?? {}))
+    : Object.keys(testCase.expect ?? {});
   let fixture;
   try {
     const chunkHandler = (chunk) => {
@@ -412,7 +572,7 @@ async function executeAlignedRemoteCase(session, suite, testCase, timeout, optio
     session.client.addEventListener("oprejected", rejectionHandler);
 
     try {
-      fixture = await buildFixturePlane(session, suite, planeId);
+      fixture = await buildFixturePlane(session, suite, planeId, testCase.component);
       await session.client.execution.runControl(RUN_ACTION.START, planeId);
       await waitFor(
         () => planeStarted || pendingError !== null,
@@ -428,37 +588,81 @@ async function executeAlignedRemoteCase(session, suite, testCase, timeout, optio
 
       // Post ALL inputs in order (the volvelle runner's single-pass
       // semantics): object form posts in key order; the pairs form is an
-      // ordered interleave; array values expand per element with the
-      // single-array-payload escape
-      const inputSpec = testCase.inputs ?? {};
-      const steps = Array.isArray(inputSpec)
-        ? /** @type {[string, unknown][]} */ (inputSpec)
-        : Object.entries(inputSpec);
-      for (const [portName, payload] of steps) {
+      // ordered interleave with legacy array expansion; the step-array form
+      // posts per step (an array value is one array payload — the reference
+      // semantics) and evaluates each expect against that step's window.
+      const postPort = async (portName, payload, singleArrayPayload) => {
         if (!fixture?.inports.has(portName)) {
           throw new Error(`Fixture of '${suite.topic ?? suite.component}' has no exported inlet port '${portName}'`);
         }
-        for (const packet of packetsFromInput(payload)) {
+        const packets = singleArrayPayload ? [payload] : packetsFromInput(payload);
+        for (const packet of packets) {
           await session.client.execution.injectPacket({
             planeId,
             port: portName,
             payload: packet,
           });
         }
+      };
+
+      if (isStepArray) {
+        // The step windows: arrivals are cleared between steps so each
+        // expect evaluates against exactly its own step's packets
+        for (let i = 0; i < inputSpec.length; i++) {
+          for (const key of Object.keys(arrivals)) delete arrivals[key];
+          arrivalCount = 0;
+          for (const [portName, payload] of Object.entries(inputSpec[i] ?? {})) {
+            await postPort(portName, payload, true);
+          }
+          const stepDeadline = Date.now() + Math.max(timeout, 1);
+          await quiesceArrivals(
+            {
+              hasError: () => pendingError,
+              settled: () => true,
+              arrivals: () => arrivalCount,
+            },
+            quietMs,
+            stepDeadline,
+          );
+          if (pendingError) throw pendingError;
+          evaluateAlignedStep(expectSteps[i], arrivals, false);
+        }
+      } else if (Array.isArray(inputSpec)) {
+        // The legacy [port, value] pairs form: an ordered interleave
+        for (const [portName, payload] of inputSpec) {
+          await postPort(portName, payload, false);
+        }
+        const caseDeadline = Date.now() + timeout;
+        await quiesceArrivals(
+          {
+            hasError: () => pendingError,
+            settled: () => true,
+            arrivals: () => arrivalCount,
+          },
+          quietMs,
+          caseDeadline,
+        );
+        if (pendingError) throw pendingError;
+        evaluateAlignedStep(testCase.expect ?? {}, arrivals, true);
+      } else {
+        // The object form: posts in key order
+        for (const [portName, payload] of Object.entries(inputSpec ?? {})) {
+          await postPort(portName, payload, false);
+        }
+        // Wait out the network, then evaluate all expects once
+        const caseDeadline = Date.now() + timeout;
+        await quiesceArrivals(
+          {
+            hasError: () => pendingError,
+            settled: () => true,
+            arrivals: () => arrivalCount,
+          },
+          quietMs,
+          caseDeadline,
+        );
+        if (pendingError) throw pendingError;
+        evaluateAlignedStep(testCase.expect ?? {}, arrivals, true);
       }
-      // Wait out the network, then evaluate all expects once
-      const caseDeadline = Date.now() + timeout;
-      await quiesceArrivals(
-        {
-          hasError: () => pendingError,
-          settled: () => true,
-          arrivals: () => arrivalCount,
-        },
-        quietMs,
-        caseDeadline,
-      );
-      if (pendingError) throw pendingError;
-      evaluateAlignedStep(testCase.expect ?? {}, arrivals);
     } finally {
       session.onChunk(undefined);
       session.client.removeEventListener("oprejected", rejectionHandler);

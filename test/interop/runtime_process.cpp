@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <memory>
 #include <vector>
 #include <unistd.h>
 #include <stdlib.h>
@@ -72,7 +73,9 @@ int main(int argc, char **argv)
     const char *graphPath = argi + 1 < argc ? argv[argi + 1] : 0;
 
     NullIO io;
-    FixedMessageQueue queue;
+    // The queue is heap-allocated: 8192 messages x ~520 B exceeds the main
+    // thread's stack budget on platforms with eager stack probing
+    const std::unique_ptr<FixedMessageQueue> queue(new FixedMessageQueue());
     ComponentRegistry registry;
     if (!registerPureComponents(registry)) {
         fprintf(stderr, "runtime: component registration failed\n");
@@ -86,7 +89,7 @@ int main(int argc, char **argv)
         nodeName = "microflo-native";
     }
     MicroFlo::Runtime::PermissiveCapabilityEvaluator caps;
-    MicroFlo::Runtime::FbpRuntime runtime(&io, queue, registry);
+    MicroFlo::Runtime::FbpRuntime runtime(&io, *queue, registry);
     runtime.setNodeName(nodeName);
 
     if (rnsUdp) {
