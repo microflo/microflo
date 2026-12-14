@@ -1,46 +1,56 @@
+Getting started on (Embedded) Linux
+====================================
+
+MicroFlo runs natively on desktop Linux, and on embedded Linux boards like the
+Raspberry Pi (sysfs-based GPIO backend, see `src/microflo/linux.hpp`).
 
 Supported boards
 -----------------
 
-MicroFlo for Embedded Linux is *work-in-progress*.
-A basic [I/O backend](../microflo/linux.hpp) with support for sysfs-based GPIO exists.
-
-It has been tested on:
-
+* Desktop Linux (Arch, Ubuntu, ...)
 * Raspberry Pi
-* Desktop Linux like Arch, Ubuntu
 * add-your-board-here
 
 Prerequisites
 -----------------
 
-1. Download and install [Node.JS](http://nodejs.org)
-2. Download and install a C++ toolchain for your Embedded Linux device
-
+1. A C++ toolchain: g++ or clang with C++17 support
+2. CMake 3.15 or later
+3. GNU make (or another CMake backend)
 
 Building MicroFlo
 ------------------
-It is assumed that you have common build tools such as 'make', 'git'
 
-1. Install MicroFlo
+    git clone https://github.com/microflo/microflo.git
+    cd microflo
+    cmake -B build
+    cmake --build build
 
-    npm install microflo
-    export PATH=`pwd`/node_modules/.bin/
+This builds the engine + component library (`build/libMicroFlo.a`), the
+native test suites, the `fbpparse` .fbp compiler and the `hello` example.
 
-2. Download example code
+Compiling and running a graph
+------------------------------
 
-    wget https://github.com/microflo/microflo/raw/master/examples/embedding.cpp
+Graphs are authored in the .fbp DSL and compiled to FBP JSON documents that
+the engine loads at runtime. The hello world (see the README) walks through
+the full chain, with no Node.js involved:
 
-3. Build
+    ./build/fbpparse graphs/fbpparse.fbp.json examples/hello/hello.fbp > examples/hello/hello.fbp.json
+    ./build/hello examples/hello/hello.fbp.json
+    # prints: Hello, World!
 
-    microflo generate embedding.cpp build/ --target linux
-    g++ -o build/main embedding.cpp -std=c++11 -I./build -I./node_modules/microflo/microflo
+`examples/blink.fbp` is the GPIO equivalent: a timer pulses, a toggle flips
+state, and a digital pin follows. Wire it to real pins on your board via the
+sysfs GPIO backend and run it as a firmware binary.
 
-4. Run
+Live programming
+-----------------
 
-    ./build/firmware
-    # Should print out 14
+The FBP Protocol 2.0 runtime runs in-process on the device
+(`src/fbpruntime/`). A native runtime process for interop testing exists
+under `test/interop/`; on embedded Linux boards the same runtime speaks
+over microReticulum links or plain UDP. See `doc/how-it-works.md` for the
+protocol surface and `doc/modernization.md` §7 for the design.
 
-5. Open code, make changes, GOTO .3
-
-    $EDITOR embedding.cpp
+Open code, make changes, GOTO "Compiling and running a graph".

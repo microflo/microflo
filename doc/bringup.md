@@ -13,19 +13,21 @@ Minimally useful support for a new hardware requires adding
 * Default program graph
 
 Optionally, you may want to add
-* Custom host transport
 * Device-specific components
+* A transport adapter for the FBP 2.0 runtime (see RnsTransport/UdpTransport)
 
 In the future, one may also include UI components for the interactive simulator.
 
 Supported
 ----------------
 
-* [Arduino](./arduino-getstarted.md), both AVR devices and others
-* [Embedded Linux](./linux-getstarted.md)
-* ARM Cortex M0-M4
-* Simulator ([no UI yet](https://github.com/jonnor/microflo/issues/9))
-Running on node.js and browser, compiled to JavaScript using Emscripten.
+* [Embedded Linux](./linux-getstarted.md), including desktop Linux and Raspberry Pi
+* ESP32-S3 (Tier 1), Nordic nRF52840 (Tier 2) — PlatformIO compile checks in CI
+* The native host build doubles as the simulator: the same engine and components
+run on the desktop with a mock `IO` backend (see `doc/how-it-works.md`)
+
+The 0.6.x-era targets (AVR8, ESP8266, mbed) and the Emscripten/web browser build were
+dropped in the 2.0 modernization — see `doc/modernization.md` §5 for the platform tiers.
 
 Planned devices
 ----------------
@@ -36,9 +38,11 @@ Feel free to share your wishes and plans there.
 Getting started
 ---------------
 Highly recommended: build, install and run MicroFlo on one of the existing
-platforms, like Arduino, before attempting a port.
+platforms before attempting a port. The hello world in the README runs the
+whole graph chain natively; `examples/embedding.cpp` shows the C++ API path.
 
-Have a look at the platform implementations that comes [included with MicroFlo](../microflo).
+Have a look at the platform implementations that come included with MicroFlo
+(`src/microflo/linux.hpp`, and the `IO` base class in `src/microflo/io.hpp`).
 
 Program graph
 -------------------
@@ -51,12 +55,13 @@ I/O backend
 The I/O backend is the main platform abstraction layer in MicroFlo, and gives
 access to common pheripirals.
 
-Add a file `$PLATFORM.hpp`, with an implementation of the *IO* based class.
-See microflo/arduino.hpp for an example.
+Add a file `$PLATFORM.hpp`, with an implementation of the *IO* base class.
+See `src/microflo/linux.hpp` for a host-side example; on Arduino the IO backend
+ships with the firmware project (see `examples/embedding.cpp` for the wiring).
 
 Recommended: Start with digital write, timer and digital read before continuing
 to more advanced I/O functions. Implementing serial support early is useful, because
-then you can use the `SerialHostTransport` to communicate with the runtime from the host.
+it lets the FBP 2.0 runtime communicate with clients over a serial transport.
 
 Note: the numeric identifiers used for pins in the IO interface can be defined any way
 you like. On Arduino these map to the pin numbers used by the Arduino interface, or for
@@ -64,13 +69,14 @@ AVR pin 0 is PORTA.0, 1 is PORTA.1, 8 is PORTB.0 and so on.
 
 Firmware entry point
 ---------------
-The firmware entry point is the function which sets up and runs MicroFlo, typically by providing `main()`.
+The firmware entry point is the function which sets up and runs MicroFlo, typically by providing `main()` (native) or `setup()`/`loop()` (Arduino).
 It should:
 
-* Set up the IO backend, a Network and a HostCommunicator
-* Optional: Set up the HostTransport
-* Read initial MicroFlo program from persistent memory (typically progmem)
-* For each iteration of the main loop, call runTick() on the network and transport
+* Set up the IO backend, a Network and a FixedMessageQueue
+* Register the components the firmware makes available (stock library and/or custom ones)
+* Load the program: FBP JSON via the GraphLoader (`examples/hello/hello.cpp`), or built in code with the C++ API (`examples/embedding.cpp`)
+* For each iteration of the main loop, call runTick() on the network
+* Optionally: run the FBP 2.0 runtime (`src/fbpruntime/`) alongside the network for live programming over the mesh or IP
 
 Tips & Tricks
 -------------
@@ -81,8 +87,9 @@ Upstreaming
 ------------
 Getting your port into mainline MicroFlo is highly encouraged.
 The primary criteria for inclusion, besides being useful, is that the firmware can be automatically
-built on [Travis CI](http://travis-ci.org). This ensures that all supported hardware has basic level of testing.
-This requires the toolchain to run on Ubuntu 12.04 64 bit, be freely redistributable, and automatically installable.
+built in [CI](https://github.com/microflo/microflo/actions) (GitHub Actions). This ensures that all
+supported hardware has basic level of testing. This requires the toolchain to be freely redistributable
+and automatically installable.
 
-File a [pullrequest](https://github.com/jonnor/microflo/pulls).
+File a [pullrequest](https://github.com/microflo/microflo/pulls).
 

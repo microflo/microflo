@@ -31,6 +31,10 @@ and `build/fbpparse` does it with the .fbp parser that is itself implemented as 
 (`graphs/fbpparse.fbp`). The engine itself never parses .fbp — it only consumes FBP JSON.
 See `doc/modernization.md` §6.4 for the graph-definition design.
 
+The minimal end-to-end example is the README hello world (`examples/hello/`):
+`build/fbpparse` compiles `hello.fbp`, and `examples/hello/hello.cpp` loads
+the FBP JSON at runtime through the GraphLoader and runs the network to quiescence.
+
 Packet
 -------
 
