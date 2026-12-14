@@ -11,6 +11,7 @@
 
 #include <unity.h>
 #include <stdio.h>
+#include <memory>
 
 #include "microflo/microflo.h"
 #include "microflo/component.hpp"
@@ -69,12 +70,12 @@ public:
 
 struct TestHarness {
     NullIO io;
-    FixedMessageQueue queue;
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
     ComponentRegistry registry;
     Network network;
 
     TestHarness()
-        : network(&io, &queue, &registry)
+        : network(&io, queue.get(), &registry)
     {}
 };
 

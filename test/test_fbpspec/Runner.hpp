@@ -33,7 +33,7 @@
 #include "microflo/microflo.h"
 #include "microflo/component.hpp"
 #include "microflo/msgpack.hpp"
-#include "RecCompiler.hpp"
+#include "RecCompiler.hpp"  // from tools/ via the test include path
 extern const char *RECPARSE_GRAPH_JSON;
 #include <ArduinoJson.h>
 #include <stdio.h>

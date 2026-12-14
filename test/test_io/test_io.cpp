@@ -10,6 +10,7 @@
 #include "components/components.hpp"
 #include "microflo/io.hpp"
 #include <string.h>
+#include <memory>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -93,11 +94,11 @@ struct Capture : public NetworkNotificationHandler {
 
 struct TestHarness {
     MockIO io;
-    FixedMessageQueue queue;
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
     ComponentRegistry registry;
     Network network;
 
-    TestHarness() : network(&io, &queue, &registry) {
+    TestHarness() : network(&io, queue.get(), &registry) {
         TEST_ASSERT_TRUE(registerPureComponents(registry));
     }
 

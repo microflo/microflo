@@ -11,6 +11,7 @@
 
 
 #include <unity.h>
+#include <memory>
 
 #include "microflo/microflo.h"
 #include "microflo/component.hpp"
@@ -52,12 +53,12 @@ public:
 
 struct TestHarness {
     NullIO io;
-    FixedMessageQueue queue;
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
     ComponentRegistry registry;
     Network network;
 
     TestHarness()
-        : network(&io, &queue, &registry)
+        : network(&io, queue.get(), &registry)
     {}
 
     CaptureSink *addSink() {
@@ -364,7 +365,7 @@ void testSubscribeNotifiesOncePerSendNotPerEdge(void) {
 
 void testFixedMessageQueueFifoPerTick(void) {
     NullIO io;
-    FixedMessageQueue queue;
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
 
     Message a, b;
     a.pkg = Packet::makeInt(1);
@@ -376,29 +377,29 @@ void testFixedMessageQueueFifoPerTick(void) {
     b.port = 1;
     b.targetReferred = false;
 
-    TEST_ASSERT_TRUE(queue.push(a));
-    TEST_ASSERT_TRUE(queue.push(b));
+    TEST_ASSERT_TRUE(queue->push(a));
+    TEST_ASSERT_TRUE(queue->push(b));
 
-    queue.newTick();
+    queue->newTick();
     Message out;
-    TEST_ASSERT_TRUE(queue.pop(out));
+    TEST_ASSERT_TRUE(queue->pop(out));
     TEST_ASSERT_EQUAL_INT(1, out.pkg.asInt());
     TEST_ASSERT_EQUAL(1, out.node);
-    TEST_ASSERT_TRUE(queue.pop(out));
+    TEST_ASSERT_TRUE(queue->pop(out));
     TEST_ASSERT_EQUAL_INT(2, out.pkg.asInt());
     TEST_ASSERT_EQUAL(2, out.node);
-    TEST_ASSERT_FALSE(queue.pop(out));
+    TEST_ASSERT_FALSE(queue->pop(out));
 
     // Messages pushed after the tick started are not delivered this tick
-    TEST_ASSERT_TRUE(queue.push(a));
-    TEST_ASSERT_FALSE(queue.pop(out));
-    queue.newTick();
-    TEST_ASSERT_TRUE(queue.pop(out));
+    TEST_ASSERT_TRUE(queue->push(a));
+    TEST_ASSERT_FALSE(queue->pop(out));
+    queue->newTick();
+    TEST_ASSERT_TRUE(queue->pop(out));
     TEST_ASSERT_EQUAL_INT(1, out.pkg.asInt());
 
-    queue.clear();
-    queue.newTick();
-    TEST_ASSERT_FALSE(queue.pop(out));
+    queue->clear();
+    queue->newTick();
+    TEST_ASSERT_FALSE(queue->pop(out));
 }
 
 int main(void) {

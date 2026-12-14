@@ -13,6 +13,7 @@
 #include "components/components.hpp"
 #include "microflo/io.hpp"
 #include <string.h>
+#include <memory>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -50,11 +51,11 @@ struct Capture : public NetworkNotificationHandler {
 
 struct TestHarness {
     NullIO io;
-    FixedMessageQueue queue;
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
     ComponentRegistry registry;
     Network network;
 
-    TestHarness() : network(&io, &queue, &registry) {
+    TestHarness() : network(&io, queue.get(), &registry) {
         TEST_ASSERT_TRUE(registerPureComponents(registry));
     }
 
@@ -281,10 +282,6 @@ void testPipeForwardsPacketUnchanged(void) {
     TEST_ASSERT_EQUAL_INT(4, c.count(0));
     const Packet want = Packet::makeStr("hi");
     const Packet got = c.at(1, 0);
-    for (int i = 0; i < 4; i++) {
-        fprintf(stderr, "dbg: seen[%d].type=%d len=%u\n", i,
-                (int)c.at(0, i).type(), (unsigned)c.at(0, i).strLength());
-    }
     TEST_ASSERT_TRUE(c.at(0, 0) == Packet::makeInt(42));
     TEST_ASSERT_TRUE(c.at(0, 1) == Packet::makeStr("hi"));
     TEST_ASSERT_TRUE(c.at(0, 2) == Packet::makeBool(true));

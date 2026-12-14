@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdio.h>
 #include <stdio.h>
+#include <memory>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -76,7 +77,7 @@ public:
 
 struct TestHarness {
     NullIO io;
-    FixedMessageQueue queue;
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
     ComponentRegistry registry;
     LoopbackTransport transport;
     MicroFlo::Runtime::PermissiveCapabilityEvaluator caps;
@@ -84,7 +85,7 @@ struct TestHarness {
 
     TestHarness() {
         TEST_ASSERT_TRUE(registerPureComponents(registry));
-        runtime = new MicroFlo::Runtime::FbpRuntime(&io, queue, registry, transport, caps);
+        runtime = new MicroFlo::Runtime::FbpRuntime(&io, *queue.get(), registry, transport, caps);
         runtime->setNodeName("test-node");
     }
     ~TestHarness() {
@@ -993,7 +994,7 @@ void testCapabilityDenied(void) {
             limitationCode = MicroFlo::Runtime::Limitation::PERMISSION_DENIED;
         }
     } restrictive;
-    MicroFlo::Runtime::FbpRuntime runtime(&h.io, h.queue, h.registry, h.transport, restrictive);
+    MicroFlo::Runtime::FbpRuntime runtime(&h.io, *h.queue.get(), h.registry, h.transport, restrictive);
     runtime.setNodeName("restricted");
 
     runtime.onLinkEstablished(9, id);

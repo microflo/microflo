@@ -17,6 +17,7 @@
 #include "microflo/io.hpp"
 #include "components/components.hpp"
 #include <string.h>
+#include <memory>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -74,13 +75,13 @@ public:
 
 struct TestHarness {
     NullIO io;
-    FixedMessageQueue queue;
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
     ComponentRegistry registry;
     Network network;
     GraphLoader loader;
 
     TestHarness()
-        : network(&io, &queue, &registry)
+        : network(&io, queue.get(), &registry)
         , loader(network)
     {
         registry.add(&SinkMeta, []() { return (Component *)new TestSink(); });
@@ -333,8 +334,8 @@ void testBlinkGraphTogglesPin(void) {
     ComponentRegistry registry;
     TEST_ASSERT_TRUE(registerPureComponents(registry));
     ClockIO io;
-    FixedMessageQueue queue;
-    Network network(&io, &queue, &registry);
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
+    Network network(&io, queue.get(), &registry);
     GraphLoader loader(network);
     Packet err;
     TEST_ASSERT_EQUAL(0, loader.load(BLINK_GRAPH, strlen(BLINK_GRAPH), err));

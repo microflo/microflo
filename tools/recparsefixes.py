@@ -705,7 +705,7 @@ TbInitKick2 out -> trigger EofFalseKs
 TbCaseResetDone out -> trigger EofFalseKs
 EofFalseKs out -> value EofFalseB
 EofFalseB match -> value EofFlagL""")
-if "TbResetRelay(flow/ToBang)" not in src:
+if "TbResetRelay(" not in src:
     src = src.replace("NotEof(logic/Not)", "TbResetRelay(flow/ToBang)\nNotEof(logic/Not)")
 while "TbCaseResetDone out -> in GateEofInit\nTbCaseResetDone out -> in GateEofSuite" in src:
     src = src.replace("TbCaseResetDone out -> in GateEofInit\nTbCaseResetDone out -> in GateEofSuite", "")
@@ -714,12 +714,12 @@ if "TbCaseResetDone out -> in TbResetRelay" not in src:
 TbCaseResetDone out -> in TbResetRelay
 TbResetRelay out -> in GateEofInit
 TbResetRelay out -> in GateEofSuite""")
-if "TbResetRelay2(flow/ToBang)" not in src:
+if "TbResetRelay2(" not in src:
     src = src.replace("TbResetRelay(flow/ToBang)", "TbResetRelay(flow/ToBang)\nTbResetRelay2(flow/ToBang)")
     src = src.replace("TbResetRelay out -> in GateEofInit\nTbResetRelay out -> in GateEofSuite", """TbResetRelay out -> in TbResetRelay2
 TbResetRelay2 out -> in GateEofInit
 TbResetRelay2 out -> in GateEofSuite""")
-if "TbResetRelay2(flow/ToBang)" not in src:
+if "TbResetRelay2(" not in src:
     src = src.replace("TbResetRelay(flow/ToBang)", "TbResetRelay(flow/ToBang)\nTbResetRelay2(flow/ToBang)")
     src = src.replace("TbResetRelay out -> in GateEofInit\nTbResetRelay out -> in GateEofSuite", """TbResetRelay out -> in TbResetRelay2
 TbResetRelay2 out -> in GateEofInit
@@ -762,7 +762,7 @@ DispOp3 none -> release Rest3L
 Rest3L out -> value SEbracket
 DispOp3 index -> index DOp3""")
     src = src.replace("DispOp3 rest -> value SEbracket", "# SEbracket fed via Rest3L")
-if "TbNone1(flow/ToBang)" not in src:
+if "TbNone1(" not in src:
     src = src.replace("Rest3L(flow/Latch)", """Rest3L(flow/Latch)
 TbNone1(flow/ToBang)
 TbNone2(flow/ToBang)
@@ -942,7 +942,7 @@ while "'unknown literal in operand' -> value ErrVNoLitC" in src:
     src = src.replace("'unknown literal in operand' -> value ErrVNoLitC", "")
 # The go must fire after the piece latch settles (VOutL.out lands one pass
 # after the release), so relay it through one extra stage
-if "TbOpKick2(flow/ToBang)" not in src:
+if "TbOpKick2(" not in src:
     src = src.replace("TbOpKick(flow/ToBang)", "TbOpKick(flow/ToBang)\nTbOpKick2(flow/ToBang)")
     src = src.replace("TbOpKick out -> go GenOpFmt", """TbOpKick out -> in TbOpKick2
 TbOpKick2 out -> go GenOpFmt""")
@@ -960,7 +960,7 @@ TbECaseGo out -> trigger SendFalseC""")
 if "'x' -> value EVFalseC" not in src:
     src = src.replace("'' -> value EVFalseC", "'x' -> value EVFalseC")
 # Delay the expect payload's first split field until the toggle start settles
-if "TbEVPump2(flow/ToBang)" not in src:
+if "TbEVPump2(" not in src:
     src = src.replace("TbEVF2(flow/ToBang)", """TbEVPump1(flow/ToBang)
 TbEVPump2(flow/ToBang)
 TbEVPump3(flow/ToBang)
@@ -1160,7 +1160,7 @@ oldpump2 = """GetStepPorts value -> text SplitM
 GetStepPorts value -> next SplitM"""
 if oldpump2 in src:
     src = src.replace(oldpump2, "GetStepPorts value -> text SplitM")
-if "TbMemPump1(flow/ToBang)" not in src:
+if "TbMemPump1(" not in src:
     src = src.replace("TbEVPump1(flow/ToBang)", """TbMemPump1(flow/ToBang)
 TbMemPump2(flow/ToBang)
 TbMemPump3(flow/ToBang)

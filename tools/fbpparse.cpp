@@ -30,6 +30,7 @@
 #include "microflo/msgpack.hpp"
 #include "components/components.hpp"
 #include <ArduinoJson.h>
+#include <memory>
 
 namespace {
 
@@ -171,9 +172,9 @@ int main(int argc, char **argv) {
     const std::string source = readFile(argv[2]);
 
     NullIO io;
-    FixedMessageQueue queue;
+    const std::unique_ptr<FixedMessageQueue> queue{new FixedMessageQueue()};
     ComponentRegistry registry;
-    Network network(&io, &queue, &registry);
+    Network network(&io, queue.get(), &registry);
     Capture capture;
     network.setNotificationHandler(&capture);
 
