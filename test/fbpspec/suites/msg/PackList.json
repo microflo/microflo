@@ -1,0 +1,32 @@
+{
+  "name": "msg/PackList",
+  "topic": "component",
+  "component": "msg/PackList",
+  "cases": [
+    {
+      "name": "emits when the list fills",
+      "inputs": { "maxItems": 2, "item": [{ "a": 1 }, { "a": 2 }] },
+      "expect": { "list": { "equals": [[{ "a": 1 }, { "a": 2 }]] }, "error": [] }
+    },
+    {
+      "name": "buffers below the limit",
+      "inputs": { "maxItems": 3, "item": [{ "a": 1 }, { "a": 2 }] },
+      "expect": { "list": [] }
+    },
+    {
+      "name": "flush emits the accumulated list",
+      "inputs": { "item": [{ "a": 1 }], "flush": null },
+      "expect": { "list": { "equals": [[{ "a": 1 }]] } }
+    },
+    {
+      "name": "flush on an empty accumulator emits an empty array",
+      "inputs": { "flush": null },
+      "expect": { "list": { "equals": [[]] } }
+    },
+    {
+      "name": "resets after emitting a full list",
+      "inputs": { "maxItems": 1, "item": [{ "a": 1 }, { "b": 2 }] },
+      "expect": { "list": { "equals": [[{ "a": 1 }], [{ "b": 2 }]] } }
+    }
+  ]
+}

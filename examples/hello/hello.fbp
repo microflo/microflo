@@ -1,0 +1,6 @@
+# Hello, World! for MicroFlo 2.0 (README example).
+#
+# The initial packet is an IIP: it targets a latch inport, so it is
+# delivered to example/Say when the network starts. example/Say is
+# registered by the firmware (examples/hello/hello.cpp).
+'Hello, World!' -> in say(example/Say)

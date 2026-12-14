@@ -1,0 +1,22 @@
+{
+  "name": "logic/Xor",
+  "topic": "component",
+  "component": "logic/Xor",
+  "cases": [
+    {
+      "name": "true and true is false",
+      "inputs": { "b": true, "a": true },
+      "expect": { "out": { "equals": false } }
+    },
+    {
+      "name": "true and false is true",
+      "inputs": { "b": false, "a": true },
+      "expect": { "out": { "equals": true } }
+    },
+    {
+      "name": "defaults b to false",
+      "inputs": { "a": true },
+      "expect": { "out": { "equals": true } }
+    }
+  ]
+}

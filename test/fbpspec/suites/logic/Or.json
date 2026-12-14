@@ -1,0 +1,22 @@
+{
+  "name": "logic/Or",
+  "topic": "component",
+  "component": "logic/Or",
+  "cases": [
+    {
+      "name": "emits true when either operand is true",
+      "inputs": { "b": false, "a": true },
+      "expect": { "out": { "equals": true } }
+    },
+    {
+      "name": "defaults b to false",
+      "inputs": { "a": false },
+      "expect": { "out": { "equals": false } }
+    },
+    {
+      "name": "re-evaluates when b changes after a fired",
+      "inputs": { "a": false, "b": true },
+      "expect": { "out": { "equals": [false, true] } }
+    }
+  ]
+}

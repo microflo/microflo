@@ -1,0 +1,26 @@
+{
+  "name": "flow/Pipe",
+  "component": "flow/Pipe",
+  "cases": [
+    {
+      "name": "forwards an int payload unchanged",
+      "inputs": { "in": 42 },
+      "expect": { "out": { "equals": 42 } }
+    },
+    {
+      "name": "forwards a string payload unchanged",
+      "inputs": { "in": "hi" },
+      "expect": { "out": { "equals": "hi" } }
+    },
+    {
+      "name": "forwards a bool payload unchanged",
+      "inputs": { "in": true },
+      "expect": { "out": { "equals": true } }
+    },
+    {
+      "name": "eats a bang and forwards a bang-equivalent arrival",
+      "inputs": { "in": null },
+      "expect": { "out": { "equals": null } }
+    }
+  ]
+}

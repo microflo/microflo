@@ -1,0 +1,17 @@
+{
+  "name": "logic/Not",
+  "topic": "component",
+  "component": "logic/Not",
+  "cases": [
+    {
+      "name": "inverts true",
+      "inputs": { "in": true },
+      "expect": { "out": { "equals": false } }
+    },
+    {
+      "name": "inverts false",
+      "inputs": { "in": false },
+      "expect": { "out": { "equals": true } }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "math/StrEqual",
+  "topic": "component",
+  "component": "math/StrEqual",
+  "cases": [
+    {
+      "name": "match emits match and yes (true)",
+      "inputs": { "expected": "send", "value": "send" },
+      "expect": { "match": { "equals": true }, "yes": { "equals": true }, "no": [] }
+    },
+    {
+      "name": "mismatch emits match and no (false)",
+      "inputs": { "expected": "send", "value": "recv" },
+      "expect": { "match": { "equals": false }, "no": { "equals": false }, "yes": [] }
+    },
+    {
+      "name": "compares exactly",
+      "inputs": { "expected": "send", "value": "send " },
+      "expect": { "match": { "equals": false } }
+    }
+  ]
+}

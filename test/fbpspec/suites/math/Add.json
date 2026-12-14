@@ -1,0 +1,27 @@
+{
+  "name": "math/Add",
+  "topic": "component",
+  "component": "math/Add",
+  "cases": [
+    {
+      "name": "adds latched b to a",
+      "inputs": { "b": 5, "a": 2 },
+      "expect": { "out": { "equals": 7 } }
+    },
+    {
+      "name": "defaults b to 0",
+      "inputs": { "a": 9 },
+      "expect": { "out": { "equals": 9 } }
+    },
+    {
+      "name": "saturates at int32 max",
+      "inputs": { "b": 1, "a": 2147483647 },
+      "expect": { "out": { "equals": 2147483647 } }
+    },
+    {
+      "name": "saturates at int32 min",
+      "inputs": { "b": -1, "a": -2147483648 },
+      "expect": { "out": { "equals": -2147483648 } }
+    }
+  ]
+}

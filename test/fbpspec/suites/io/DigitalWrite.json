@@ -1,0 +1,16 @@
+{
+  "name": "io/DigitalWrite",
+  "component": "io/DigitalWrite",
+  "cases": [
+    {
+      "name": "writes high on trigger",
+      "inputs": { "pin": 3, "in": true },
+      "expect": { "__io": { "digital": [[3, 1]] } }
+    },
+    {
+      "name": "writes the levels in order",
+      "inputs": [["pin", 3], ["in", true], ["in", false], ["in", true]],
+      "expect": { "__io": { "digital": [[3, 1], [3, 0], [3, 1]] } }
+    }
+  ]
+}

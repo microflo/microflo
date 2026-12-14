@@ -1,0 +1,21 @@
+{
+  "name": "io/PwmWrite",
+  "component": "io/PwmWrite",
+  "cases": [
+    {
+      "name": "writes a mid duty cycle",
+      "inputs": { "pin": 4, "duty": 50 },
+      "expect": { "__io": { "pwm": [[4, 50]] } }
+    },
+    {
+      "name": "clamps an over-range duty",
+      "inputs": { "pin": 4, "duty": 150 },
+      "expect": { "__io": { "pwm": [[4, 100]] } }
+    },
+    {
+      "name": "clamps a negative duty",
+      "inputs": { "pin": 4, "duty": -5 },
+      "expect": { "__io": { "pwm": [[4, 0]] } }
+    }
+  ]
+}

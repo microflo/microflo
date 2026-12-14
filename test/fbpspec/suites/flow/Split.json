@@ -1,0 +1,17 @@
+{
+  "name": "flow/Split",
+  "topic": "component",
+  "component": "flow/Split",
+  "cases": [
+    {
+      "name": "broadcasts to all legs",
+      "inputs": { "in": "x" },
+      "expect": { "out0": { "equals": "x" }, "out1": { "equals": "x" }, "out2": { "equals": "x" }, "out3": { "equals": "x" } }
+    },
+    {
+      "name": "broadcasts each packet of a sequence",
+      "inputs": { "in": [1, 2] },
+      "expect": { "out0": { "equals": [1, 2] }, "out3": { "equals": [1, 2] } }
+    }
+  ]
+}

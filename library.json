@@ -1,0 +1,78 @@
+{
+	"name": "MicroFlo",
+	"version": "2.0.0",
+	"description": "Flow-Based Programming for microcontrollers — a firmware-resident dataflow engine with runtime-loadable FBP JSON graphs, a pure embedded component set, and an FBP Protocol 2.0 runtime over Reticulum. Primary target ESP32-S3; supports other 32-bit+ boards.",
+	"keywords": "fbp, flow-based-programming, dataflow, embedded, mcu, esp32, reticulum, fbp-protocol, noflo",
+	"repository":
+	{
+		"type": "git",
+		"url": "https://github.com/microflo/microflo.git"
+	},
+	"authors":
+	[
+		{
+			"name": "Jon Nordby",
+			"email": "jononor@gmail.com",
+			"url": "https://www.jonnor.com",
+			"maintainer": false
+		},
+		{
+			"name": "Henri Bergius",
+			"email": "henri.bergius@iki.fi",
+			"maintainer": true
+		}
+	],
+	"license": "MIT",
+	"homepage": "https://microflo.org",
+	"dependencies":
+	[
+		{
+			"name": "microReticulum",
+			"version": "https://github.com/attermann/microReticulum.git#40fa628809d57140180c1c833559ab96fec992c1"
+		},
+		{
+			"name": "MsgPack",
+			"owner": "hideakitai",
+			"version": "~0.4.2"
+		},
+		{
+			"name": "ArduinoJson",
+			"version": "~7.4.2"
+		},
+		{
+			"name": "Crypto",
+			"url": "https://github.com/attermann/Crypto.git"
+		},
+		{
+			"name": "microStore",
+			"url": "https://github.com/attermann/microStore.git"
+		}
+	],
+	"frameworks": "*",
+	"platforms": "espressif32, nordicnrf52, rpipico, native",
+	"export":
+	{
+		"include":
+		[
+			"library.json",
+			"platformio.ini",
+			"CMakeLists.txt",
+			"src",
+			"test",
+			"doc",
+			"LICENSE",
+			"CHANGELOG.md"
+		]
+	},
+	"include":
+	[
+		"library.json",
+		"platformio.ini",
+		"CMakeLists.txt",
+		"src",
+		"test",
+		"doc",
+		"LICENSE",
+		"CHANGELOG.md"
+	]
+}

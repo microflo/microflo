@@ -1,0 +1,58 @@
+{
+  "name": "flow/Once",
+  "topic": "component",
+  "component": "flow/Once",
+  "cases": [
+    {
+      "name": "passes the first packet",
+      "inputs": {
+        "in": "a"
+      },
+      "expect": {
+        "out": {
+          "equals": "a"
+        }
+      }
+    },
+    {
+      "name": "blocks subsequent packets",
+      "inputs": {
+        "in": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "expect": {
+        "out": {
+          "equals": "a"
+        }
+      }
+    },
+    {
+      "name": "reset re-arms the gate",
+      "inputs": [
+        [
+          "in",
+          "a"
+        ],
+        [
+          "reset",
+          null
+        ],
+        [
+          "in",
+          "b"
+        ]
+      ],
+      "expect": {
+        "out": {
+          "equals": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "msg/GetBool",
+  "topic": "component",
+  "component": "msg/GetBool",
+  "cases": [
+    {
+      "name": "extracts a boolean field",
+      "inputs": { "key": "flag", "record": { "flag": true } },
+      "expect": { "value": { "equals": true }, "missing": [], "error": [] }
+    },
+    {
+      "name": "emits missing for absent keys",
+      "inputs": { "key": "flag", "record": {} },
+      "expect": { "missing": { "equals": true } }
+    },
+    {
+      "name": "errors on a wrong-typed field",
+      "inputs": { "key": "flag", "record": { "flag": "yes" } },
+      "expect": { "error": { "envelope": { "code": 2, "source": "msg/GetBool" } } }
+    }
+  ]
+}

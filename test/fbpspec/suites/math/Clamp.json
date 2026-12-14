@@ -1,0 +1,22 @@
+{
+  "name": "math/Clamp",
+  "topic": "component",
+  "component": "math/Clamp",
+  "cases": [
+    {
+      "name": "clamps above the max",
+      "inputs": { "min": 0, "max": 10, "value": 15 },
+      "expect": { "out": { "equals": 10 } }
+    },
+    {
+      "name": "clamps below the min",
+      "inputs": { "min": 0, "max": 10, "value": -5 },
+      "expect": { "out": { "equals": 0 } }
+    },
+    {
+      "name": "keeps in-range values",
+      "inputs": { "min": 0, "max": 10, "value": 5 },
+      "expect": { "out": { "equals": 5 } }
+    }
+  ]
+}

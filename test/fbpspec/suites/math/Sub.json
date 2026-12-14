@@ -1,0 +1,22 @@
+{
+  "name": "math/Sub",
+  "topic": "component",
+  "component": "math/Sub",
+  "cases": [
+    {
+      "name": "subtracts latched b from a",
+      "inputs": { "b": 5, "a": 2 },
+      "expect": { "out": { "equals": -3 } }
+    },
+    {
+      "name": "defaults b to 0",
+      "inputs": { "a": 9 },
+      "expect": { "out": { "equals": 9 } }
+    },
+    {
+      "name": "saturates at int32 min",
+      "inputs": { "b": 1, "a": -2147483648 },
+      "expect": { "out": { "equals": -2147483648 } }
+    }
+  ]
+}

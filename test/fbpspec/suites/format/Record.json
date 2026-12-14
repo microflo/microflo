@@ -1,0 +1,183 @@
+{
+  "name": "format/Record",
+  "topic": "component",
+  "component": "format/Record",
+  "cases": [
+    {
+      "name": "formats strings and integers",
+      "inputs": {
+        "schema": "label|n:i",
+        "raw": {
+          "label": "hello",
+          "n": 42
+        }
+      },
+      "expect": {
+        "formatted": {
+          "equals": [
+            {
+              "label": "hello",
+              "n": "42"
+            }
+          ]
+        },
+        "error": []
+      }
+    },
+    {
+      "name": "formats SI-prefixed numbers at 3 significant digits",
+      "inputs": {
+        "schema": "a:si|b:si|c:si|d:si",
+        "raw": {
+          "a": 1234,
+          "b": 12345,
+          "c": 1234567,
+          "d": -9.8
+        }
+      },
+      "expect": {
+        "formatted": {
+          "equals": [
+            {
+              "a": "1.23k",
+              "b": "12.3k",
+              "c": "1.23M",
+              "d": "-9.8"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "renders missing values as --",
+      "inputs": {
+        "schema": "a|b:si",
+        "raw": {
+          "b": 5
+        }
+      },
+      "expect": {
+        "formatted": {
+          "equals": [
+            {
+              "a": "--",
+              "b": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "renders age cues against the latched now",
+      "inputs": {
+        "schema": "seen:t",
+        "now": 3510,
+        "raw": {
+          "seen": 3500
+        }
+      },
+      "expect": {
+        "formatted": {
+          "equals": [
+            {
+              "seen": "now"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "renders -- for age cues without a wired clock",
+      "inputs": {
+        "schema": "seen:t",
+        "raw": {
+          "seen": 3500
+        }
+      },
+      "expect": {
+        "formatted": {
+          "equals": [
+            {
+              "seen": "--"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sanitizes strings for the 256-glyph renderer",
+      "inputs": {
+        "schema": "text",
+        "raw": {
+          "text": "cafå\tline\u0007breaké"
+        }
+      },
+      "expect": {
+        "formatted": {
+          "equals": [
+            {
+              "text": "caf? linebreak?"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "drops fields outside the schema",
+      "inputs": {
+        "schema": "keep",
+        "raw": {
+          "keep": "x",
+          "drop": "y"
+        }
+      },
+      "expect": {
+        "formatted": {
+          "equals": [
+            {
+              "keep": "x"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "errors on an unparseable schema",
+      "inputs": {
+        "schema": "a:zz",
+        "raw": {
+          "a": 1
+        }
+      },
+      "expect": {
+        "error": {
+          "envelope": {
+            "code": 2,
+            "source": "format/Record"
+          }
+        },
+        "formatted": []
+      }
+    },
+    {
+      "name": "errors on a non-map record",
+      "inputs": {
+        "schema": "a",
+        "raw": [
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "expect": {
+        "error": {
+          "envelope": {
+            "code": 2,
+            "source": "format/Record"
+          }
+        }
+      }
+    }
+  ]
+}

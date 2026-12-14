@@ -1,0 +1,80 @@
+{
+  "name": "logic/Toggle",
+  "topic": "component",
+  "component": "logic/Toggle",
+  "cases": [
+    {
+      "name": "starts false and flips on trigger",
+      "inputs": {
+        "in": null
+      },
+      "expect": {
+        "out": {
+          "equals": true
+        }
+      }
+    },
+    {
+      "name": "flips on every packet",
+      "inputs": {
+        "in": [
+          null,
+          7,
+          null
+        ]
+      },
+      "expect": {
+        "out": {
+          "equals": [
+            true,
+            false,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "name": "start sets the initial state",
+      "inputs": [
+        [
+          "start",
+          true
+        ],
+        [
+          "in",
+          null
+        ]
+      ],
+      "expect": {
+        "out": {
+          "equals": false
+        }
+      }
+    },
+    {
+      "name": "re-latching start re-arms from that value",
+      "inputs": [
+        [
+          "in",
+          null
+        ],
+        [
+          "start",
+          true
+        ],
+        [
+          "in",
+          null
+        ]
+      ],
+      "expect": {
+        "out": {
+          "equals": [
+            true,
+            false
+          ]
+        }
+      }
+    }
+  ]
+}

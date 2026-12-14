@@ -1,0 +1,97 @@
+{
+  "name": "msg/SetField",
+  "topic": "component",
+  "component": "msg/SetField",
+  "cases": [
+    {
+      "name": "adds a field to an empty record",
+      "inputs": {
+        "key": "b",
+        "value": "x"
+      },
+      "expect": {
+        "record": {
+          "equals": [
+            {
+              "b": "x"
+            }
+          ]
+        },
+        "error": []
+      }
+    },
+    {
+      "name": "updates the latched record",
+      "inputs": {
+        "record": {
+          "a": 1
+        },
+        "key": "b",
+        "value": 2
+      },
+      "expect": {
+        "record": {
+          "equals": [
+            {
+              "a": 1,
+              "b": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "replaces an existing field",
+      "inputs": {
+        "record": {
+          "a": 1
+        },
+        "key": "a",
+        "value": true
+      },
+      "expect": {
+        "record": {
+          "equals": [
+            {
+              "a": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "errors when the record exceeds 512 bytes",
+      "inputs": {
+        "record": {
+          "a": 1
+        },
+        "key": "big",
+        "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expect": {
+        "error": {
+          "envelope": {
+            "code": 4,
+            "source": "msg/SetField"
+          }
+        },
+        "record": []
+      }
+    },
+    {
+      "name": "errors on an empty key",
+      "inputs": {
+        "key": "",
+        "value": 1
+      },
+      "expect": {
+        "error": {
+          "envelope": {
+            "code": 2,
+            "source": "msg/SetField"
+          }
+        }
+      }
+    }
+  ]
+}

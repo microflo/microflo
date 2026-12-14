@@ -1,0 +1,17 @@
+{
+  "name": "flow/Merge",
+  "topic": "component",
+  "component": "flow/Merge",
+  "cases": [
+    {
+      "name": "merges lanes in arrival order",
+      "inputs": { "in0": ["a", "c"], "in1": "b" },
+      "expect": { "out": { "equals": ["a", "c", "b"] } }
+    },
+    {
+      "name": "forwards from every connected lane",
+      "inputs": { "in3": "z" },
+      "expect": { "out": { "equals": "z" } }
+    }
+  ]
+}
