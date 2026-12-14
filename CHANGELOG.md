@@ -63,6 +63,8 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
 * §7 frame carriage: over-MDU replies (registry manifests, component details, plane listings) served as `0x33 CMD_FRAME_REF` carriers over content-addressed, capability-gated Reticulum Resources; the `noflo/upload` path for over-MDU client payloads; telemetry flushes split into MDU-sized chunks. Interop runs against the reference client stack (`@noflo/fbp-protocol` + `@noflo/runtime-client` + `@noflo/fbp-spec-runner-remote` at 2.0.0-alpha.16) over real RNS/UDP: 29 shared fbp-spec suites (102 cases, 101 pass; one case exceeds the value-model wire bounds) run in CI through the protocol-capable remote runner.
 * GitHub Actions CI: CMake native build + tests, PlatformIO native tests, PlatformIO compile checks for Tier 1/Tier 2 boards, plus RNS/UDP interop and device-level fbp-spec jobs; SHA-pinned actions, least privilege, dependency caching, job timeouts.
 * microReticulum interop fix carried as a FetchContent patch (standard PKCS7 padding bytes; PR attermann/microReticulum#114).
+* Hello world example (`examples/hello/`, README): a graph-loaded firmware — `hello.fbp` compiles to FBP JSON with the self-hosted parser, the firmware (`examples/hello/hello.cpp`) loads it at runtime through the GraphLoader, registers the stock component library plus an `example/Say` latch-print component, and runs the network to quiescence. Built by the CMake `hello` target.
+* CMake `fbpparse` target: the .fbp parser driver (`tools/fbpparse.cpp`) is now built by the CMake build as `build/fbpparse` (the path `doc/how-it-works.md` already documented), making the Node-free `.fbp → FBP JSON` chain reproducible from a clean checkout.
 
 ### Changed
 
@@ -71,6 +73,9 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
 * Graphs load at runtime from FBP JSON; graphs are no longer baked into firmware at build time.
 * Engine: value model becomes Bang/Bool/Int32/Str/Bytes (+ bracket framing, error envelope) with the `long` parity bug fixed as `int32_t`; node/edge/message limits become 64/128/128; connections move to a bounded global edge table; component ids become strings (`group/Name`).
 * Port contract: Bang is a port type only on trigger inports ("react to any arriving IP regardless of payload"); outports declare the payload they emit. `flow/ToBang` (a Bang outport) is removed — replaced by `flow/Pipe`, an Any pass-through relay with the same one-hop pacing the compiler graphs lean on. Fact outports now emit Bool instead of a Bang pulse: `math/StrEqual` `yes`/`no` (true/false), `msg/Get{Int,Str,Bool,Bytes}` `missing` (true), `text/{Lines,Split,Join}` `done`, `text/{Cut,Dequote}` `missing`, `text/Dispatch` `none`, `text/Pair` `first`, `io/Timer` `out` (true).
+
+* `tools/fbpparse.cpp` no longer defines its own `MICROFLO_NODE_LIMIT`/`MICROFLO_EDGE_LIMIT` (256/512) over the PUBLIC definitions the `MicroFlo` library propagates: with the library compiled at the native limits, the TU-sized `Network` allocation disagreed with library code indexing the larger node/edge arrays — an ABI mismatch. Engine limits now propagate from the library target exactly as for `test_fbpparse`.
+* Documentation refresh: the README gained a hello world (graph + compile/run chain, Node-free) and states the platform tiers and the 0.6.x migration path (doc/modernization.md §5); the CI badge points at GitHub Actions; `doc/linux-getstarted.md` was rewritten from the removed npm/`microflo generate` workflow to the CMake + `fbpparse` + GraphLoader chain; `doc/bringup.md` no longer references the removed `microflo/arduino.hpp`, `HostCommunicator`/`SerialHostTransport`, progmem-baked graphs or Travis CI.
 
 ### Removed
 
