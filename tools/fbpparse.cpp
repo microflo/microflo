@@ -11,13 +11,12 @@
  * queue, `end` marks end-of-file, and a single `pump` bang drives the
  * line loop to quiescence through the graph's internal feedback edges.
  *
- * Host-side authoring tool: raised network limits. The parser graph is a
- * dataflow program of ~110 nodes; the firmware contract's 64/128/128 limits
- * apply to device deployments, not this native utility.
+ * Host-side authoring tool: the parser graph is a dataflow program of ~115
+ * nodes; the firmware contract's 64/128/128 limits apply to device
+ * deployments, not this native utility. Engine limits come from the PUBLIC
+ * definitions on the MicroFlo library target (CMakeLists.txt) — this TU
+ * and the library must agree on the engine layout, as test_fbpparse does.
  */
-
-#define MICROFLO_NODE_LIMIT 256
-#define MICROFLO_EDGE_LIMIT 512
 
 #include <cstdio>
 #include <string>
