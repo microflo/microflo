@@ -1,0 +1,1 @@
+{ "processes": {"say": {"component": "example/Say"}}, "connections": [{"data": "Hello, World!", "tgt": {"process": "say", "port": "in"}}], "inports": {}, "outports": {}}

@@ -133,6 +133,26 @@ if(MICROFLO_BUILD_EXAMPLES AND MICROFLO_BUILD_TESTS)
     target_link_libraries(example_embedding PRIVATE MicroFlo)
 endif()
 
+# .fbp → FBP JSON compiler driver: runs the self-hosted .fbp parser graph
+# (graphs/fbpparse.fbp) on the native engine (doc/how-it-works.md). Engine
+# limits propagate from the MicroFlo library's PUBLIC definitions — the TU
+# and the library must agree on the engine layout (as test_fbpparse does).
+add_executable(fbpparse tools/fbpparse.cpp)
+target_link_libraries(fbpparse PRIVATE MicroFlo)
+
+# Hello world (README): graph-loaded firmware. Reads an FBP JSON graph at
+# runtime through the GraphLoader and runs it to quiescence.
+add_executable(hello examples/hello/hello.cpp)
+target_link_libraries(hello PRIVATE MicroFlo)
+
+# Smoke test for the documented Node-free chain:
+# .fbp --(self-hosted fbpparse)--> FBP JSON --(GraphLoader)--> running network
+if(MICROFLO_BUILD_TESTS)
+    add_test(NAME hello_chain
+        COMMAND /bin/sh ${CMAKE_CURRENT_SOURCE_DIR}/examples/hello/smoketest.sh
+                $<TARGET_FILE:fbpparse> $<TARGET_FILE:hello>)
+endif()
+
 # FBP 2.0 runtime process for native interop testing (§9): a second process
 # drives the wire over UDP loopback, mirroring Dacar's interop pattern.
 if(MICROFLO_BUILD_TESTS)
