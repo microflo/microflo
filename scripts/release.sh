@@ -72,13 +72,13 @@ read_libjson_version() {
          /^[[:space:]]*"version"[[:space:]]*:/ { print $4; exit }' "$1"
 }
 
-# The VERSION <x.y.z> token of the project() declaration in CMakeLists.txt.
+# The full semver token of the MICROFLO_VERSION_SEMVER carrier in
+# CMakeLists.txt (project(VERSION) accepts numeric components only, so the
+# semver rides a set() carrier and the numeric part is derived for it).
 read_cmake_version() {
-    awk '/^[[:space:]]*project[[:space:]]*\(/ &&
-         match($0, /VERSION[[:space:]]+[^)[:space:]]+/) {
-             s = substr($0, RSTART, RLENGTH)
-             sub(/^.*VERSION[[:space:]]+/, "", s)
-             print s
+    awk '/^[[:space:]]*set[[:space:]]*\([[:space:]]*MICROFLO_VERSION_SEMVER[[:space:]]*"/ &&
+         match($0, /"[^"]*"/) {
+             print substr($0, RSTART + 1, RLENGTH - 2)
              exit
          }' "$1"
 }
@@ -114,9 +114,8 @@ bump_libjson() {
 
 bump_cmake() {
     awk -v v="$2" '
-        !done && /^[[:space:]]*project[[:space:]]*\(/ &&
-        match($0, /VERSION[[:space:]]+[^)[:space:]]+/) {
-            sub(/VERSION[[:space:]]+[^)[:space:]]+/, "VERSION " v)
+        !done && /^[[:space:]]*set[[:space:]]*\([[:space:]]*MICROFLO_VERSION_SEMVER[[:space:]]*"/ {
+            sub(/"[^"]*"/, "\"" v "\"")
             done = 1
         }
         { print }' "$1" > "$1.tmp" || die "rewrite failed: $1"
