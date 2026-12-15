@@ -181,6 +181,41 @@ void testComponentIdHelpers(void) {
     TEST_ASSERT_EQUAL_INT(9, MicroFlo::componentIdLength("flow/Gate"));
 }
 
+void testRegistrySubgraphSlots(void) {
+    ComponentRegistry registry;
+
+    MicroFlo::SubgraphDef *def = registry.addSubgraph("subgraph/Math");
+    TEST_ASSERT_TRUE(def != 0);
+    TEST_ASSERT_EQUAL_STRING("subgraph/Math", def->name);
+    TEST_ASSERT_TRUE(registry.findSubgraph("subgraph/Math") == def);
+    TEST_ASSERT_TRUE(registry.findSubgraph("subgraph/math") == 0); // case-sensitive
+    TEST_ASSERT_TRUE(registry.findSubgraph("test/Pass") == 0);
+    // Findable through the component id surface immediately (ports filled
+    // later by the loader)
+    TEST_ASSERT_TRUE(registry.find("subgraph/Math") != 0);
+    TEST_ASSERT_EQUAL(0, registry.find("subgraph/Math")->inPortCount);
+
+    // Duplicate ids rejected across both kinds
+    TEST_ASSERT_TRUE(registry.addSubgraph("subgraph/Math") == 0);
+    TEST_ASSERT_TRUE(registry.add(&TestPassMeta, []() { return (Component *)new TestPass(); }));
+    TEST_ASSERT_TRUE(registry.add(&TestPassMeta, []() { return (Component *)new TestPass(); }) == false);
+    TEST_ASSERT_TRUE(registry.addSubgraph("test/Pass") == 0); // component id taken
+    TEST_ASSERT_TRUE(registry.addSubgraph("subgraph/Math") == 0); // subgraph id taken
+    TEST_ASSERT_EQUAL(1, registry.subgraphCount());
+    TEST_ASSERT_TRUE(registry.subgraphAt(0) != 0);
+    TEST_ASSERT_TRUE(registry.subgraphAt(1) == 0);
+
+    // Component/subgraph id namespaces do not overlap
+    registry.reset();
+    TEST_ASSERT_TRUE(registry.add(&TestPassMeta, []() { return (Component *)new TestPass(); }));
+    TEST_ASSERT_TRUE(registry.addSubgraph("test/Pass") == 0);
+    TEST_ASSERT_EQUAL(0, registry.subgraphCount());
+
+    // Invalid names rejected
+    TEST_ASSERT_TRUE(registry.addSubgraph("") == 0);
+    TEST_ASSERT_TRUE(registry.addSubgraph(0) == 0);
+}
+
 // CaptureSink lives in test_network.cpp; a local copy for the registry tests
 namespace {
 class RecordingSink : public Component {
@@ -237,6 +272,7 @@ int main(void) {
     RUN_TEST(testLatchTriggerSemantics);
     RUN_TEST(testMetaPortLookup);
     RUN_TEST(testComponentIdHelpers);
+    RUN_TEST(testRegistrySubgraphSlots);
     RUN_TEST(testLatchMathEndToEnd);
     return UNITY_END();
 }

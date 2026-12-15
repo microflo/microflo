@@ -37,11 +37,54 @@ bool ComponentRegistry::add(const MicroFlo::ComponentMeta *meta, ComponentFactor
     return true;
 }
 
+MicroFlo::SubgraphDef *ComponentRegistry::addSubgraph(const char *name)
+{
+    if (!name || !name[0] || strlen(name) > MICROFLO_MAX_COMPONENT_NAME) {
+        return 0;
+    }
+    if (subgraphCount_ >= MICROFLO_MAX_SUBGRAPHS) {
+        return 0;
+    }
+    if (find(name) || findSubgraph(name)) {
+        return 0; // duplicate component id
+    }
+    MicroFlo::SubgraphDef &def = subgraphs_[subgraphCount_++];
+    memset(&def, 0, sizeof(def));
+    strncpy(def.name, name, MICROFLO_MAX_COMPONENT_NAME);
+    def.name[MICROFLO_MAX_COMPONENT_NAME] = '\0';
+    // Metadata placeholder: valid id, no ports until the loader fills the
+    // def from the graph's exported ports
+    def.meta.name = def.name;
+    def.meta.description = def.description;
+    def.meta.inPortCount = 0;
+    def.meta.outPortCount = 0;
+    def.meta.ports = def.ports;
+    return &def;
+}
+
 const MicroFlo::ComponentMeta *ComponentRegistry::find(const char *name) const
 {
     for (int i = 0; i < count_; i++) {
         if (MicroFlo::componentIdEquals(entries_[i].meta->name, name)) {
             return entries_[i].meta;
+        }
+    }
+    for (int i = 0; i < subgraphCount_; i++) {
+        if (MicroFlo::componentIdEquals(subgraphs_[i].name, name)) {
+            return &subgraphs_[i].meta;
+        }
+    }
+    return 0;
+}
+
+const MicroFlo::SubgraphDef *ComponentRegistry::findSubgraph(const char *name) const
+{
+    if (!name) {
+        return 0;
+    }
+    for (int i = 0; i < subgraphCount_; i++) {
+        if (MicroFlo::componentIdEquals(subgraphs_[i].name, name)) {
+            return &subgraphs_[i];
         }
     }
     return 0;
