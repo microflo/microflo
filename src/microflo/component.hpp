@@ -122,6 +122,10 @@ public:
     // (exported ports) becomes valid once the loader filled the slot.
     MicroFlo::SubgraphDef *addSubgraph(const char *name);
 
+    // Rolls back the most recent addSubgraph reservation (a registration
+    // that failed mid-parse). Do not call with an empty table.
+    void removeLastSubgraph() { if (subgraphCount_ > 0) subgraphCount_--; }
+
     const MicroFlo::ComponentMeta *find(const char *name) const;
 
     // Subgraph definition lookup, or 0. Case-sensitive, by component id.
