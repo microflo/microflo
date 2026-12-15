@@ -349,6 +349,208 @@ void testClientStreams(void) {
     TEST_ASSERT_EQUAL_INT(0, h.transport.count);
 }
 
+// --- subgraph planes ---------------------------------------------------------
+
+const char *const ADDCONST_DEF =
+    "{"
+    "\"processes\": {\"add\": {\"component\": \"math/Add\"}},"
+    "\"connections\": [],"
+    "\"inports\": {"
+    "  \"a\": {\"process\": \"add\", \"port\": \"a\"},"
+    "  \"b\": {\"process\": \"add\", \"port\": \"b\"}"
+    "},"
+    "\"outports\": {"
+    "  \"sum\": {\"process\": \"add\", \"port\": \"out\"}"
+    "}"
+    "}";
+
+// Reads [0x17, cmd, plane_id, {reason: N}] — the rejection reason
+int rejectionReason(const LoopbackTransport::Sent &s, int *rejectedCmd = 0) {
+    MsgPack::Reader r = LoopbackTransport::decode(s);
+    int32_t v = 0;
+    r.readInt(v);
+    if (v != 0x17) {
+        return -1;
+    }
+    r.readInt(v);
+    if (rejectedCmd) {
+        *rejectedCmd = (int)v;
+    }
+    r.skip(); // plane id
+    size_t pairs = 0;
+    r.readMapHeader(pairs);
+    const char *k = 0;
+    size_t klen = 0;
+    r.readStr(k, klen);
+    r.readInt(v);
+    return (int)v;
+}
+
+void testSubgraphPlaneRegistration(void) {
+    TestHarness h;
+    Packet err;
+    TEST_ASSERT_TRUE(registerSubgraph(h.registry, "subgraph/AddConst", "", ADDCONST_DEF, strlen(ADDCONST_DEF), err));
+    const char *graph = "{\"processes\": {\"inst\": {\"component\": \"subgraph/AddConst\"}}}";
+    TEST_ASSERT_TRUE(h.runtime->loadMainGraph(graph, strlen(graph)));
+
+    // The instance is registered as a plane at build: deterministic id, tree
+    // position, and the component it resolves to in the catalog
+    TEST_ASSERT_EQUAL_INT(1, h.runtime->subgraphPlaneCount());
+    TEST_ASSERT_EQUAL_STRING("sg/main/inst", h.runtime->subgraphPlaneId(0));
+    TEST_ASSERT_EQUAL_STRING("main", h.runtime->subgraphPlaneParent(0));
+    TEST_ASSERT_EQUAL_STRING("inst", h.runtime->subgraphPlaneNode(0));
+    TEST_ASSERT_EQUAL_STRING("subgraph/AddConst", h.runtime->subgraphPlaneComponent(0));
+
+    // The plane tree follows the component's presence: tombstone drops it,
+    // re-insert mints it again
+    h.connect(1);
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, 0, "cli", 1, 0x04, "inst"));
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0, h.runtime->subgraphPlaneCount());
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, 0, "cli", 2, 0x01, "inst"));
+        w.putMapHeader(1);
+        w.putStr("component", 9);
+        w.putStr("subgraph/AddConst", 17);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.runtime->subgraphPlaneCount());
+    TEST_ASSERT_EQUAL_STRING("sg/main/inst", h.runtime->subgraphPlaneId(0));
+}
+
+void testSubgraphPlaneCommandGuards(void) {
+    TestHarness h;
+    Packet err;
+    TEST_ASSERT_TRUE(registerSubgraph(h.registry, "subgraph/AddConst", "", ADDCONST_DEF, strlen(ADDCONST_DEF), err));
+    const char *graph = "{\"processes\": {\"inst\": {\"component\": \"subgraph/AddConst\"}}}";
+    TEST_ASSERT_TRUE(h.runtime->loadMainGraph(graph, strlen(graph)));
+    h.connect(1);
+    const char *planeId = "sg/main/inst";
+
+    // 0x14 ops: subgraph definitions are runtime-owned, not editable
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, planeId, "cli", 1, 0x01, "n1"));
+        w.putMapHeader(1);
+        w.putStr("component", 9);
+        w.putStr("math/Add", 8);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
+
+    // 0x10 sync: the read-only surface arrives with the protocol work
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putStr(planeId, strlen(planeId));
+        w.putStr("unknown", 7);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
+
+    // 0x15 drop: subgraph planes follow the graph, never a lifecycle command
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x15);
+        w.putStr(planeId, strlen(planeId));
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0x0a, rejectionReason(h.transport.sent[h.transport.count - 1]));
+
+    // 0x40 run control: lifecycle follows the parent (§5)
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x40);
+        w.putInt(0x04); // Start
+        w.putStr(planeId, strlen(planeId));
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
+
+    // 0x47 injection into a subgraph plane: remote-subgraph packets are a
+    // deliberate protocol omission (§12)
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x47);
+        w.putStr(planeId, strlen(planeId));
+        w.putStr("a", 1);
+        w.putInt(1);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
+
+    // 0x49 streams: the omission covers the stream surface too
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x49);
+        w.putStr(planeId, strlen(planeId));
+        w.putStr("a", 1);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
+
+    // Unknown sg/ ids answer UNSUPPORTED (runtime-minted namespace)
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x15);
+        w.putStr("sg/main/ghost", 13);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
+
+    // And the plane still exists for the guarded id
+    TEST_ASSERT_EQUAL_INT(1, h.runtime->subgraphPlaneCount());
+}
+
+void testSubgraphDescendantsDropWithEphemeral(void) {
+    TestHarness h;
+    Packet err;
+    TEST_ASSERT_TRUE(registerSubgraph(h.registry, "subgraph/AddConst", "", ADDCONST_DEF, strlen(ADDCONST_DEF), err));
+    h.connect(1);
+
+    // Materialize a fixture plane and put a subgraph instance in it
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putStr("fix1", 4);
+        w.putStr("unknown", 7);
+        w.putMapHeader(0);
+        return w.ok();
+    });
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        TEST_ASSERT_TRUE(buildUpdate(w, "fix1", "cli", 1, 0x01, "inst"));
+        w.putMapHeader(1);
+        w.putStr("component", 9);
+        w.putStr("subgraph/AddConst", 17);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.runtime->subgraphPlaneCount());
+    TEST_ASSERT_EQUAL_STRING("sg/fix1/inst", h.runtime->subgraphPlaneId(0));
+    TEST_ASSERT_EQUAL_STRING("fix1", h.runtime->subgraphPlaneParent(0));
+
+    // Dropping the ephemeral plane removes its subgraph descendants (§5)
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x15);
+        w.putStr("fix1", 4);
+        return w.ok();
+    });
+    TEST_ASSERT_EQUAL_INT(1, h.transport.count); // the 0x15 ack
+    TEST_ASSERT_EQUAL_INT(0, h.runtime->subgraphPlaneCount());
+}
+
 void testHandshakeOnLinkEstablished(void) {
     TestHarness h;
     h.connect(1);
@@ -1091,6 +1293,9 @@ int main(void) {
     UNITY_BEGIN();
     if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "1"))
         RUN_TEST(testHandshakeOnLinkEstablished);
+        RUN_TEST(testSubgraphPlaneRegistration);
+        RUN_TEST(testSubgraphPlaneCommandGuards);
+        RUN_TEST(testSubgraphDescendantsDropWithEphemeral);
     if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "2"))
         RUN_TEST(testUnknownAndUnsupportedOpcodes);
     if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "3"))

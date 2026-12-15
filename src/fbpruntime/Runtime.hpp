@@ -15,6 +15,7 @@
 #include "microflo/microflo.h"
 #include "microflo/component.hpp"
 #include "microflo/graph.hpp"
+#include "microflo/graphloader.hpp"
 #include "microflo/msgpack.hpp"
 
 namespace MicroFlo {
@@ -242,6 +243,14 @@ public:
 #ifndef MICROFLO_MAX_EPHEMERAL_PLANES
 #define MICROFLO_MAX_EPHEMERAL_PLANES 1
 #endif
+// Subgraph planes: one per live subgraph instance in any built graph
+// (main or ephemeral), registered with deterministic sg/<parent>/<node_id>
+// ids at network build. Over-budget instances still run (expansion is
+// bounded by MICROFLO_MAX_SUBGRAPH_INSTANCES); only their plane surface
+// (sync/listing/telemetry attribution) is missing.
+#ifndef MICROFLO_MAX_SUBGRAPH_PLANES
+#define MICROFLO_MAX_SUBGRAPH_PLANES 8
+#endif
 #ifndef MICROFLO_MAX_STREAMS
 #define MICROFLO_MAX_STREAMS 8
 #endif
@@ -286,6 +295,15 @@ public:
     // Loading the boot graph into the main plane (device boot contract)
     bool loadMainGraph(const char *json, size_t len);
 
+    // Introspection: the subgraph plane tree registered by the last network
+    // rebuild (embedder/testing surface). Deterministic sg/<parent>/<node>
+    // ids, one per live subgraph instance across all planes.
+    int subgraphPlaneCount() const;
+    const char *subgraphPlaneId(int i) const;
+    const char *subgraphPlaneParent(int i) const;
+    const char *subgraphPlaneNode(int i) const;
+    const char *subgraphPlaneComponent(int i) const;
+
 private:
     struct Peer {
         bool used;
@@ -319,6 +337,7 @@ private:
     struct Plane {
         bool used;
         bool ephemeral;
+        bool subgraph; // runtime-minted sg/ plane: view over the parent's network
         char id[MICROFLO_MAX_NODE_NAME + 1]; // empty = main
         GraphModel *model;
         Network *network;
@@ -328,6 +347,16 @@ private:
         int mintCount; // synthetic entity ids for nil-id export ops
         // NodeId-1 -> graph model entity id (refreshed at rebuild)
         char nodeIds[MICROFLO_MAX_NODES][MICROFLO_MAX_NODE_NAME + 1];
+
+        // Subgraph planes only: position in the plane tree and the wiring of
+        // the instance this plane is a view over
+        int parentPlaneIdx; // the owner instance's plane, else the graph's root plane
+        int rootPlaneIdx;   // the plane whose graph the expansion ran on
+        char instancePath[MICROFLO_MAX_NODE_NAME + 1]; // dotted path from the root graph
+        char instanceLeaf[MICROFLO_MAX_NODE_NAME + 1]; // node id in the parent graph
+        char component[MICROFLO_MAX_COMPONENT_NAME + 1];
+        SubgraphPortWire portWires[MICROFLO_MAX_SUBGRAPH_PORTS]; // index-parallel to the def's ports
+        uint8_t portWireCount;
     };
 
     void handleFrame(Peer &peer, const uint8_t *data, size_t len);
@@ -352,6 +381,22 @@ private:
     void rebuildPlane(Plane &plane);
     void refreshEpoch(Plane &plane);
     const char *modelIdOf(const Plane &plane, MicroFlo::NodeId nodeId) const;
+
+    // Subgraph plane tree: registration/reconciliation at network build
+    // (deterministic sg/<parent>/<node_id> ids), plus endpoint resolution
+    // through instance wirings (parent-graph ports re-target into the
+    // expanded children)
+    void reconcileSubgraphPlanes(Plane &parent, const SubgraphWiringTable &wirings);
+    void fillSubgraphPlane(Plane &plane, const SubgraphWiring &wiring,
+                           int parentPlaneIdx, int rootPlaneIdx, const char *planeId);
+    void dropSubgraphPlane(Plane &plane);
+    Plane *findSubgraphPlane(const char *planeId);
+    Plane *findOwnedSubgraphPlane(int rootPlaneIdx, const char *instancePath);
+    int firstSubgraphPlaneIdx() const { return 1 + MICROFLO_MAX_EPHEMERAL_PLANES; }
+    bool resolveModelEndpoint(const Plane &plane, const SubgraphWiringTable *wirings,
+                              const char *nodeIdStr, const char *portStr, bool wantOutport,
+                              MicroFlo::NodeId &outNode, MicroFlo::PortId &outPort) const;
+    bool adoptModelFromJson(GraphModel &model, const char *json, size_t len);
 
     // opcode handlers (peer pre-validated)
     void handleSyncReq(Peer &peer, MsgPack::Reader &args);
@@ -393,6 +438,8 @@ private:
 
     Plane *planes_;
     int planeCount_;
+
+    const Plane *subgraphPlaneAt(int i) const;
 
     long lastFlushMs_;
 };

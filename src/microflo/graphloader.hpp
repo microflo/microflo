@@ -51,6 +51,7 @@ struct SubgraphPortWire {
 
 struct SubgraphChildNode {
     char modelId[MICROFLO_MAX_NODE_NAME + 1];
+    char component[MICROFLO_MAX_COMPONENT_NAME + 1];
     MicroFlo::NodeId id;
 };
 

@@ -225,6 +225,8 @@ MicroFlo::Error expandSubgraph(Network &network, const ComponentRegistry &regist
             SubgraphChildNode &child = wiring->children[wiring->childCount++];
             strncpy(child.modelId, childName, MICROFLO_MAX_NODE_NAME);
             child.modelId[MICROFLO_MAX_NODE_NAME] = '\0';
+            strncpy(child.component, componentName, MICROFLO_MAX_COMPONENT_NAME);
+            child.component[MICROFLO_MAX_COMPONENT_NAME] = '\0';
             child.id = nodeId;
         }
     }
