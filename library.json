@@ -1,6 +1,6 @@
 {
 	"name": "MicroFlo",
-	"version": "2.0.0",
+	"version": "2.0.0-alpha.1",
 	"description": "Flow-Based Programming for microcontrollers — a firmware-resident dataflow engine with runtime-loadable FBP JSON graphs, a pure embedded component set, and an FBP Protocol 2.0 runtime over Reticulum. Primary target ESP32-S3; supports other 32-bit+ boards.",
 	"keywords": "fbp, flow-based-programming, dataflow, embedded, mcu, esp32, reticulum, fbp-protocol, noflo",
 	"repository":

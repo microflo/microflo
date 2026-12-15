@@ -7,6 +7,6 @@
 // (scripts/release.sh); both build systems (CMake and PlatformIO) compile
 // this header, so neither needs a generated file or a second literal.
 
-#define MICROFLO_VERSION "2.0.0"
+#define MICROFLO_VERSION "2.0.0-alpha.1"
 
 #endif

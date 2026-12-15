@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.0-alpha.1] - 2026-12-16
 
 Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernization.md`. Breaking changes vs 0.6.x.
 
