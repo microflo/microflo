@@ -205,11 +205,18 @@ FbpRuntime::FbpRuntime(IO *io, MessageQueue &mainQueue, ComponentRegistry &regis
         streams_[i].port[0] = '\0';
     }
 
-    planeCount_ = 1 + MICROFLO_MAX_EPHEMERAL_PLANES;
+    planeCount_ = 1 + MICROFLO_MAX_EPHEMERAL_PLANES + MICROFLO_MAX_SUBGRAPH_PLANES;
     planes_ = new Plane[planeCount_];
     for (int i = 0; i < planeCount_; i++) {
         planes_[i].used = false;
-        planes_[i].ephemeral = i > 0;
+        planes_[i].ephemeral = i > 0 && i < firstSubgraphPlaneIdx();
+        planes_[i].subgraph = false;
+        planes_[i].parentPlaneIdx = -1;
+        planes_[i].rootPlaneIdx = -1;
+        planes_[i].instancePath[0] = '\0';
+        planes_[i].instanceLeaf[0] = '\0';
+        planes_[i].component[0] = '\0';
+        planes_[i].portWireCount = 0;
         planes_[i].id[0] = '\0';
         planes_[i].model = 0;
         planes_[i].network = 0;
@@ -266,11 +273,18 @@ void FbpRuntime::initCommon()
         subs_[i].flushIntervalMs = 0;
     }
 
-    planeCount_ = 1 + MICROFLO_MAX_EPHEMERAL_PLANES;
+    planeCount_ = 1 + MICROFLO_MAX_EPHEMERAL_PLANES + MICROFLO_MAX_SUBGRAPH_PLANES;
     planes_ = new Plane[planeCount_];
     for (int i = 0; i < planeCount_; i++) {
         planes_[i].used = false;
-        planes_[i].ephemeral = i > 0;
+        planes_[i].ephemeral = i > 0 && i < firstSubgraphPlaneIdx();
+        planes_[i].subgraph = false;
+        planes_[i].parentPlaneIdx = -1;
+        planes_[i].rootPlaneIdx = -1;
+        planes_[i].instancePath[0] = '\0';
+        planes_[i].instanceLeaf[0] = '\0';
+        planes_[i].component[0] = '\0';
+        planes_[i].portWireCount = 0;
         planes_[i].id[0] = '\0';
         planes_[i].model = 0;
         planes_[i].network = 0;
@@ -294,8 +308,12 @@ FbpRuntime::~FbpRuntime()
 {
     for (int i = 0; i < planeCount_; i++) {
         delete planes_[i].model;
-        delete planes_[i].network;
-        delete planes_[i].queue;
+        // Subgraph planes are views over their parent's network and queue:
+        // only the model is theirs
+        if (!planes_[i].subgraph) {
+            delete planes_[i].network;
+            delete planes_[i].queue;
+        }
     }
     delete[] planes_;
     delete impl_;
@@ -307,6 +325,59 @@ void FbpRuntime::setNodeName(const char *name)
     nodeName_[MICROFLO_MAX_NODE_NAME] = '\0';
 }
 
+int FbpRuntime::subgraphPlaneCount() const
+{
+    int n = 0;
+    for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
+        if (planes_[i].used && planes_[i].subgraph) {
+            n++;
+        }
+    }
+    return n;
+}
+
+const FbpRuntime::Plane *FbpRuntime::subgraphPlaneAt(int i) const
+{
+    int n = 0;
+    for (int k = firstSubgraphPlaneIdx(); k < planeCount_; k++) {
+        if (planes_[k].used && planes_[k].subgraph) {
+            if (n == i) {
+                return &planes_[k];
+            }
+            n++;
+        }
+    }
+    return 0;
+}
+
+const char *FbpRuntime::subgraphPlaneId(int i) const
+{
+    const Plane *p = subgraphPlaneAt(i);
+    return p ? p->id : "";
+}
+
+const char *FbpRuntime::subgraphPlaneParent(int i) const
+{
+    const Plane *p = subgraphPlaneAt(i);
+    if (!p || p->parentPlaneIdx < 0 || p->parentPlaneIdx >= planeCount_) {
+        return "";
+    }
+    const Plane &parent = planes_[p->parentPlaneIdx];
+    return parent.id[0] ? parent.id : "main";
+}
+
+const char *FbpRuntime::subgraphPlaneNode(int i) const
+{
+    const Plane *p = subgraphPlaneAt(i);
+    return p ? p->instanceLeaf : "";
+}
+
+const char *FbpRuntime::subgraphPlaneComponent(int i) const
+{
+    const Plane *p = subgraphPlaneAt(i);
+    return p ? p->component : "";
+}
+
 bool FbpRuntime::loadMainGraph(const char *json, size_t len)
 {
     Plane &main = planes_[0];
@@ -316,51 +387,10 @@ bool FbpRuntime::loadMainGraph(const char *json, size_t len)
         return false;
     }
     // Adopt the loaded graph into the model: the loader's JSON is the
-    // canonical shape the model serializes to.
-    JsonDocument doc;
-    if (deserializeJson(doc, json, len)) {
+    // canonical shape the model serializes to. Subgraph components are
+    // model entities like any other; rebuildPlane expands them.
+    if (!adoptModelFromJson(*main.model, json, len)) {
         return false;
-    }
-    main.model->reset();
-    static int autoId = 0;
-    for (JsonPair kv : doc["processes"].as<JsonObject>()) {
-        main.model->addNode(kv.key().c_str(), kv.value()["component"].as<const char *>());
-    }
-    for (JsonVariant c : doc["connections"].as<JsonArray>()) {
-        JsonObject conn = c.as<JsonObject>();
-        char idBuf[MICROFLO_MAX_NODE_NAME + 8];
-        snprintf(idBuf, sizeof(idBuf), "w%d", autoId++);
-        if (!conn["data"].isNull()) {
-            JsonVariant d = conn["data"];
-            Packet p;
-            if (d.is<bool>()) {
-                p = Packet::makeBool(d.as<bool>());
-            } else if (d.is<const char *>()) {
-                p = Packet::makeStr(d.as<const char *>());
-            } else if (d.is<double>()) {
-                const double v = d.as<double>();
-                p = (v == (double)((int32_t)v)) ? Packet::makeInt((int32_t)v) : Packet();
-            } else if (d.isNull()) {
-                p = Packet::bang();
-            }
-            if (!p.isData()) {
-                return false;
-            }
-            if (main.model->addIip(idBuf, conn["tgt"]["process"].as<const char *>(),
-                                   conn["tgt"]["port"].as<const char *>(), p)
-                != GraphModel::OpError::Ok) {
-                return false;
-            }
-        } else if (!conn["src"].isNull()) {
-            if (main.model->addEdge(idBuf,
-                                    conn["src"]["process"].as<const char *>(),
-                                    conn["src"]["port"].as<const char *>(),
-                                    conn["tgt"]["process"].as<const char *>(),
-                                    conn["tgt"]["port"].as<const char *>())
-                != GraphModel::OpError::Ok) {
-                return false;
-            }
-        }
     }
     rebuildPlane(main);
     return true;
@@ -560,11 +590,16 @@ FbpRuntime::Plane *FbpRuntime::resolvePlane(const char *planeId, bool materializ
         return mainPlane();
     }
     if (strncmp(planeId, "sg/", 3) == 0) {
-        // Subgraph planes are deferred (§7.4); the namespace is reserved
-        reason = Reason::UNSUPPORTED;
-        return 0;
+        // The sg/ namespace is runtime-reserved (§5): planes are minted at
+        // network build and never materialized from client traffic. An id
+        // outside the current tree answers UNSUPPORTED.
+        Plane *p = findSubgraphPlane(planeId);
+        if (!p) {
+            reason = Reason::UNSUPPORTED;
+        }
+        return p;
     }
-    for (int i = 1; i < planeCount_; i++) {
+    for (int i = 1; i < firstSubgraphPlaneIdx(); i++) {
         if (planes_[i].used && strcmp(planes_[i].id, planeId) == 0) {
             return &planes_[i];
         }
@@ -574,7 +609,7 @@ FbpRuntime::Plane *FbpRuntime::resolvePlane(const char *planeId, bool materializ
         return 0;
     }
     // Materialize a fresh ephemeral plane on first sync/op (§5)
-    for (int i = 1; i < planeCount_; i++) {
+    for (int i = 1; i < firstSubgraphPlaneIdx(); i++) {
         if (!planes_[i].used) {
             planes_[i].used = true;
             strncpy(planes_[i].id, planeId, MICROFLO_MAX_NODE_NAME);
@@ -593,6 +628,326 @@ FbpRuntime::Plane *FbpRuntime::resolvePlane(const char *planeId, bool materializ
     return 0;
 }
 
+FbpRuntime::Plane *FbpRuntime::findSubgraphPlane(const char *planeId)
+{
+    if (!planeId) {
+        return 0;
+    }
+    for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
+        if (planes_[i].used && strcmp(planes_[i].id, planeId) == 0) {
+            return &planes_[i];
+        }
+    }
+    return 0;
+}
+
+bool FbpRuntime::adoptModelFromJson(GraphModel &model, const char *json, size_t len)
+{
+    JsonDocument doc;
+    if (deserializeJson(doc, json, len)) {
+        return false;
+    }
+    if (!doc["processes"].is<JsonObject>()) {
+        return false;
+    }
+    model.reset();
+    int autoId = 0;
+    for (JsonPair kv : doc["processes"].as<JsonObject>()) {
+        if (model.addNode(kv.key().c_str(), kv.value()["component"].as<const char *>())
+            != GraphModel::OpError::Ok) {
+            return false;
+        }
+    }
+    JsonVariant connectionsVar = doc["connections"];
+    if (!connectionsVar.isNull() && connectionsVar.is<JsonArray>()) {
+        for (JsonVariant c : connectionsVar.as<JsonArray>()) {
+            JsonObject conn = c.as<JsonObject>();
+            char idBuf[MICROFLO_MAX_NODE_NAME + 8];
+            snprintf(idBuf, sizeof(idBuf), "w%d", autoId++);
+            if (!conn["tgt"]["process"].is<const char *>()
+                    || !conn["tgt"]["port"].is<const char *>()) {
+                return false;
+            }
+            if (!conn["src"].isNull()) {
+                if (!conn["src"]["process"].is<const char *>()
+                        || !conn["src"]["port"].is<const char *>()) {
+                    return false;
+                }
+                if (model.addEdge(idBuf,
+                                  conn["src"]["process"].as<const char *>(),
+                                  conn["src"]["port"].as<const char *>(),
+                                  conn["tgt"]["process"].as<const char *>(),
+                                  conn["tgt"]["port"].as<const char *>())
+                    != GraphModel::OpError::Ok) {
+                    return false;
+                }
+            } else {
+                // IIP: the data rides at the connection root
+                JsonVariant d = conn["data"];
+                Packet p;
+                if (d.is<bool>()) {
+                    p = Packet::makeBool(d.as<bool>());
+                } else if (d.is<const char *>()) {
+                    const char *s = d.as<const char *>();
+                    if (strlen(s) > MICROFLO_MAX_STR_BYTES) {
+                        return false;
+                    }
+                    p = Packet::makeStr(s, strlen(s));
+                } else if (d.is<double>()) {
+                    const double v = d.as<double>();
+                    p = (v == (double)((int32_t)v)) ? Packet::makeInt((int32_t)v) : Packet();
+                } else if (d.isNull()) {
+                    p = Packet::bang();
+                }
+                if (!p.isData()) {
+                    return false;
+                }
+                if (model.addIip(idBuf,
+                                 conn["tgt"]["process"].as<const char *>(),
+                                 conn["tgt"]["port"].as<const char *>(), p)
+                    != GraphModel::OpError::Ok) {
+                    return false;
+                }
+            }
+        }
+    }
+    for (const char *direction : { "inports", "outports" }) {
+        JsonVariant exportsVar = doc[direction];
+        if (exportsVar.isNull()) {
+            continue;
+        }
+        if (!exportsVar.is<JsonObject>()) {
+            return false;
+        }
+        const bool isOutport = (strcmp(direction, "outports") == 0);
+        for (JsonPair kv : exportsVar.as<JsonObject>()) {
+            JsonObject portDef = kv.value();
+            if (!portDef["process"].is<const char *>() || !portDef["port"].is<const char *>()) {
+                return false;
+            }
+            char idBuf[MICROFLO_MAX_NODE_NAME + 8];
+            snprintf(idBuf, sizeof(idBuf), "w%d", autoId++);
+            if (model.addExport(idBuf, isOutport, kv.key().c_str(),
+                                portDef["process"].as<const char *>(),
+                                portDef["port"].as<const char *>()) != GraphModel::OpError::Ok) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool FbpRuntime::resolveModelEndpoint(const Plane &plane, const SubgraphWiringTable *wirings,
+                                      const char *nodeIdStr, const char *portStr, bool wantOutport,
+                                      MicroFlo::NodeId &outNode, MicroFlo::PortId &outPort) const
+{
+    // A plain node of this plane's graph
+    for (MicroFlo::NodeId n = Network::firstNodeId; n < MICROFLO_MAX_NODES; n++) {
+        if (plane.nodeIds[n][0] && strcmp(plane.nodeIds[n], nodeIdStr) == 0) {
+            outNode = n;
+            outPort = wantOutport ? plane.network->outPortIndex(n, portStr)
+                                  : plane.network->inPortIndex(n, portStr);
+            return outPort >= 0;
+        }
+    }
+
+    // A subgraph instance: re-target through the instance's exported ports
+    // (index-parallel to the definition's interface table)
+    auto throughWiring = [&](const char *component, const SubgraphPortWire *wires, uint8_t wireCount) -> bool {
+        const MicroFlo::SubgraphDef *def = registry_.findSubgraph(component);
+        if (!def) {
+            return false;
+        }
+        for (uint8_t i = 0; i < def->inPortCount + def->outPortCount && i < wireCount; i++) {
+            const MicroFlo::PortMeta &pm = def->ports[i];
+            const bool isOutport = (i >= def->inPortCount);
+            if (isOutport != wantOutport || !MicroFlo::componentIdEquals(pm.name, portStr)) {
+                continue;
+            }
+            outNode = wires[i].node;
+            outPort = wires[i].port;
+            return true;
+        }
+        return false;
+    };
+
+    if (wirings) {
+        for (int i = 0; i < wirings->count(); i++) {
+            const SubgraphWiring &w = wirings->at(i);
+            if (strcmp(w.instancePath, nodeIdStr) == 0) {
+                return throughWiring(w.component, w.ports, w.portCount);
+            }
+        }
+        return false;
+    }
+    const int parentIdx = (int)(&plane - planes_);
+    for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
+        const Plane &p = planes_[i];
+        if (p.used && p.subgraph && p.parentPlaneIdx == parentIdx
+                && strcmp(p.instanceLeaf, nodeIdStr) == 0) {
+            return throughWiring(p.component, p.portWires, p.portWireCount);
+        }
+    }
+    return false;
+}
+
+void FbpRuntime::dropSubgraphPlane(Plane &plane)
+{
+    clearStreamsForPlane((int)(&plane - planes_));
+    delete plane.model;
+    plane.model = 0;
+    // network/queue are shared with the root plane, never owned here: the
+    // destructor frees them once from the owning slot
+    plane.network = 0;
+    plane.queue = 0;
+    plane.used = false;
+    plane.subgraph = false;
+    plane.id[0] = '\0';
+    plane.instancePath[0] = '\0';
+    plane.instanceLeaf[0] = '\0';
+    plane.component[0] = '\0';
+    plane.portWireCount = 0;
+    plane.parentPlaneIdx = -1;
+    plane.rootPlaneIdx = -1;
+}
+
+FbpRuntime::Plane *FbpRuntime::findOwnedSubgraphPlane(int rootPlaneIdx, const char *instancePath)
+{
+    if (!instancePath) {
+        return 0;
+    }
+    for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
+        if (planes_[i].used && planes_[i].subgraph
+                && planes_[i].rootPlaneIdx == rootPlaneIdx
+                && strcmp(planes_[i].instancePath, instancePath) == 0) {
+            return &planes_[i];
+        }
+    }
+    return 0;
+}
+
+void FbpRuntime::fillSubgraphPlane(Plane &plane, const SubgraphWiring &wiring,
+                                   int parentPlaneIdx, int rootPlaneIdx, const char *planeId)
+{
+    plane.used = true;
+    plane.subgraph = true;
+    plane.ephemeral = false;
+    strncpy(plane.id, planeId, MICROFLO_MAX_NODE_NAME);
+    plane.id[MICROFLO_MAX_NODE_NAME] = '\0';
+    plane.parentPlaneIdx = parentPlaneIdx;
+    plane.rootPlaneIdx = rootPlaneIdx;
+    strncpy(plane.instancePath, wiring.instancePath, MICROFLO_MAX_NODE_NAME);
+    plane.instancePath[MICROFLO_MAX_NODE_NAME] = '\0';
+    const char *dot = strrchr(wiring.instancePath, '.');
+    strncpy(plane.instanceLeaf, dot ? dot + 1 : wiring.instancePath, MICROFLO_MAX_NODE_NAME);
+    plane.instanceLeaf[MICROFLO_MAX_NODE_NAME] = '\0';
+    strncpy(plane.component, wiring.component, MICROFLO_MAX_COMPONENT_NAME);
+    plane.component[MICROFLO_MAX_COMPONENT_NAME] = '\0';
+    plane.portWireCount = wiring.portCount;
+    for (uint8_t i = 0; i < wiring.portCount; i++) {
+        plane.portWires[i] = wiring.ports[i];
+    }
+    // The children live in the parent's network and share its queue: the
+    // plane is a view, not a second engine
+    plane.network = planes_[rootPlaneIdx].network;
+    plane.queue = planes_[rootPlaneIdx].queue;
+    plane.running = false;
+    plane.mintCount = 0;
+    for (int n = 0; n < MICROFLO_MAX_NODES; n++) {
+        plane.nodeIds[n][0] = '\0';
+    }
+    for (int c = 0; c < wiring.childCount; c++) {
+        const MicroFlo::NodeId nid = wiring.children[c].id;
+        if (nid >= Network::firstNodeId && nid < MICROFLO_MAX_NODES) {
+            strncpy(plane.nodeIds[nid], wiring.children[c].modelId, MICROFLO_MAX_NODE_NAME);
+            plane.nodeIds[nid][MICROFLO_MAX_NODE_NAME] = '\0';
+        }
+    }
+}
+
+// The plane tree follows the component's presence in the built graph (§5):
+// every expanded instance gets a deterministic sg/<parent>/<node_id> plane,
+// and instances that disappeared from the graph drop theirs.
+void FbpRuntime::reconcileSubgraphPlanes(Plane &parent, const SubgraphWiringTable &wirings)
+{
+    const int rootIdx = (int)(&parent - planes_);
+    const bool parentIsMain = (rootIdx == 0);
+
+    // Register or refresh one plane per expanded instance; the wiring table
+    // lists owners before their descendants, so nested ids chain up through
+    // the already-registered owner planes.
+    for (int i = 0; i < wirings.count(); i++) {
+        const SubgraphWiring &w = wirings.at(i);
+        const char *dot = strrchr(w.instancePath, '.');
+        Plane *owner = 0;
+        if (dot) {
+            char ownerPath[MICROFLO_MAX_NODE_NAME + 1];
+            const size_t ownerLen = (size_t)(dot - w.instancePath);
+            memcpy(ownerPath, w.instancePath, ownerLen);
+            ownerPath[ownerLen] = '\0';
+            owner = findOwnedSubgraphPlane(rootIdx, ownerPath);
+            if (!owner) {
+                continue; // owner plane unavailable: the instance stays unlisted
+            }
+        }
+        const char *leaf = dot ? dot + 1 : w.instancePath;
+        const char *parentSegment = owner ? owner->id : (parentIsMain ? "main" : parent.id);
+        char planeId[MICROFLO_MAX_NODE_NAME + 1];
+        snprintf(planeId, sizeof(planeId), "sg/%s/%s", parentSegment, leaf);
+        if (strlen(planeId) > MICROFLO_MAX_NODE_NAME) {
+            continue; // id over the bound: runs, but is not plane-inspectable
+        }
+
+        Plane *plane = findSubgraphPlane(planeId);
+        const bool fresh = !plane;
+        if (fresh) {
+            // allocate a free subgraph slot
+            for (int k = firstSubgraphPlaneIdx(); k < planeCount_; k++) {
+                if (!planes_[k].used) {
+                    plane = &planes_[k];
+                    break;
+                }
+            }
+            if (!plane) {
+                continue; // plane budget exhausted
+            }
+        }
+        const int parentIdx = owner ? (int)(owner - planes_) : rootIdx;
+        fillSubgraphPlane(*plane, w, parentIdx, rootIdx, planeId);
+        if (!plane->model) {
+            plane->model = new GraphModel(registry_);
+        }
+        const MicroFlo::SubgraphDef *def = registry_.findSubgraph(w.component);
+        if (def && adoptModelFromJson(*plane->model, def->json, def->jsonLen)) {
+            refreshEpoch(*plane);
+        } else if (fresh) {
+            // Definition unusable: no plane service for this instance
+            dropSubgraphPlane(*plane);
+            continue;
+        }
+    }
+
+    // Instances that disappeared drop their planes; descendant planes of a
+    // dropped instance drop with it (their paths are absent from the
+    // rebuilt wiring table too, so one pass over this root suffices)
+    for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
+        Plane &p = planes_[i];
+        if (!p.used || !p.subgraph || p.rootPlaneIdx != rootIdx) {
+            continue;
+        }
+        bool present = false;
+        for (int k = 0; k < wirings.count(); k++) {
+            if (strcmp(wirings.at(k).instancePath, p.instancePath) == 0) {
+                present = true;
+                break;
+            }
+        }
+        if (!present) {
+            dropSubgraphPlane(p);
+        }
+    }
+}
+
 void FbpRuntime::refreshEpoch(Plane &plane)
 {
     plane.model->epoch(plane.epoch);
@@ -607,7 +962,11 @@ const char *FbpRuntime::modelIdOf(const Plane &plane, MicroFlo::NodeId nodeId) c
 }
 
 // Rebuild the plane's network from the canonical model (§7.5:
-// stop -> mutate -> rebuild -> start, returning to the pre-op run state)
+// stop -> mutate -> rebuild -> start, returning to the pre-op run state).
+// Subgraph model nodes expand recursively into the same network (graphs as
+// components); parent-graph ports touching an instance re-target through
+// the instance's exported ports. Afterwards the subgraph plane tree is
+// reconciled to follow the component's presence in the built graph (§5).
 void FbpRuntime::rebuildPlane(Plane &plane)
 {
     const bool wasRunning = plane.running;
@@ -618,9 +977,20 @@ void FbpRuntime::rebuildPlane(Plane &plane)
         plane.nodeIds[i][0] = '\0';
     }
 
+    SubgraphWiringTable wirings;
+    Packet expandError;
+
     // Nodes
     for (int i = 0; i < plane.model->liveNodeCount(); i++) {
         const ModelNode *n = plane.model->liveNodeAt(i);
+        const MicroFlo::SubgraphDef *def = registry_.findSubgraph(n->component);
+        if (def) {
+            if (expandSubgraph(*plane.network, registry_, *def, n->id, 1,
+                               wirings, expandError) != MicroFlo::ErrorOk) {
+                continue; // expansion failure: the instance is absent
+            }
+            continue;
+        }
         MicroFlo::NodeId nid = 0;
         if (plane.network->addNode(n->component, &nid) != MicroFlo::ErrorOk) {
             continue;
@@ -631,60 +1001,75 @@ void FbpRuntime::rebuildPlane(Plane &plane)
         }
     }
 
-    // Node id lookup helper: model id -> network NodeId
-    auto lookup = [&](const char *modelId) -> MicroFlo::NodeId {
-        for (MicroFlo::NodeId n = Network::firstNodeId; n < MICROFLO_MAX_NODES; n++) {
-            if (plane.nodeIds[n][0] && strcmp(plane.nodeIds[n], modelId) == 0) {
-                return n;
-            }
+    // Endpoint resolution: model id + port name -> network (node, port).
+    // Plain nodes resolve through the plane's node id mapping; subgraph
+    // instances through this rebuild's wiring table.
+    auto resolveEndpoint = [&](const char *modelId, const char *port, bool wantOutport,
+                               MicroFlo::NodeId &outNode, MicroFlo::PortId &outPort) -> bool {
+        if (resolveModelEndpoint(plane, &wirings, modelId, port, wantOutport, outNode, outPort)) {
+            return true;
         }
-        return 0;
+        return false;
     };
 
     // Edges
     for (int i = 0; i < plane.model->liveEdgeCount(); i++) {
         const ModelEdge *e = plane.model->liveEdgeAt(i);
-        const MicroFlo::NodeId src = lookup(e->fromNode);
-        const MicroFlo::NodeId tgt = lookup(e->toNode);
-        if (!src || !tgt) {
+        MicroFlo::NodeId src = 0;
+        MicroFlo::NodeId tgt = 0;
+        MicroFlo::PortId srcPort = 0;
+        MicroFlo::PortId tgtPort = 0;
+        if (!resolveEndpoint(e->fromNode, e->fromPort, true, src, srcPort)) {
             continue;
         }
-        const MicroFlo::PortId srcPort = plane.network->outPortIndex(src, e->fromPort);
-        const MicroFlo::PortId tgtPort = plane.network->inPortIndex(tgt, e->toPort);
-        if (srcPort >= 0 && tgtPort >= 0) {
-            plane.network->connect(src, srcPort, tgt, tgtPort);
+        if (!resolveEndpoint(e->toNode, e->toPort, false, tgt, tgtPort)) {
+            continue;
         }
+        plane.network->connect(src, srcPort, tgt, tgtPort);
     }
 
     // IIPs
     for (int i = 0; i < plane.model->liveIipCount(); i++) {
         const ModelIip *ip = plane.model->liveIipAt(i);
-        const MicroFlo::NodeId tgt = lookup(ip->toNode);
-        if (!tgt) {
+        MicroFlo::NodeId tgt = 0;
+        MicroFlo::PortId port = 0;
+        if (!resolveEndpoint(ip->toNode, ip->toPort, false, tgt, port)) {
             continue;
         }
-        const MicroFlo::PortId port = plane.network->inPortIndex(tgt, ip->toPort);
-        if (port >= 0) {
-            plane.network->sendMessageTo(tgt, port, ip->data);
-        }
+        plane.network->sendMessageTo(tgt, port, ip->data);
     }
 
-    // Subscribe telemetry on every outport of every node
+    // Subscribe telemetry on every outport of every node, including the
+    // expanded subgraph children
     for (int i = 0; i < plane.model->liveNodeCount(); i++) {
         const ModelNode *n = plane.model->liveNodeAt(i);
-        const MicroFlo::NodeId nid = lookup(n->id);
-        if (!nid) {
-            continue;
+        for (MicroFlo::NodeId nid = Network::firstNodeId; nid < MICROFLO_MAX_NODES; nid++) {
+            if (plane.nodeIds[nid][0] && strcmp(plane.nodeIds[nid], n->id) == 0) {
+                const MicroFlo::ComponentMeta *meta = registry_.find(n->component);
+                if (meta) {
+                    for (int p = 0; p < meta->outPortCount; p++) {
+                        plane.network->subscribeToPort(nid, (MicroFlo::PortId)p, true);
+                    }
+                }
+                break;
+            }
         }
-        const MicroFlo::ComponentMeta *meta = registry_.find(n->component);
-        if (meta) {
+    }
+    for (int i = 0; i < wirings.count(); i++) {
+        const SubgraphWiring &w = wirings.at(i);
+        for (int c = 0; c < w.childCount; c++) {
+            const MicroFlo::ComponentMeta *meta = registry_.find(w.children[c].component);
+            if (!meta) {
+                continue;
+            }
             for (int p = 0; p < meta->outPortCount; p++) {
-                plane.network->subscribeToPort(nid, (MicroFlo::PortId)p, true);
+                plane.network->subscribeToPort(w.children[c].id, (MicroFlo::PortId)p, true);
             }
         }
     }
 
     refreshEpoch(plane);
+    reconcileSubgraphPlanes(plane, wirings);
     plane.running = wasRunning;
 }
 
@@ -994,6 +1379,12 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
         sendRejected(peer.id, Cmd::CRDT_UPDATE, planeId, reason, 0);
         return;
     }
+    if (plane->subgraph) {
+        // Subgraph planes are views over the registered definition: their
+        // state is runtime-owned and not client-editable (§5)
+        sendRejected(peer.id, Cmd::CRDT_UPDATE, planeId, Reason::UNSUPPORTED, 0);
+        return;
+    }
 
     // Decode the payload map in place (bounded field walk)
     size_t pairs = 0;
@@ -1288,12 +1679,26 @@ void FbpRuntime::handlePlaneDrop(Peer &peer, MsgPack::Reader &args)
     uint8_t reason = Reason::UNSPECIFIED;
     Plane *plane = resolvePlane(planeId, false, reason);
     if (!plane || plane == mainPlane()) {
+        // Unknown planes report the resolved reason (UNKNOWN_TARGET, or
+        // UNSUPPORTED inside the runtime-minted sg/ namespace)
         sendRejected(peer.id, Cmd::PLANE_DROP, planeId,
-                     plane ? Reason::INVALID_STATE : Reason::UNKNOWN_TARGET, 0);
+                     plane ? Reason::INVALID_STATE : reason, 0);
+        return;
+    }
+    if (plane->subgraph) {
+        // Subgraph planes follow their component's presence in the graph:
+        // never dropped via a lifecycle command (§5)
+        sendRejected(peer.id, Cmd::PLANE_DROP, planeId, Reason::INVALID_STATE, 0);
         return;
     }
     // Stop the plane's network and discard its state wholesale (§5)
     clearStreamsForPlane((int)(plane - planes_));
+    // Subgraph instances inside a dropped ephemeral plane drop with it
+    for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
+        if (planes_[i].used && planes_[i].rootPlaneIdx == (int)(plane - planes_)) {
+            dropSubgraphPlane(planes_[i]);
+        }
+    }
     plane->running = false;
     plane->network->clearNodes();
     plane->model->reset();
@@ -1319,6 +1724,9 @@ void FbpRuntime::handlePlaneList(Peer &peer)
         return;
     }
     // [0x16, [[plane_id, kind, parent_plane, node_id, component, name], ...]]
+    // Subgraph planes carry their tree position: the parent plane id ("main"
+    // standing in for the nil root), the instance node id, and the component
+    // that resolves the plane to its catalog definition (§5)
     int live = 0;
     for (int i = 0; i < planeCount_; i++) {
         if (planes_[i].used) {
@@ -1340,11 +1748,22 @@ void FbpRuntime::handlePlaneList(Peer &peer)
         } else {
             w.putNil();
         }
-        w.putStr(planes_[i].ephemeral ? "ephemeral" : "main",
-                 planes_[i].ephemeral ? 9 : 4);
-        w.putNil(); // parent_plane: subgraph planes deferred
-        w.putNil(); // node_id: n/a outside subgraphs
-        w.putNil(); // component_name: n/a outside subgraphs
+        if (planes_[i].subgraph) {
+            w.putStr("subgraph", 8);
+            const char *parent = (planes_[i].parentPlaneIdx >= 0
+                                  && planes_[i].parentPlaneIdx < planeCount_
+                                  && planes_[planes_[i].parentPlaneIdx].id[0])
+                ? planes_[planes_[i].parentPlaneIdx].id : "main";
+            w.putStr(parent, strlen(parent));
+            w.putStr(planes_[i].instanceLeaf, strlen(planes_[i].instanceLeaf));
+            w.putStr(planes_[i].component, strlen(planes_[i].component));
+        } else {
+            w.putStr(planes_[i].ephemeral ? "ephemeral" : "main",
+                     planes_[i].ephemeral ? 9 : 4);
+            w.putNil(); // parent_plane: ephemera are roots
+            w.putNil(); // node_id: n/a outside subgraphs
+            w.putNil(); // component_name: n/a outside subgraphs
+        }
         w.putNil(); // name
     }
     if (w.ok()) {
@@ -1359,10 +1778,16 @@ void FbpRuntime::handlePlaneList(Peer &peer)
 // Canonical signature serialization: deterministic JSON over the kind and
 // the full port field set. Cross-implementation byte stability is pinned
 // by the interop suite (doc/modernization.md §9). Keys sorted: in, out, type.
-const char *kindOf(const MicroFlo::ComponentMeta &meta)
+const char *kindOf(const ComponentRegistry &registry, const MicroFlo::ComponentMeta &meta)
 {
-    (void)meta;
-    return Kind::ELEMENTARY; // the built-in pure set is elementary
+    // Subgraphs are graphs wired as components (FBP 2.0 catalog §6); the
+    // built-in pure set is elementary. Identity check against the def's
+    // meta: ids are unique in the registry.
+    const MicroFlo::SubgraphDef *def = registry.findSubgraph(meta.name);
+    if (def && &def->meta == &meta) {
+        return Kind::SUBGRAPH;
+    }
+    return Kind::ELEMENTARY;
 }
 
 const char *wireTypeName(MicroFlo::WireType t)
@@ -1378,7 +1803,7 @@ const char *wireTypeName(MicroFlo::WireType t)
     return "any";
 }
 
-void canonicalSignature(const MicroFlo::ComponentMeta &meta, char *out, size_t cap)
+void canonicalSignature(const ComponentRegistry &registry, const MicroFlo::ComponentMeta &meta, char *out, size_t cap)
 {
     size_t pos = 0;
     auto put = [&](const char *s) {
@@ -1413,7 +1838,7 @@ void canonicalSignature(const MicroFlo::ComponentMeta &meta, char *out, size_t c
         put("}");
     }
     put("],\"type\":");
-    putStr(kindOf(meta));
+    putStr(kindOf(registry, meta));
     put("}");
     if (pos < cap) {
         out[pos] = '\0';
@@ -1492,12 +1917,12 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
         cputStr(meta->name);
         cput(": [");
         char sig[768];
-        canonicalSignature(*meta, sig, sizeof(sig));
+        canonicalSignature(registry_, *meta, sig, sizeof(sig));
         char hash[65];
         sha256Hex((const uint8_t *)sig, strlen(sig), hash);
         cputStr(hash);
         cput(", ");
-        cputStr(kindOf(*meta));
+        cputStr(kindOf(registry_, *meta));
         cput("]");
     }
     cput("}");
@@ -1528,12 +1953,12 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
         const MicroFlo::ComponentMeta *meta = registry_.at(idx[i]);
         w.putStr(meta->name, strlen(meta->name));
         char sig[768];
-        canonicalSignature(*meta, sig, sizeof(sig));
+        canonicalSignature(registry_, *meta, sig, sizeof(sig));
         char hash[65];
         sha256Hex((const uint8_t *)sig, strlen(sig), hash);
         w.putArrayHeader(2);
         w.putStr(hash, 64);
-        w.putStr(kindOf(*meta), strlen(kindOf(*meta)));
+        w.putStr(kindOf(registry_, *meta), strlen(kindOf(registry_, *meta)));
     }
     if (w.ok()) {
         // Over-MDU manifests ride the 0x33 carriage (§7)
@@ -1589,7 +2014,7 @@ void FbpRuntime::handleCompDetailReq(Peer &peer, MsgPack::Reader &args)
         w.putStr(nameBuf, len);
         w.putMapHeader(3);
         w.putStr("type", 4);
-        w.putStr(kindOf(*meta), strlen(kindOf(*meta)));
+        w.putStr(kindOf(registry_, *meta), strlen(kindOf(registry_, *meta)));
         w.putStr("in", 2);
         w.putArrayHeader((size_t)meta->inPortCount);
         for (int p = 0; p < meta->inPortCount; p++) {
@@ -1721,6 +2146,11 @@ void FbpRuntime::handleRunCtrl(Peer &peer, MsgPack::Reader &args)
     Plane *plane = resolvePlane(planeId, false, reason);
     if (!plane) {
         sendRejected(peer.id, Cmd::RUN_CTRL, planeId, reason, 0);
+        return;
+    }
+    if (plane->subgraph) {
+        // Lifecycle never targets subgraph planes — it follows the parent (§5)
+        sendRejected(peer.id, Cmd::RUN_CTRL, planeId, Reason::UNSUPPORTED, 0);
         return;
     }
 
@@ -1855,6 +2285,13 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
         sendRejected(peer.id, Cmd::PACKET_SEND, planeId, reason, 0);
         return;
     }
+    if (plane->subgraph) {
+        // Remote-subgraph packets are a deliberate protocol omission (§12,
+        // follow-on to 0x47); parent-plane injection rides the parent's
+        // exports, which re-target through instance boundaries
+        sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::UNSUPPORTED, 0);
+        return;
+    }
 
     // The port is an exported inport of the plane (main) or the fixture's
     // exported inport (ephemeral)
@@ -1871,20 +2308,11 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
         return;
     }
 
-    // Resolve the export to node+port and inject
+    // Resolve the export to node+port and inject; exports targeting a
+    // subgraph instance re-target through the instance boundary
     MicroFlo::NodeId tgt = 0;
-    for (MicroFlo::NodeId n = Network::firstNodeId; n < MICROFLO_MAX_NODES; n++) {
-        if (plane->nodeIds[n][0] && strcmp(plane->nodeIds[n], ex->node) == 0) {
-            tgt = n;
-            break;
-        }
-    }
-    if (!tgt) {
-        sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::UNKNOWN_TARGET, 0);
-        return;
-    }
-    const MicroFlo::PortId portIdx = plane->network->inPortIndex(tgt, ex->port);
-    if (portIdx < 0) {
+    MicroFlo::PortId portIdx = 0;
+    if (!resolveModelEndpoint(*plane, 0, ex->node, ex->port, false, tgt, portIdx)) {
         sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::UNKNOWN_TARGET, 0);
         return;
     }
@@ -1954,6 +2382,10 @@ void FbpRuntime::handleStreamOpen(Peer &peer, MsgPack::Reader &args)
     Plane *plane = resolvePlane(planeId, false, reason);
     if (!plane) {
         sendRejected(peer.id, Cmd::STREAM_OPEN, planeId, reason, 0);
+        return;
+    }
+    if (plane->subgraph) {
+        sendRejected(peer.id, Cmd::STREAM_OPEN, planeId, Reason::UNSUPPORTED, 0);
         return;
     }
 
@@ -2036,6 +2468,10 @@ void FbpRuntime::handleStreamEot(Peer &peer, MsgPack::Reader &args)
         sendRejected(peer.id, Cmd::STREAM_EOT, planeId, reason, 0);
         return;
     }
+    if (plane->subgraph) {
+        sendRejected(peer.id, Cmd::STREAM_EOT, planeId, Reason::UNSUPPORTED, 0);
+        return;
+    }
     for (int i = 0; i < MICROFLO_MAX_STREAMS; i++) {
         if (streams_[i].used && streams_[i].planeIdx == (int)(plane - planes_)
                 && strcmp(streams_[i].port, port) == 0) {
@@ -2078,17 +2514,82 @@ void FbpRuntime::handleGetStatus(Peer &peer)
 // ---------------------------------------------------------------------------
 // telemetry plumbing
 
+// One DATA event per model edge from this outport; a send with no model
+// edges (unconnected, or crossing the instance boundary outward) emits once
+// with a nil target on the owning plane
+void FbpRuntime::emitDataEvents(Plane &plane, const char *modelId, const char *portName,
+                                const Packet &pkg, bool nilFallback)
+{
+    bool emitted = false;
+    for (int i = 0; i < plane.model->liveEdgeCount(); i++) {
+        const ModelEdge *e = plane.model->liveEdgeAt(i);
+        if (strcmp(e->fromNode, modelId) != 0 || strcmp(e->fromPort, portName) != 0) {
+            continue;
+        }
+        if (impl_->eventCount >= MICROFLO_TELEMETRY_EVENTS) {
+            break;
+        }
+        Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
+        ev.type = EventType::DATA;
+        ev.plane = &plane;
+        strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
+        strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
+        strncpy(ev.tgtNode, e->toNode, MICROFLO_MAX_NODE_NAME);
+        strncpy(ev.tgtPort, e->toPort, MICROFLO_MAX_PORT_NAME);
+        ev.hasTgt = true;
+        ev.pkt = pkg;
+        emitted = true;
+    }
+    if (!emitted && nilFallback && impl_->eventCount < MICROFLO_TELEMETRY_EVENTS) {
+        Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
+        ev.type = EventType::DATA;
+        ev.plane = &plane;
+        strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
+        strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
+        ev.hasTgt = false;
+        ev.pkt = pkg;
+    }
+}
+
+// The plane whose model a send belongs to: subgraph children live in their
+// root plane's network, so the active plane resolves through the plane tree
+FbpRuntime::Plane *FbpRuntime::owningPlaneOf(const Component &sender)
+{
+    Plane *active = impl_->activePlane;
+    if (!active) {
+        return 0;
+    }
+    if (sender.id() < Network::firstNodeId || sender.id() >= MICROFLO_MAX_NODES) {
+        return active;
+    }
+    for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
+        const Plane &p = planes_[i];
+        // Children are only ever sent from the network their plane is a
+        // view over (never during that network's tick from another plane's
+        // expansion), so the network pointer disambiguates planes that
+        // reuse node id ranges
+        if (p.used && p.subgraph && p.network == active->network
+                && p.nodeIds[sender.id()][0]) {
+            return &planes_[i];
+        }
+    }
+    return active;
+}
+
 void FbpRuntime::packetSent(const Message &m, const Component *sender, MicroFlo::PortId senderPort)
 {
     if (!sender || !impl_->activePlane || senderPort < 0) {
         return;
     }
-    Plane &plane = *impl_->activePlane;
-    const char *modelId = modelIdOf(plane, sender->id());
+    Plane *plane = owningPlaneOf(*sender);
+    if (!plane) {
+        return;
+    }
+    const char *modelId = modelIdOf(*plane, sender->id());
     if (!modelId[0]) {
         return;
     }
-    const ModelNode *node = plane.model->findNode(modelId);
+    const ModelNode *node = plane->model->findNode(modelId);
     if (!node) {
         return;
     }
@@ -2098,37 +2599,36 @@ void FbpRuntime::packetSent(const Message &m, const Component *sender, MicroFlo:
     }
     const char *portName = meta->ports[meta->inPortCount + senderPort].name;
 
-    // One DATA event per edge from this outport; unconnected outports emit
-    // with a nil target
-    bool emitted = false;
-    if (impl_->eventCount < MICROFLO_TELEMETRY_EVENTS) {
-        for (int i = 0; i < plane.model->liveEdgeCount(); i++) {
-            const ModelEdge *e = plane.model->liveEdgeAt(i);
-            if (strcmp(e->fromNode, modelId) != 0 || strcmp(e->fromPort, portName) != 0) {
-                continue;
-            }
-            if (impl_->eventCount >= MICROFLO_TELEMETRY_EVENTS) {
+    emitDataEvents(*plane, modelId, portName, m.pkg, true);
+
+    // Effective-plane attribution walks outward: when the emitting physical
+    // port is the instance's exported outport, the packet also belongs to
+    // the parent plane's edges from that instance port (and onward, for
+    // nested instances)
+    Plane *cur = plane;
+    while (cur->subgraph) {
+        const MicroFlo::SubgraphDef *def = registry_.findSubgraph(cur->component);
+        if (!def) {
+            break;
+        }
+        bool wired = false;
+        for (uint8_t i = def->inPortCount;
+                i < (uint8_t)(def->inPortCount + def->outPortCount)
+                    && i < cur->portWireCount; i++) {
+            const SubgraphPortWire &wire = cur->portWires[i];
+            if (wire.node == sender->id() && wire.port == senderPort) {
+                if (cur->parentPlaneIdx < 0 || cur->parentPlaneIdx >= planeCount_) {
+                    break;
+                }
+                Plane &parent = planes_[cur->parentPlaneIdx];
+                emitDataEvents(parent, cur->instanceLeaf, def->ports[i].name, m.pkg, false);
+                cur = &parent;
+                wired = true;
                 break;
             }
-            Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
-            ev.type = EventType::DATA;
-            ev.plane = impl_->activePlane;
-            strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
-            strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
-            strncpy(ev.tgtNode, e->toNode, MICROFLO_MAX_NODE_NAME);
-            strncpy(ev.tgtPort, e->toPort, MICROFLO_MAX_PORT_NAME);
-            ev.hasTgt = true;
-            ev.pkt = m.pkg;
-            emitted = true;
         }
-        if (!emitted) {
-            Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
-            ev.type = EventType::DATA;
-            ev.plane = impl_->activePlane;
-            strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
-            strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
-            ev.hasTgt = false;
-            ev.pkt = m.pkg;
+        if (!wired) {
+            break;
         }
     }
 }

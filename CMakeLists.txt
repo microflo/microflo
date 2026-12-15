@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.15)
-project(MicroFlo LANGUAGES C CXX VERSION 2.0.0-alpha.1)
+# Version carrier bumped in lockstep by scripts/release.sh alongside
+# library.json and version.hpp. project(VERSION) accepts numeric components
+# only, so pre-release identifiers cannot ride it: the numeric part is
+# derived for the project() declaration and the full semver stays compiled
+# into the FBP runtime handshake through version.hpp.
+set(MICROFLO_VERSION_SEMVER "2.0.0-alpha.1")
+string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" MICROFLO_VERSION_NUMERIC "${MICROFLO_VERSION_SEMVER}")
+project(MicroFlo LANGUAGES C CXX VERSION ${MICROFLO_VERSION_NUMERIC})
 
 # -----------------------------------------------------------------------------
 # Defaults

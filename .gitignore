@@ -1,4 +1,5 @@
 build
+build-asan
 .pio/
 .DS_Store
 *~

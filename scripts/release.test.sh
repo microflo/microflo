@@ -82,7 +82,8 @@ make_fixture() {
     mkdir -p "$dir/src/microflo"
     cat >"$dir/CMakeLists.txt" <<EOF
 cmake_minimum_required(VERSION 3.15)
-project(Fixture LANGUAGES C CXX VERSION $v)
+set(MICROFLO_VERSION_SEMVER "$v")
+project(Fixture LANGUAGES C CXX VERSION ${v%%-*})
 EOF
     cat >"$dir/library.json" <<EOF
 {
@@ -135,7 +136,7 @@ fi
 # --- broken lockstep --------------------------------------------------------
 d=$tmp/lockstep
 make_fixture "$d"
-sed -i 's/VERSION 1\.2\.3/VERSION 1.2.9/' "$d/CMakeLists.txt"
+sed -i 's/MICROFLO_VERSION_SEMVER "1\.2\.3"/MICROFLO_VERSION_SEMVER "1.2.9"/' "$d/CMakeLists.txt"
 out=$(run_release "$d" 1.2.4)
 if [ $? -eq 0 ]; then notok "broken lockstep accepted"; else
     assert_contains "$out" "lockstep broken" "lockstep mismatch fails loudly"
@@ -155,7 +156,7 @@ else
     assert_contains "$out" "git tag 1.2.4" "dry-run prints the tag follow-up"
     assert_contains "$out" "pio pkg publish" "dry-run prints the publish follow-up"
     assert_file_contains "$d/library.json" '"version": "1.2.3",' "dry-run leaves library.json"
-    assert_file_contains "$d/CMakeLists.txt" "VERSION 1.2.3" "dry-run leaves CMakeLists.txt"
+    assert_file_contains "$d/CMakeLists.txt" 'MICROFLO_VERSION_SEMVER "1.2.3"' "dry-run leaves CMakeLists.txt"
     assert_file_contains "$d/src/microflo/version.hpp" 'MICROFLO_VERSION "1.2.3"' "dry-run leaves the version header"
     assert_file_contains "$d/CHANGELOG.md" "## [Unreleased]" "dry-run leaves the changelog"
     if [ -f "$d/RELEASE_NOTES.md" ]; then
@@ -173,7 +174,8 @@ if [ $? -ne 0 ]; then
     notok "full release run failed" "$out"
 else
     assert_file_contains "$d/library.json" '"version": "1.2.4",' "library.json bumped, tab + comma kept"
-    assert_file_contains "$d/CMakeLists.txt" "VERSION 1.2.4)" "CMakeLists.txt project() bumped"
+    assert_file_contains "$d/CMakeLists.txt" 'MICROFLO_VERSION_SEMVER "1.2.4"' "CMakeLists.txt version carrier bumped"
+    assert_file_contains "$d/CMakeLists.txt" 'project(Fixture LANGUAGES C CXX VERSION 1.2.3)' "CMakeLists numeric project() line untouched"
     assert_file_contains "$d/CMakeLists.txt" "cmake_minimum_required(VERSION 3.15)" "CMakeLists minimum required untouched"
     assert_file_contains "$d/src/microflo/version.hpp" 'MICROFLO_VERSION "1.2.4"' "version header bumped"
     assert_file_contains "$d/CHANGELOG.md" "## [1.2.4] - 2026-01-02" "changelog stamped"

@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+* Subgraph support, reimplemented on the 2.0 engine — graphs as components. Subgraph definitions register at boot with their FBP JSON (`GraphLoader::registerSubgraph`) — authored in `.fbp`, now the recorded preferred graph format, and registered from the compiled FBP JSON artifact — and the exported-port metadata (names, wire types, latch/trigger dispositions derived from the wired child component ports) is parsed into the component registry, so graph validation and the FBP 2.0 component catalog treat a subgraph like any other component, with the catalog reporting kind `subgraph`. The GraphLoader expands subgraph nodes recursively into the same flat network (bounded by `MICROFLO_MAX_SUBGRAPHS`/`MICROFLO_MAX_SUBGRAPH_INSTANCES`/`MICROFLO_MAX_SUBGRAPH_DEPTH`; definition cycles are reported as load errors), re-targeting parent-graph edges, IIPs, exports and packet injection through the instance's exported ports — no second message queue or tick loop per instance. The FBP 2.0 runtime serves the subgraph-plane surface per protocol §5: one runtime-minted `sg/<parent>/<node_id>` plane per live instance, reconciled at every rebuild so the tree follows the component's presence in the graph (instances appearing mint planes, instances disappearing — or a dropped ephemeral plane — remove them); `0x16` lists the tree, `0x10` sync serves the definition's canonical model read-only over the regular baseline Resource path, ops and lifecycle commands addressed to a subgraph plane answer `0x17` (definitions are runtime-owned; lifecycle follows the parent; drops are refused), and telemetry uses effective-plane attribution — a packet sent inside an instance is attributed to the instance's plane, and additionally to each ancestor plane whose model edge carries it across the boundary. Engine- and protocol-level unit tests cover registration, expansion (including nesting), plane-tree reconciliation, command guards, listing, sync, boundary injection and attribution.
+* `cmake`: the version carrier moves to a `MICROFLO_VERSION_SEMVER` `set()` line so pre-release ids (e.g. `2.0.0-alpha.1`) configure again — `project(VERSION)` only accepts numeric components, and the release tooling bumps the carrier in lockstep with library.json and version.hpp (`scripts/release.sh` readers/bumpers updated; fixture smoketest covers the new shape).
+
+### Changed
+
+* `Network::addNode(componentId)` on a registered subgraph answers `ErrorInvalidArgument` (subgraphs have no runtime instance; expansion is the graph loader's job) instead of the misleading `ErrorUnknownComponent`.
+
 ## [2.0.0-alpha.1] - 2026-12-16
 
 Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernization.md`. Breaking changes vs 0.6.x.
