@@ -6,6 +6,8 @@ Work towards MicroFlo 2.0.0 — the modernization described in `doc/modernizatio
 
 ### Added
 
+* Release automation in the dacar/rrcp family style, in POSIX sh (no JS tooling): `make release V=x.y.z[-pre]` (scripts/release.sh) preflights semver + manifest lockstep + clean tree + untaken tag, runs `make test`, bumps library.json, CMakeLists.txt and the new MICROFLO_VERSION header in lockstep (targeted text edits — library.json keeps its tab formatting), stamps the `## [Unreleased]` changelog heading, writes RELEASE_NOTES.md as a paste buffer, and makes one `Release <version>` commit; tagging, pushing, the GitHub release (with `--prerelease` for pre-release identifiers) and `pio pkg publish` stay manual, printed as follow-ups. `make publish`/`publish-dry` wrap `pio pkg publish`. Smoketested by `make test-release` (scripts/release.test.sh) against a fixture repo: dry-run no-mutation, all bumps, the stamp, the notes extraction, the commit, and the failure paths.
+* `src/microflo/version.hpp`: a committed `MICROFLO_VERSION` define compiled into both build systems — the single source of truth announced by the FBP 2.0 runtime handshake (AUTH_RESPONSE `version` field), replacing the hardcoded `"2.0.0"` literal that would have drifted from the manifests. Also a top-level `Makefile` (build/test/clean/test-release/release/publish targets).
 * A .fbp → FBP JSON parser implemented as a MicroFlo graph itself
   (`graphs/fbpparse.fbp`, ~115 nodes): a line queue feeds a line classifier,
   export/default lines build the registers, connection chains are split into
