@@ -21,6 +21,7 @@
 
 #include "microflo/graphloader.hpp"
 #include "microflo/msgpack.hpp"
+#include "microflo/version.hpp"
 
 #include <SHA256.h>
 #include <ArduinoJson.h>
@@ -494,7 +495,7 @@ void FbpRuntime::sendHandshake(Peer &peer)
     w.putStr("label", 5);
     w.putStr(nodeName_, strlen(nodeName_));
     w.putStr("version", 7);
-    w.putStr("2.0.0", 5);
+    w.putStr(MICROFLO_VERSION, strlen(MICROFLO_VERSION));
     w.putStr("planes", 6);
     w.putStr("ephemeral", 9);
     w.putStr("value_model", 11);
