@@ -441,7 +441,8 @@ void testSubgraphPlaneCommandGuards(void) {
     });
     TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
 
-    // 0x10 sync: the read-only surface arrives with the protocol work
+    // 0x10 sync: served read-only — a stale epoch answers 0x12 naming the
+    // plane (the baseline rides the regular resource path, not a sentinel)
     h.transport.reset();
     h.send(1, [&](MsgPack::Writer &w) {
         w.putArrayHeader(4);
@@ -451,7 +452,16 @@ void testSubgraphPlaneCommandGuards(void) {
         w.putMapHeader(0);
         return w.ok();
     });
-    TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x12, v);
+        const char *str = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(str, len));
+        TEST_ASSERT_EQUAL_MEMORY(planeId, str, strlen(planeId));
+    }
 
     // 0x15 drop: subgraph planes follow the graph, never a lifecycle command
     h.transport.reset();
@@ -549,6 +559,223 @@ void testSubgraphDescendantsDropWithEphemeral(void) {
     });
     TEST_ASSERT_EQUAL_INT(1, h.transport.count); // the 0x15 ack
     TEST_ASSERT_EQUAL_INT(0, h.runtime->subgraphPlaneCount());
+}
+
+// Walks every flowtrace chunk, invoking the callback per DATA event with
+// (planeId, srcNode, srcPort, tgtNode, tgtPort, value)
+template <typename FN>
+static void forEachDataEvent(TestHarness &h, FN fn) {
+    for (int i = 0; i < h.transport.count; i++) {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[i]);
+        int32_t op = -1;
+        r.readInt(op);
+        if (op != 0x32) continue;
+        { int32_t unused = 0; r.readInt(unused); } // sub id
+        const char *str = 0;
+        size_t len = 0;
+        char planeId[MICROFLO_MAX_NODE_NAME + 1] = { 0 };
+        bool hasPlane = false;
+        if (r.peek() == MsgPack::Type::Str) {
+            TEST_ASSERT_TRUE(r.readStr(str, len));
+            memcpy(planeId, str, len);
+            hasPlane = true;
+        } else {
+            TEST_ASSERT_TRUE(r.readNil());
+        }
+        (void)hasPlane;
+        { int32_t unused = 0; r.readInt(unused); } // timestamp
+        size_t events = 0;
+        TEST_ASSERT_TRUE(r.readArrayHeader(events));
+        for (size_t e = 0; e < events; e++) {
+            size_t fields = 0;
+            TEST_ASSERT_TRUE(r.readArrayHeader(fields));
+            int32_t delta = 0, type = 0;
+            TEST_ASSERT_TRUE(r.readInt(delta));
+            TEST_ASSERT_TRUE(r.readInt(type));
+            if (type != 0x01) {
+                r.skip();
+                continue;
+            }
+            size_t env = 0;
+            TEST_ASSERT_TRUE(r.readArrayHeader(env));
+            TEST_ASSERT_EQUAL_UINT32(3, env);
+            char srcNode[MICROFLO_MAX_NODE_NAME + 1] = { 0 };
+            char srcPort[MICROFLO_MAX_PORT_NAME + 1] = { 0 };
+            char tgtNode[MICROFLO_MAX_NODE_NAME + 1] = { 0 };
+            char tgtPort[MICROFLO_MAX_PORT_NAME + 1] = { 0 };
+            size_t ref = 0;
+            TEST_ASSERT_TRUE(r.readArrayHeader(ref));
+            TEST_ASSERT_TRUE(r.readStr(str, len));
+            memcpy(srcNode, str, len);
+            TEST_ASSERT_TRUE(r.readStr(str, len));
+            memcpy(srcPort, str, len);
+            if (r.peek() == MsgPack::Type::Nil) {
+                TEST_ASSERT_TRUE(r.readNil());
+            } else {
+                TEST_ASSERT_TRUE(r.readArrayHeader(ref));
+                TEST_ASSERT_TRUE(r.readStr(str, len));
+                memcpy(tgtNode, str, len);
+                TEST_ASSERT_TRUE(r.readStr(str, len));
+                memcpy(tgtPort, str, len);
+            }
+            fn(planeId, srcNode, srcPort, tgtNode, tgtPort);
+        }
+    }
+}
+
+void testSubgraphPlaneListing(void) {
+    TestHarness h;
+    Packet err;
+    TEST_ASSERT_TRUE(registerSubgraph(h.registry, "subgraph/AddConst", "", ADDCONST_DEF, strlen(ADDCONST_DEF), err));
+    const char *graph = "{\"processes\": {\"inst\": {\"component\": \"subgraph/AddConst\"}}}";
+    TEST_ASSERT_TRUE(h.runtime->loadMainGraph(graph, strlen(graph)));
+    h.connect(1);
+
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(1);
+        w.putInt(0x16);
+        return w.ok();
+    });
+    // [0x16, [[plane_id, kind, parent_plane, node_id, component, name], ...]]
+    bool sawMain = false;
+    bool sawSubgraph = false;
+    MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+    int32_t v = 0;
+    r.readInt(v);
+    TEST_ASSERT_EQUAL_INT32(0x16, v);
+    size_t planes = 0;
+    TEST_ASSERT_TRUE(r.readArrayHeader(planes));
+    TEST_ASSERT_EQUAL_UINT32(2, planes); // main + the instance
+    for (size_t p = 0; p < planes; p++) {
+        size_t fields = 0;
+        TEST_ASSERT_TRUE(r.readArrayHeader(fields));
+        TEST_ASSERT_EQUAL_UINT32(6, fields);
+        const char *str = 0;
+        size_t len = 0;
+        char id[MICROFLO_MAX_NODE_NAME + 1] = { 0 };
+        if (r.peek() == MsgPack::Type::Str) {
+            TEST_ASSERT_TRUE(r.readStr(str, len));
+            memcpy(id, str, len);
+        } else {
+            TEST_ASSERT_TRUE(r.readNil());
+        }
+        char kind[16] = { 0 };
+        TEST_ASSERT_TRUE(r.readStr(str, len));
+        memcpy(kind, str, len);
+        if (strcmp(kind, "main") == 0) {
+            sawMain = true;
+            TEST_ASSERT_TRUE(r.readNil()); // parent
+            TEST_ASSERT_TRUE(r.readNil()); // node id
+            TEST_ASSERT_TRUE(r.readNil()); // component
+            TEST_ASSERT_TRUE(r.readNil()); // name
+        } else {
+            TEST_ASSERT_EQUAL_MEMORY("subgraph", kind, 8);
+            TEST_ASSERT_EQUAL_MEMORY("sg/main/inst", id, 11);
+            sawSubgraph = true;
+            TEST_ASSERT_TRUE(r.readStr(str, len));
+            TEST_ASSERT_EQUAL_MEMORY("main", str, 4); // parent plane
+            TEST_ASSERT_TRUE(r.readStr(str, len));
+            TEST_ASSERT_EQUAL_MEMORY("inst", str, 4); // node id
+            TEST_ASSERT_TRUE(r.readStr(str, len));
+            TEST_ASSERT_EQUAL_MEMORY("subgraph/AddConst", str, 16); // component
+            TEST_ASSERT_TRUE(r.readNil()); // name
+        }
+    }
+    TEST_ASSERT_TRUE(sawMain && sawSubgraph);
+}
+
+void testSubgraphTelemetryAttribution(void) {
+    TestHarness h;
+    Packet err;
+    TEST_ASSERT_TRUE(registerSubgraph(h.registry, "subgraph/AddConst", "", ADDCONST_DEF, strlen(ADDCONST_DEF), err));
+    // Instance feeding a flow/Once: the boundary edge lives in the main
+    // plane's model, the add's emission in the subgraph plane's
+    const char *graph =
+        "{"
+        "\"processes\": {"
+        "  \"inst\": {\"component\": \"subgraph/AddConst\"},"
+        "  \"out\": {\"component\": \"flow/Once\"}"
+        "},"
+        "\"connections\": ["
+        "  {\"src\": {\"process\": \"inst\", \"port\": \"sum\"},"
+        "   \"tgt\": {\"process\": \"out\", \"port\": \"in\"}}"
+        "],"
+        "\"inports\": {"
+        "  \"kick\": {\"process\": \"inst\", \"port\": \"a\"},"
+        "  \"b\": {\"process\": \"inst\", \"port\": \"b\"}"
+        "}"
+        "}";
+    TEST_ASSERT_TRUE(h.runtime->loadMainGraph(graph, strlen(graph)));
+    TEST_ASSERT_EQUAL_INT(1, h.runtime->subgraphPlaneCount());
+    h.connect(1);
+
+    // Sync (stale), subscribe, start
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x10);
+        w.putNil();
+        w.putStr("unknown", 7);
+        w.putMapHeader(1);
+        w.putStr("cli", 3);
+        w.putInt(1);
+        return w.ok();
+    });
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(5);
+        w.putInt(0x30);
+        w.putInt(1);
+        w.putNil();
+        w.putNil();
+        w.putInt(0);
+        return w.ok();
+    });
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(3);
+        w.putInt(0x40);
+        w.putInt(0x04); // Start
+        w.putNil();
+        return w.ok();
+    });
+
+    // IIP through the instance boundary: 3 rides into the child's latch b.
+    // (IIPs landed at load; inject the trigger instead via 0x47 with an int
+    // payload of 4 on the instance's "a" trigger port)
+    h.transport.reset();
+    h.send(1, [](MsgPack::Writer &w) {
+        w.putArrayHeader(4);
+        w.putInt(0x47);
+        w.putNil();
+        w.putStr("kick", 4);
+        w.putInt(4);
+        return w.ok();
+    });
+    h.runtime->poll();
+    h.runtime->poll();
+    h.runtime->poll();
+
+    // The add's emission is attributed to the subgraph plane (nil target:
+    // the def's outport crosses the boundary, it has no internal edges)
+    bool sawSubgraphEvent = false;
+    bool sawBoundaryEvent = false;
+    int boundaryEvents = 0;
+    forEachDataEvent(h, [&](const char *planeId, const char *srcNode, const char *srcPort,
+                            const char *tgtNode, const char *tgtPort) {
+        if (strcmp(planeId, "sg/main/inst") == 0
+                && strcmp(srcNode, "add") == 0 && strcmp(srcPort, "out") == 0
+                && tgtNode[0] == '\0') {
+            sawSubgraphEvent = true;
+        }
+        if (planeId[0] == '\0'
+                && strcmp(srcNode, "inst") == 0 && strcmp(srcPort, "sum") == 0
+                && strcmp(tgtNode, "out") == 0 && strcmp(tgtPort, "in") == 0) {
+            sawBoundaryEvent = true;
+            boundaryEvents++;
+        }
+    });
+    TEST_ASSERT_TRUE(sawSubgraphEvent);
+    TEST_ASSERT_TRUE(sawBoundaryEvent);
+    TEST_ASSERT_EQUAL_INT(1, boundaryEvents);
 }
 
 void testHandshakeOnLinkEstablished(void) {
@@ -1296,6 +1523,8 @@ int main(void) {
         RUN_TEST(testSubgraphPlaneRegistration);
         RUN_TEST(testSubgraphPlaneCommandGuards);
         RUN_TEST(testSubgraphDescendantsDropWithEphemeral);
+        RUN_TEST(testSubgraphPlaneListing);
+        RUN_TEST(testSubgraphTelemetryAttribution);
     if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "2"))
         RUN_TEST(testUnknownAndUnsupportedOpcodes);
     if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "3"))

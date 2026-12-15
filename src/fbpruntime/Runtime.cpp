@@ -1220,12 +1220,6 @@ void FbpRuntime::handleSyncReq(Peer &peer, MsgPack::Reader &args)
         sendRejected(peer.id, Cmd::CRDT_SYNC_REQ, planeId, reason, 0);
         return;
     }
-    if (plane->subgraph) {
-        // Subgraph plane sync is served read-only with the protocol surface
-        // work; the namespace resolves but sync answers UNSUPPORTED for now
-        sendRejected(peer.id, Cmd::CRDT_SYNC_REQ, planeId, Reason::UNSUPPORTED, 0);
-        return;
-    }
     if (!hasCapability(peer, Capability::GRAPH_READ)) {
         sendRejected(peer.id, Cmd::CRDT_SYNC_REQ, planeId, Reason::PERMISSION_DENIED, 0);
         return;
@@ -1730,9 +1724,12 @@ void FbpRuntime::handlePlaneList(Peer &peer)
         return;
     }
     // [0x16, [[plane_id, kind, parent_plane, node_id, component, name], ...]]
+    // Subgraph planes carry their tree position: the parent plane id ("main"
+    // standing in for the nil root), the instance node id, and the component
+    // that resolves the plane to its catalog definition (§5)
     int live = 0;
     for (int i = 0; i < planeCount_; i++) {
-        if (planes_[i].used && !planes_[i].subgraph) {
+        if (planes_[i].used) {
             live++;
         }
     }
@@ -1742,7 +1739,7 @@ void FbpRuntime::handlePlaneList(Peer &peer)
     w.putInt(Cmd::PLANE_LIST);
     w.putArrayHeader((size_t)live);
     for (int i = 0; i < planeCount_; i++) {
-        if (!planes_[i].used || planes_[i].subgraph) {
+        if (!planes_[i].used) {
             continue;
         }
         w.putArrayHeader(6);
@@ -1751,11 +1748,22 @@ void FbpRuntime::handlePlaneList(Peer &peer)
         } else {
             w.putNil();
         }
-        w.putStr(planes_[i].ephemeral ? "ephemeral" : "main",
-                 planes_[i].ephemeral ? 9 : 4);
-        w.putNil(); // parent_plane: subgraph planes deferred
-        w.putNil(); // node_id: n/a outside subgraphs
-        w.putNil(); // component_name: n/a outside subgraphs
+        if (planes_[i].subgraph) {
+            w.putStr("subgraph", 8);
+            const char *parent = (planes_[i].parentPlaneIdx >= 0
+                                  && planes_[i].parentPlaneIdx < planeCount_
+                                  && planes_[planes_[i].parentPlaneIdx].id[0])
+                ? planes_[planes_[i].parentPlaneIdx].id : "main";
+            w.putStr(parent, strlen(parent));
+            w.putStr(planes_[i].instanceLeaf, strlen(planes_[i].instanceLeaf));
+            w.putStr(planes_[i].component, strlen(planes_[i].component));
+        } else {
+            w.putStr(planes_[i].ephemeral ? "ephemeral" : "main",
+                     planes_[i].ephemeral ? 9 : 4);
+            w.putNil(); // parent_plane: ephemera are roots
+            w.putNil(); // node_id: n/a outside subgraphs
+            w.putNil(); // component_name: n/a outside subgraphs
+        }
         w.putNil(); // name
     }
     if (w.ok()) {
@@ -2294,20 +2302,11 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
         return;
     }
 
-    // Resolve the export to node+port and inject
+    // Resolve the export to node+port and inject; exports targeting a
+    // subgraph instance re-target through the instance boundary
     MicroFlo::NodeId tgt = 0;
-    for (MicroFlo::NodeId n = Network::firstNodeId; n < MICROFLO_MAX_NODES; n++) {
-        if (plane->nodeIds[n][0] && strcmp(plane->nodeIds[n], ex->node) == 0) {
-            tgt = n;
-            break;
-        }
-    }
-    if (!tgt) {
-        sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::UNKNOWN_TARGET, 0);
-        return;
-    }
-    const MicroFlo::PortId portIdx = plane->network->inPortIndex(tgt, ex->port);
-    if (portIdx < 0) {
+    MicroFlo::PortId portIdx = 0;
+    if (!resolveModelEndpoint(*plane, 0, ex->node, ex->port, false, tgt, portIdx)) {
         sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::UNKNOWN_TARGET, 0);
         return;
     }
@@ -2509,17 +2508,82 @@ void FbpRuntime::handleGetStatus(Peer &peer)
 // ---------------------------------------------------------------------------
 // telemetry plumbing
 
+// One DATA event per model edge from this outport; a send with no model
+// edges (unconnected, or crossing the instance boundary outward) emits once
+// with a nil target on the owning plane
+void FbpRuntime::emitDataEvents(Plane &plane, const char *modelId, const char *portName,
+                                const Packet &pkg, bool nilFallback)
+{
+    bool emitted = false;
+    for (int i = 0; i < plane.model->liveEdgeCount(); i++) {
+        const ModelEdge *e = plane.model->liveEdgeAt(i);
+        if (strcmp(e->fromNode, modelId) != 0 || strcmp(e->fromPort, portName) != 0) {
+            continue;
+        }
+        if (impl_->eventCount >= MICROFLO_TELEMETRY_EVENTS) {
+            break;
+        }
+        Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
+        ev.type = EventType::DATA;
+        ev.plane = &plane;
+        strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
+        strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
+        strncpy(ev.tgtNode, e->toNode, MICROFLO_MAX_NODE_NAME);
+        strncpy(ev.tgtPort, e->toPort, MICROFLO_MAX_PORT_NAME);
+        ev.hasTgt = true;
+        ev.pkt = pkg;
+        emitted = true;
+    }
+    if (!emitted && nilFallback && impl_->eventCount < MICROFLO_TELEMETRY_EVENTS) {
+        Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
+        ev.type = EventType::DATA;
+        ev.plane = &plane;
+        strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
+        strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
+        ev.hasTgt = false;
+        ev.pkt = pkg;
+    }
+}
+
+// The plane whose model a send belongs to: subgraph children live in their
+// root plane's network, so the active plane resolves through the plane tree
+FbpRuntime::Plane *FbpRuntime::owningPlaneOf(const Component &sender)
+{
+    Plane *active = impl_->activePlane;
+    if (!active) {
+        return 0;
+    }
+    if (sender.id() < Network::firstNodeId || sender.id() >= MICROFLO_MAX_NODES) {
+        return active;
+    }
+    for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
+        const Plane &p = planes_[i];
+        // Children are only ever sent from the network their plane is a
+        // view over (never during that network's tick from another plane's
+        // expansion), so the network pointer disambiguates planes that
+        // reuse node id ranges
+        if (p.used && p.subgraph && p.network == active->network
+                && p.nodeIds[sender.id()][0]) {
+            return &planes_[i];
+        }
+    }
+    return active;
+}
+
 void FbpRuntime::packetSent(const Message &m, const Component *sender, MicroFlo::PortId senderPort)
 {
     if (!sender || !impl_->activePlane || senderPort < 0) {
         return;
     }
-    Plane &plane = *impl_->activePlane;
-    const char *modelId = modelIdOf(plane, sender->id());
+    Plane *plane = owningPlaneOf(*sender);
+    if (!plane) {
+        return;
+    }
+    const char *modelId = modelIdOf(*plane, sender->id());
     if (!modelId[0]) {
         return;
     }
-    const ModelNode *node = plane.model->findNode(modelId);
+    const ModelNode *node = plane->model->findNode(modelId);
     if (!node) {
         return;
     }
@@ -2529,37 +2593,36 @@ void FbpRuntime::packetSent(const Message &m, const Component *sender, MicroFlo:
     }
     const char *portName = meta->ports[meta->inPortCount + senderPort].name;
 
-    // One DATA event per edge from this outport; unconnected outports emit
-    // with a nil target
-    bool emitted = false;
-    if (impl_->eventCount < MICROFLO_TELEMETRY_EVENTS) {
-        for (int i = 0; i < plane.model->liveEdgeCount(); i++) {
-            const ModelEdge *e = plane.model->liveEdgeAt(i);
-            if (strcmp(e->fromNode, modelId) != 0 || strcmp(e->fromPort, portName) != 0) {
-                continue;
-            }
-            if (impl_->eventCount >= MICROFLO_TELEMETRY_EVENTS) {
+    emitDataEvents(*plane, modelId, portName, m.pkg, true);
+
+    // Effective-plane attribution walks outward: when the emitting physical
+    // port is the instance's exported outport, the packet also belongs to
+    // the parent plane's edges from that instance port (and onward, for
+    // nested instances)
+    Plane *cur = plane;
+    while (cur->subgraph) {
+        const MicroFlo::SubgraphDef *def = registry_.findSubgraph(cur->component);
+        if (!def) {
+            break;
+        }
+        bool wired = false;
+        for (uint8_t i = def->inPortCount;
+                i < (uint8_t)(def->inPortCount + def->outPortCount)
+                    && i < cur->portWireCount; i++) {
+            const SubgraphPortWire &wire = cur->portWires[i];
+            if (wire.node == sender->id() && wire.port == senderPort) {
+                if (cur->parentPlaneIdx < 0 || cur->parentPlaneIdx >= planeCount_) {
+                    break;
+                }
+                Plane &parent = planes_[cur->parentPlaneIdx];
+                emitDataEvents(parent, cur->instanceLeaf, def->ports[i].name, m.pkg, false);
+                cur = &parent;
+                wired = true;
                 break;
             }
-            Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
-            ev.type = EventType::DATA;
-            ev.plane = impl_->activePlane;
-            strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
-            strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
-            strncpy(ev.tgtNode, e->toNode, MICROFLO_MAX_NODE_NAME);
-            strncpy(ev.tgtPort, e->toPort, MICROFLO_MAX_PORT_NAME);
-            ev.hasTgt = true;
-            ev.pkt = m.pkg;
-            emitted = true;
         }
-        if (!emitted) {
-            Impl::TelEvent &ev = impl_->events[impl_->eventCount++];
-            ev.type = EventType::DATA;
-            ev.plane = impl_->activePlane;
-            strncpy(ev.srcNode, modelId, MICROFLO_MAX_NODE_NAME);
-            strncpy(ev.srcPort, portName, MICROFLO_MAX_PORT_NAME);
-            ev.hasTgt = false;
-            ev.pkt = m.pkg;
+        if (!wired) {
+            break;
         }
     }
 }

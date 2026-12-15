@@ -418,6 +418,12 @@ private:
                     MicroFlo::PortId senderPort, const Packet &pkt);
     void recordLifecycle(uint8_t transition, Plane &plane);
     void flushTelemetry();
+    // Effective-plane attribution (§5): a send belongs to the subgraph
+    // plane whose instance contains the sender, and also to each ancestor
+    // plane whose model edge carries it across the instance boundary
+    void emitDataEvents(Plane &plane, const char *modelId, const char *portName,
+                        const Packet &pkg, bool nilFallback);
+    Plane *owningPlaneOf(const Component &sender);
 
     Peer *findPeer(uintptr_t id);
     bool hasCapability(const Peer &peer, uint8_t bit) const;
