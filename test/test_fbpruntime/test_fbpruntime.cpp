@@ -623,6 +623,85 @@ static void forEachDataEvent(TestHarness &h, FN fn) {
     }
 }
 
+void testSubgraphCatalogKind(void) {
+    TestHarness h;
+    Packet err;
+    TEST_ASSERT_TRUE(registerSubgraph(h.registry, "subgraph/AddConst", "", ADDCONST_DEF, strlen(ADDCONST_DEF), err));
+    h.connect(1);
+
+    // The detail reply reports the subgraph kind with its interface ports
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x23);
+        w.putArrayHeader(1);
+        w.putStr("subgraph/AddConst", 17);
+        return w.ok();
+    });
+    bool sawKind = false;
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x24, v);
+        size_t pairs = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+        TEST_ASSERT_EQUAL_UINT32(1, pairs);
+        const char *str = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(str, len));
+        TEST_ASSERT_EQUAL_MEMORY("subgraph/AddConst", str, 17);
+        TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+        for (size_t f = 0; f < pairs; f++) {
+            TEST_ASSERT_TRUE(r.readStr(str, len));
+            if (len == 4 && memcmp(str, "type", 4) == 0) {
+                TEST_ASSERT_TRUE(r.readStr(str, len));
+                TEST_ASSERT_EQUAL_MEMORY("subgraph", str, 8);
+                sawKind = true;
+            } else if (len == 2 && memcmp(str, "in", 2) == 0) {
+                size_t ports = 0;
+                TEST_ASSERT_TRUE(r.readArrayHeader(ports));
+                TEST_ASSERT_EQUAL_UINT32(2, ports);
+                for (size_t p = 0; p < ports; p++) r.skip();
+            } else if (len == 3 && memcmp(str, "out", 3) == 0) {
+                size_t ports = 0;
+                TEST_ASSERT_TRUE(r.readArrayHeader(ports));
+                TEST_ASSERT_EQUAL_UINT32(1, ports);
+                for (size_t p = 0; p < ports; p++) r.skip();
+            } else {
+                r.skip();
+            }
+        }
+    }
+    TEST_ASSERT_TRUE(sawKind);
+
+    // Elementary components stay elementary
+    h.transport.reset();
+    h.send(1, [&](MsgPack::Writer &w) {
+        w.putArrayHeader(2);
+        w.putInt(0x23);
+        w.putArrayHeader(1);
+        w.putStr("math/Add", 8);
+        return w.ok();
+    });
+    {
+        MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[0]);
+        int32_t v = 0;
+        r.readInt(v);
+        TEST_ASSERT_EQUAL_INT32(0x24, v);
+        size_t pairs = 0;
+        TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+        const char *str = 0;
+        size_t len = 0;
+        TEST_ASSERT_TRUE(r.readStr(str, len));
+        TEST_ASSERT_EQUAL_MEMORY("math/Add", str, 8);
+        TEST_ASSERT_TRUE(r.readMapHeader(pairs));
+        TEST_ASSERT_TRUE(r.readStr(str, len)); // "type"
+        TEST_ASSERT_TRUE(r.readStr(str, len));
+        TEST_ASSERT_EQUAL_MEMORY("elementary", str, 10);
+    }
+}
+
 void testSubgraphPlaneListing(void) {
     TestHarness h;
     Packet err;
@@ -1524,6 +1603,7 @@ int main(void) {
         RUN_TEST(testSubgraphPlaneCommandGuards);
         RUN_TEST(testSubgraphDescendantsDropWithEphemeral);
         RUN_TEST(testSubgraphPlaneListing);
+        RUN_TEST(testSubgraphCatalogKind);
         RUN_TEST(testSubgraphTelemetryAttribution);
     if (getenv("FBP_TEST_ONLY") == 0 || strstr(getenv("FBP_TEST_ONLY"), "2"))
         RUN_TEST(testUnknownAndUnsupportedOpcodes);

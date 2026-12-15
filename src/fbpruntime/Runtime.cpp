@@ -1778,10 +1778,16 @@ void FbpRuntime::handlePlaneList(Peer &peer)
 // Canonical signature serialization: deterministic JSON over the kind and
 // the full port field set. Cross-implementation byte stability is pinned
 // by the interop suite (doc/modernization.md §9). Keys sorted: in, out, type.
-const char *kindOf(const MicroFlo::ComponentMeta &meta)
+const char *kindOf(const ComponentRegistry &registry, const MicroFlo::ComponentMeta &meta)
 {
-    (void)meta;
-    return Kind::ELEMENTARY; // the built-in pure set is elementary
+    // Subgraphs are graphs wired as components (FBP 2.0 catalog §6); the
+    // built-in pure set is elementary. Identity check against the def's
+    // meta: ids are unique in the registry.
+    const MicroFlo::SubgraphDef *def = registry.findSubgraph(meta.name);
+    if (def && &def->meta == &meta) {
+        return Kind::SUBGRAPH;
+    }
+    return Kind::ELEMENTARY;
 }
 
 const char *wireTypeName(MicroFlo::WireType t)
@@ -1797,7 +1803,7 @@ const char *wireTypeName(MicroFlo::WireType t)
     return "any";
 }
 
-void canonicalSignature(const MicroFlo::ComponentMeta &meta, char *out, size_t cap)
+void canonicalSignature(const ComponentRegistry &registry, const MicroFlo::ComponentMeta &meta, char *out, size_t cap)
 {
     size_t pos = 0;
     auto put = [&](const char *s) {
@@ -1832,7 +1838,7 @@ void canonicalSignature(const MicroFlo::ComponentMeta &meta, char *out, size_t c
         put("}");
     }
     put("],\"type\":");
-    putStr(kindOf(meta));
+    putStr(kindOf(registry, meta));
     put("}");
     if (pos < cap) {
         out[pos] = '\0';
@@ -1911,12 +1917,12 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
         cputStr(meta->name);
         cput(": [");
         char sig[768];
-        canonicalSignature(*meta, sig, sizeof(sig));
+        canonicalSignature(registry_, *meta, sig, sizeof(sig));
         char hash[65];
         sha256Hex((const uint8_t *)sig, strlen(sig), hash);
         cputStr(hash);
         cput(", ");
-        cputStr(kindOf(*meta));
+        cputStr(kindOf(registry_, *meta));
         cput("]");
     }
     cput("}");
@@ -1947,12 +1953,12 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
         const MicroFlo::ComponentMeta *meta = registry_.at(idx[i]);
         w.putStr(meta->name, strlen(meta->name));
         char sig[768];
-        canonicalSignature(*meta, sig, sizeof(sig));
+        canonicalSignature(registry_, *meta, sig, sizeof(sig));
         char hash[65];
         sha256Hex((const uint8_t *)sig, strlen(sig), hash);
         w.putArrayHeader(2);
         w.putStr(hash, 64);
-        w.putStr(kindOf(*meta), strlen(kindOf(*meta)));
+        w.putStr(kindOf(registry_, *meta), strlen(kindOf(registry_, *meta)));
     }
     if (w.ok()) {
         // Over-MDU manifests ride the 0x33 carriage (§7)
@@ -2008,7 +2014,7 @@ void FbpRuntime::handleCompDetailReq(Peer &peer, MsgPack::Reader &args)
         w.putStr(nameBuf, len);
         w.putMapHeader(3);
         w.putStr("type", 4);
-        w.putStr(kindOf(*meta), strlen(kindOf(*meta)));
+        w.putStr(kindOf(registry_, *meta), strlen(kindOf(registry_, *meta)));
         w.putStr("in", 2);
         w.putArrayHeader((size_t)meta->inPortCount);
         for (int p = 0; p < meta->inPortCount; p++) {
