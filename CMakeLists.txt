@@ -108,7 +108,7 @@ target_include_directories(MicroFlo PUBLIC
 target_link_libraries(MicroFlo PUBLIC ArduinoJson MicroFloCrypto microReticulum)
 
 # Host (native) engine limits — mirrors platformio.ini [env:native]: the
-# .fbp parser graph (~115 nodes, ~270 edges; recparse2 ~520 nodes, ~900 edges, per-tick bursts over 250)
+# .fbp parser graph (~165 nodes, ~390 edges; recparse2 ~730 nodes, ~1240 edges, per-tick bursts over 250)
 # exceeds the embedded defaults. PUBLIC so every host target that links
 # MicroFlo (tests, examples, interop) shares the same engine layout.
 target_compile_definitions(MicroFlo PUBLIC

@@ -75,7 +75,9 @@ So the 3.1 KB manifest fails today not because Reticulum cannot carry it, but
 because neither stack's UDP/TCP interfaces participate in the negotiation
 that the RNS protocol already supports.
 
-## What MicroFlo did as a stopgap
+## What MicroFlo did as a stopgap (historical)
+
+Superseded: the Fix C status below records that the noflo side landed the `0x33` resource carriage, and MicroFlo removed the chunk envelopes and the reassembly wrappers. This section describes the interim stopgap only.
 
 `src/fbpruntime/RnsTransport.hpp` chunks oversized frames at the transport
 boundary: the encoded frame is split into 420-byte pieces, each sent as a

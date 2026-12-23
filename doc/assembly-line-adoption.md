@@ -1,10 +1,12 @@
 # Assembly Line adoption in MicroFlo — assessment
 
+Status: assessment record. The recparse compiler graph was later rebuilt on the record convention (items 1 and 2 of the plan); see `doc/assembly-message.md` and `graphs/recparse2.fbp`.
+
 An evaluation of the NoFlo Assembly Line pattern (`@noflo/assembly`, message-relay conventions: shared `errors` envelope, `relay()`/`processMessage()` hooks, fail-forward semantics, fork/merge for parallel branches, IP scoping, schema-guarded ports) for adoption in MicroFlo. Recorded before trying the pattern, after the recparse compiler-graph experience made the motivation concrete; revisit once the recparse graph works.
 
 ## Why the pattern resonates
 
-The recparse graph (`graphs/recparse.fbp`, in the fbpparse shape) spends roughly half of its ~200 nodes on pacing and error plumbing rather than parsing: kick `flow/Pipe` relays (the former kick `flow/ToBang`s), the gate patterns for every boolean decision (`Compare`/`StrEqual` emit bool packets, so each path needs open-latch/bang ordering), per-site error `flow/Const`s fanned into the error merge, and per-branch completion `flow/Merge` cascades. This is exactly the boilerplate the Assembly Line rationale lists: verbose component wiring, kitchen-sink error handling, hard-to-debug failure points. The fbpparse element records (`{"1".."7"}` from `text/Format`) are a positional poor-man's assembly message.
+The recparse graph as it was then (`graphs/recparse.fbp`, since removed from the repository) spent roughly half of its ~200 nodes on pacing and error plumbing rather than parsing: kick `flow/Pipe` relays (the former kick `flow/ToBang`s), the gate patterns for every boolean decision (`Compare`/`StrEqual` emit bool packets, so each path needs open-latch/bang ordering), per-site error `flow/Const`s fanned into the error merge, and per-branch completion `flow/Merge` cascades. This is exactly the boilerplate the Assembly Line rationale lists: verbose component wiring, kitchen-sink error handling, hard-to-debug failure points. The fbpparse element records (`{"1".."7"}` from `text/Format`) are a positional poor-man's assembly message.
 
 ## What maps to MicroFlo
 

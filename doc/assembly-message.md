@@ -42,4 +42,4 @@ One record circulates through the graph for the lifetime of the run:
 
 ## Reference implementation
 
-`graphs/recparse.fbp` is the pre-pattern version (state in latches, kick chains, ~540 nodes at the stage-2 WIP point); `graphs/recparse2.fbp` is the same contract on the assembly-message shape (the message cycle, 46 nodes for the topic-only milestone). Read recparse2 for the working idioms: the cycle wiring, the per-table record latches, the Topic branch (5 nodes: strip, set, set flag, relay, pump), and the EOF assembly reading the record through its own latch.
+`graphs/recparse2.fbp` is the reference implementation (the datasheet compiler on the assembly-message shape, 728 nodes and 1234 connections at the time of writing). The pre-pattern version (`graphs/recparse.fbp`, state in latches and kick chains) is removed from the repository; read its shape from the git history. Read recparse2 for the working idioms: the cycle wiring, the per-table record latches, the Topic branch (strip, set, set flag, relay, pump), and the EOF assembly reading the record through its own latch.

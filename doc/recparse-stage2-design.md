@@ -1,6 +1,8 @@
 # recparse stage 2 design — the datasheet compiler graph's Send/Expect machinery
 
-Status: design complete, implementation not started. Stage 1 (line loop,
+Status: historical. The repository dropped the pre-pattern recparse graph and rebuilt the datasheet compiler on the assembly-message pattern (`graphs/recparse2.fbp`, see `doc/assembly-message.md`). This document records the stage 2+ design of the abandoned graph, and the graph idioms below still apply to recparse2.
+
+Stage 1 (line loop,
 `%rec:`, `Topic:`, unknown-field tolerance, topic-only assembly) is committed
 and green in `graphs/recparse.fbp`. This document records the worked-out
 stage 2+ design so the build resumes from here.

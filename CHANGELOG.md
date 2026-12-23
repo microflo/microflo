@@ -9,6 +9,7 @@
 
 ### Changed
 
+* Documentation: the Arduino getting-started doc is replaced by an ESP32-S3 guide (`doc/esp32-getstarted.md`, PlatformIO library workflow: `pio run -e esp32s3`, firmware project with MicroFlo in `lib_deps`, IO backend + entry-point checklist); the README and `doc/bringup.md` drop the Arduino-board pointers (the Arduino framework remains the ESP32 build framework) and the documentation set was brought to the project style guide, with stale claims corrected (references to the removed `graphs/recparse.fbp` marked historical, recparse2/fbpparse graph sizes in build comments updated to the measured counts, the oversized-frames stopgap section marked superseded).
 * `Network::addNode(componentId)` on a registered subgraph answers `ErrorInvalidArgument` (subgraphs have no runtime instance; expansion is the graph loader's job) instead of the misleading `ErrorUnknownComponent`.
 
 ## [2.0.0-alpha.1] - 2026-12-16

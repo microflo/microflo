@@ -71,7 +71,7 @@ The `Packet` type moves from the 0.6.x union (bool/byte/long/float/pointer/error
 | --- | --- | --- |
 | Bang | tag only | stateless pulse |
 | Bool | `bool` | |
-| Int | `int32_t` | fixes the `long` parity bug (64-bit on Linux hosts); the former volvelle `Byte` type is dropped — bounded numeric ports are Int with an explicit range in the port contract (FBP Protocol's `guard` vocabulary: `min`/`max`, e.g. 0..255), checked as ERR_BAD_INPUT |
+| Int | `int32_t` | fixes the `long` parity bug (64-bit on Linux hosts); the former volvelle `Byte` type is dropped — bounded numeric ports are Int with an explicit range in the port contract (FBP Protocol's `guard` vocabulary: `min`/`max`, for example 0..255), checked as ERR_BAD_INPUT |
 | Str | fixed inline buffer, ≤ 255 bytes | static C++ slot, no allocation; the shared value-model contract caps Str at 255 B (uint8 length prefix); individual components may declare tighter caps (msg/GetStr field values are capped at 64 B per the shared suite) |
 | Bytes | fixed inline buffer, ≤ 512 bytes on the wire | components may hold up to 2048-byte slots at the mailbox boundary |
 | Brackets | start/end tags | retained for stream framing; the volvelle component set does not use them |
