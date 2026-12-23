@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — .fbp parser driver (native host tool).
+ * .fbp parser driver for MicroFlo 2.0 (native host tool).
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Runs the .fbp parser as a MicroFlo graph (graphs/fbpparse.fbp) on the
@@ -12,9 +12,9 @@
  * line loop to quiescence through the graph's internal feedback edges.
  *
  * Host-side authoring tool: the parser graph is a dataflow program of ~115
- * nodes; the firmware contract's 64/128/128 limits apply to device
+ * nodes. The firmware contract's 64/128/128 limits apply to device
  * deployments, not this native utility. Engine limits come from the PUBLIC
- * definitions on the MicroFlo library target (CMakeLists.txt) — this TU
+ * definitions on the MicroFlo library target (CMakeLists.txt). This TU
  * and the library must agree on the engine layout, as test_fbpparse does.
  */
 
@@ -271,7 +271,7 @@ int main(int argc, char **argv) {
     if (getenv("MF_EDGES")) {
         fprintf(stderr, "[edgetable]\n");
         for (int i = 0; i < 512; i++) {
-            // edge table is private; skip - use connections dump instead
+            // edge table is private. Use the connections dump instead
             break;
         }
     }

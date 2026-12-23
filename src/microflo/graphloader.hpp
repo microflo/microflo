@@ -3,14 +3,14 @@
  * MicroFlo may be freely distributed under the MIT license
  *
  * Runtime FBP JSON graph loader (doc/modernization.md §6.4).
- * Loads graphs as data — the canonical format produced by the fbp-graph
+ * Loads graphs as data, the canonical format produced by the fbp-graph
  * toolchain: { processes: { id: { component } }, connections: [ { src:
  * { process, port } | { data }, tgt: { process, port } } ], inports/
  * outports (exports) }. Graphs are data: bundles install without reflash.
  *
- * Loading clears and rebuilds the network (the §7.5 rebuild semantics);
- * all failures are reported as an error envelope, never a crash. JSON
- * parsing uses ArduinoJson at boot/setup time — the no-heap rule applies
+ * Loading clears and rebuilds the network (the §7.5 rebuild semantics).
+ * All failures are reported as an error envelope, never a crash. JSON
+ * parsing uses ArduinoJson at boot/setup time. The no-heap rule applies
  * to the packet data path, not one-shot graph loading.
  */
 
@@ -97,7 +97,7 @@ private:
 // Expands one subgraph instance into the network: recursively builds the
 // definition's graph (nodes, edges, IIPs) with the instance's child nodes
 // added to @network, recording every level's wiring into @out. @depth is
-// the recursion budget; exceeding it (definition cycles) is a load error.
+// the recursion budget. Exceeding it (definition cycles) is a load error.
 MicroFlo::Error expandSubgraph(Network &network, const ComponentRegistry &registry,
                                const MicroFlo::SubgraphDef &def,
                                const char *instancePath, int depth,
@@ -158,7 +158,7 @@ public:
     // graph). On failure the network is left cleared and out_error carries
     // the standard error envelope (source "graph"). Nodes whose component
     // is a registered subgraph are expanded recursively (graphs as
-    // components); the expansion wirings stay queryable afterwards.
+    // components). The expansion wirings stay queryable afterwards.
     MicroFlo::Error load(const char *json, size_t length, Packet &out_error);
 
     // Graph process name by node id, or 0. Available after a successful load.
@@ -167,7 +167,7 @@ public:
     MicroFlo::NodeId nodeCount() const { return nodeNames_.count > 0 ? nodeNames_.ids[nodeNames_.count - 1] : 0; }
 
     // Subgraph instances expanded by the last load (top-level instances
-    // only; nested levels are reachable through their wiring's children)
+    // only. Nested levels are reachable through their wiring's children)
     int instanceCount() const { return instanceCount_; }
     const SubgraphWiring &instanceWiring(int i) const { return instanceWirings_[i]; }
 

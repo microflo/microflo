@@ -6,10 +6,10 @@
  *  - Component ids are strings in "group/Name" form, camelCase-exact and
  *    identical to the NoFlo variant.
  *  - Port metadata (names, wire types, latch/trigger disposition) is
- *    declared in C++ next to the component class via a metadata table —
- *    the single source of truth, no codegen. It drives graph validation
- *    and the FBP 2.0 component registry.
- *  - Latch inports store incoming values without producing output; IIPs
+ *    declared in C++ next to the component class via a metadata table.
+ *    The table is the single source of truth, and no codegen runs. It
+ *    drives graph validation and the FBP 2.0 component registry.
+ *  - Latch inports store incoming values without producing output. IIPs
  *    target latch ports at network start. Trigger inports fire the
  *    component's action (volvelle components.md §1).
  *  - Registration is a static table compiled into the firmware: no
@@ -24,7 +24,7 @@
 namespace MicroFlo {
 
 // Wire type vocabulary of the component contract. "Any" ports accept
-// every wire-safe payload type (e.g. flow/Gate in/out).
+// every wire-safe payload type (for example flow/Gate in/out).
 enum class WireType : uint8_t {
     Bang,
     Bool,
@@ -46,7 +46,7 @@ enum class PortDisposition : uint8_t {
 struct PortMeta {
     const char *name;
     WireType wireType;
-    PortDisposition disposition; // meaningful for inports; outports are Trigger
+    PortDisposition disposition; // meaningful for inports. Outports are Trigger
 };
 
 struct ComponentMeta {
@@ -59,11 +59,11 @@ struct ComponentMeta {
 
 // Subgraph components: a graph definition wired as a component (FBP 2.0
 // catalog kind "subgraph"). Definitions are registered at boot with their
-// FBP JSON; the exported-port metadata is parsed at registration (see
+// FBP JSON. The exported-port metadata is parsed at registration (see
 // GraphLoader::registerSubgraph) and stored inline, so the registry,
 // graph validation and the catalog treat a subgraph like any other
 // component. The JSON is caller-owned (not copied): it must outlive the
-// registry, e.g. a static string or a buffer kept by the embedder.
+// registry, for example a static string or a buffer kept by the embedder.
 #ifndef MICROFLO_MAX_SUBGRAPHS
 #define MICROFLO_MAX_SUBGRAPHS 8
 #endif
@@ -118,7 +118,7 @@ public:
 
     // Registers a subgraph definition: reserves a slot that the graph
     // loader fills (registerSubgraph parses the graph JSON into it). The
-    // component is immediately findable by name; its metadata table
+    // component is immediately findable by name. Its metadata table
     // (exported ports) becomes valid once the loader filled the slot.
     MicroFlo::SubgraphDef *addSubgraph(const char *name);
 
@@ -170,7 +170,7 @@ public:
 
     // Outport index for send() (0-based among outports), or -1.
     // Searches only the outport range: inports and outports may share names
-    // (e.g. msg/SetField's record latch and record outport).
+    // (for example msg/SetField's record latch and record outport).
     MicroFlo::PortId outPortIndex(const char *name) const {
         for (int i = 0; i < meta_->outPortCount; i++) {
             if (MicroFlo::componentIdEquals(meta_->ports[meta_->inPortCount + i].name, name)) {
@@ -225,7 +225,7 @@ public:
         (void)in;
     }
 
-    // The latched value of a control port; defaultVal when never latched
+    // The latched value of a control port. defaultVal when never latched
     Packet latched(MicroFlo::PortId port, const Packet &defaultVal = Packet()) const {
         if (port < 0 || port >= IN_PORTS || !latched_[port]) {
             return defaultVal;

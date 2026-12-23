@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — FBP Protocol 2.0 runtime tests.
+ * FBP Protocol 2.0 runtime tests for MicroFlo 2.0.
  *
  * Exercises the opcode surface over a loopback transport (doc/modernization.md
  * §7): handshake, CRDT sync + ops with rebuild semantics, ephemeral fixture
@@ -280,7 +280,7 @@ void testClientStreams(void) {
         TEST_ASSERT_EQUAL(MsgPack::Type::Map, r.peek());
     }
 
-    // 6. Close the stream: no reply; reopening succeeds again
+    // 6. Close the stream: no reply. Reopening succeeds again
     h.transport.reset();
     h.send(1, [](MsgPack::Writer &w) {
         w.putArrayHeader(3);
@@ -364,7 +364,7 @@ const char *const ADDCONST_DEF =
     "}"
     "}";
 
-// Reads [0x17, cmd, plane_id, {reason: N}] — the rejection reason
+// Reads [0x17, cmd, plane_id, {reason: N}] and returns the rejection reason
 int rejectionReason(const LoopbackTransport::Sent &s, int *rejectedCmd = 0) {
     MsgPack::Reader r = LoopbackTransport::decode(s);
     int32_t v = 0;
@@ -441,7 +441,7 @@ void testSubgraphPlaneCommandGuards(void) {
     });
     TEST_ASSERT_EQUAL_INT(0x05, rejectionReason(h.transport.sent[h.transport.count - 1]));
 
-    // 0x10 sync: served read-only — a stale epoch answers 0x12 naming the
+    // 0x10 sync: served read-only. A stale epoch answers 0x12 naming the
     // plane (the baseline rides the regular resource path, not a sentinel)
     h.transport.reset();
     h.send(1, [&](MsgPack::Writer &w) {
@@ -818,7 +818,7 @@ void testSubgraphTelemetryAttribution(void) {
     });
 
     // IIP through the instance boundary: 3 rides into the child's latch b.
-    // (IIPs landed at load; inject the trigger instead via 0x47 with an int
+    // (IIPs landed at load. Inject the trigger instead via 0x47 with an int
     // payload of 4 on the instance's "a" trigger port)
     h.transport.reset();
     h.send(1, [](MsgPack::Writer &w) {
@@ -974,7 +974,7 @@ void testPlaneSyncAndOpRebuild(void) {
     });
     TEST_ASSERT_TRUE(h.transport.count >= 3);
     {
-        // sent[0] is the handshake; the stale-epoch reply and the baseline
+        // sent[0] is the handshake. The stale-epoch reply and the baseline
         // resource follow
         MsgPack::Reader r = LoopbackTransport::decode(h.transport.sent[1]);
         int32_t v = 0;
@@ -997,7 +997,7 @@ void testPlaneSyncAndOpRebuild(void) {
         TEST_ASSERT_EQUAL_MEMORY("{\"connections\":", h.transport.sent[2].data, 15);
     }
 
-    // Insert a node + edge + IIP via ops; the network rebuilds
+    // Insert a node + edge + IIP via ops. The network rebuilds
     h.transport.reset();
     h.send(1, [&](MsgPack::Writer &w) {
         TEST_ASSERT_TRUE(buildUpdate(w, 0, "cli", 1, 0x01, "count"));
@@ -1109,7 +1109,7 @@ void testPlaneSyncAndOpRebuild(void) {
             TEST_ASSERT_TRUE(r.readInt(type));
             if (type == 0x01) { // DATA
                 sawData = true;
-                // [src, tgt, value] — the chunk carries count's emission
+                // [src, tgt, value]. The chunk carries count's emission
                 // (tgt = out/in) and out's forwarded packet (tgt = nil)
                 size_t env = 0;
                 TEST_ASSERT_TRUE(r.readArrayHeader(env));
@@ -1156,7 +1156,7 @@ void testEphemeralFixturePlaneLifecycle(void) {
     TestHarness h;
     h.connect(1);
 
-    // First sync to an ephemeral plane materializes it; stale reply carries
+    // First sync to an ephemeral plane materializes it. The stale reply carries
     // the "ephemeral" sentinel and no baseline resource
     h.send(1, [](MsgPack::Writer &w) {
         w.putArrayHeader(4);

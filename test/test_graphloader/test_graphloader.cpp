@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — FBP JSON graph loader tests.
+ * FBP JSON graph loader tests for MicroFlo 2.0.
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Covers runtime graph loading (doc/modernization.md §6.4): valid graphs
@@ -118,7 +118,7 @@ void testValidGraphLoadsAndRuns(void) {
 
     TEST_ASSERT_EQUAL(0, h.network.start());
     // Trigger the math node through its exported inport: IIPs landed on the
-    // latch ports at load time; a bang on the trigger computes and forwards
+    // latch ports at load time. A bang on the trigger computes and forwards
     const int kick = h.network.exports().find("kick");
     TEST_ASSERT_TRUE(kick >= 0);
     TEST_ASSERT_EQUAL(0, h.network.sendMessageTo(
@@ -220,7 +220,7 @@ void testIipNullIsBang(void) {
     const char *graph =
         "{\"processes\": {\"s\": {\"component\": \"test/Sink\"}},"
         "\"connections\": []}";
-    // A null IIP needs a latch inport; test/Sink has none, so verify the
+    // A null IIP needs a latch inport. test/Sink has none, so verify the
     // bang conversion at the Packet level instead via an edge-free graph.
     // Here: null data on a latch port of the math component.
     const char *graph2 =
@@ -454,7 +454,7 @@ void testSubgraphRegistration(void) {
     TEST_ASSERT_EQUAL(MicroFlo::WireType::Int, meta->ports[2].wireType);
 
     // Registration failures: parse errors, unknown export targets,
-    // duplicates; a failed registration leaves nothing behind
+    // duplicates. A failed registration leaves nothing behind
     TEST_ASSERT_FALSE(registerSubgraph(h.registry, "subgraph/Broken", "", "{nope", 5, err));
     TEST_ASSERT_EQUAL(1, h.registry.subgraphCount());
     const char *badExport =
@@ -497,7 +497,7 @@ void testSubgraphExpandsAndRuns(void) {
     TEST_ASSERT_EQUAL(w.children[0].id, h.network.exports().at(result).node);
 
     // Runtime behavior: IIP 21 rode through the instance into the child's
-    // latch; a bang on the exported trigger computes 21*2 and the retargeted
+    // latch. A bang on the exported trigger computes 21*2 and the retargeted
     // edge delivers it to the sink (the second top-level node, id 2)
     Network::deliveryTrace = &recordDelivery;
     TEST_ASSERT_EQUAL(0, h.network.start());

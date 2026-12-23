@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — Packet unit tests.
+ * MicroFlo 2.0 packet unit tests.
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Exercises the 2.0 value model (doc/modernization.md §6.1): the five
@@ -70,7 +70,7 @@ void testStrPacket(void) {
 }
 
 void testStrPacketUtf8Boundary(void) {
-	// 255-byte cap; fill with 2-byte sequences (e.g. 0xC3 0xA5 = å). The
+	// 255-byte cap. Fill with 2-byte sequences (for example 0xC3 0xA5 = å). The
 	// truncation must never split a code point: byte count stays even, so
 	// an odd cap lands one byte short
 	char utf[MICROFLO_MAX_STR_BYTES + 4];

@@ -5,7 +5,7 @@
  * Text utilities (the text group). Generic, bounded-memory operators on
  * the Str/Bytes value model: splitting, lexical scanning, trimming,
  * prefix matching, joining and formatting. They know nothing about any
- * particular file format or grammar — structural decisions belong to
+ * particular file format or grammar. Structural decisions belong to
  * graphs composed from them.
  *
  * Emit-on-latch: where a component's output is a pure function of its
@@ -55,7 +55,7 @@ struct Token {
 // Whitespace between tokens is skipped. Lexical classes are generic and
 // format-free: identifiers [A-Za-z_/-] with [0-9A-Za-z_/-] continuation,
 // single-character punctuation, single-quoted strings (backslash escapes),
-// JSON literals (numbers, {..}, [..], double-quoted strings — balanced
+// JSON literals (numbers, {..}, [..], double-quoted strings, balanced
 // scanning), with errors reported as an error token so callers can
 // surface them.
 inline Token scanToken(const char *buf, size_t len, size_t *pos)
@@ -86,7 +86,7 @@ inline Token scanToken(const char *buf, size_t len, size_t *pos)
         t.isBin = true;
     } else if (isDigit(c) || (c == '-' && p + 1 < len && (isDigit(buf[p + 1]) || buf[p + 1] == '.'))) {
         // JSON number literal (signed decimal, optional fraction and
-        // exponent). Scanned with a strict grammar; malformed sequences
+        // exponent). Scanned with a strict grammar. Malformed sequences
         // fall back to the identifier class.
         size_t q = p;
         if (buf[q] == '-') {
@@ -266,7 +266,7 @@ inline Packet tokenRecord(const Token &t, const char *buf)
 } // namespace text_detail
 
 // text/Lines: buffers appended text chunks and streams one complete line
-// per next trigger. Complete lines accumulate in a 2048-byte queue; a
+// per next trigger. Complete lines accumulate in a 2048-byte queue. A
 // trailing partial line is held until the end trigger. A single line over
 // the 255-byte Str limit is an error envelope, and the line is dropped
 // (scanning resumes at the next newline).
@@ -361,7 +361,7 @@ private:
 };
 
 // text/Split: streams fields out of the latched text, one per next.
-// delim is the field separator; an empty or never-latched delim splits
+// delim is the field separator. An empty or never-latched delim splits
 // on runs of whitespace and drops empty fields. With a delimiter the
 // full delimiter string (possibly multi-character) is matched;
 // empty fields are dropped. A non-empty nest latch makes separators
@@ -477,7 +477,7 @@ public:
                     break;
                 }
             }
-            // Advance past the delimiter; empty fields are dropped
+            // Advance past the delimiter. Empty fields are dropped
             pos_ = end < len ? end + dlen : len;
             if (end > start) {
                 send(Packet::makeStr(t + start, end - start), outPortIndex("field"));
@@ -503,7 +503,7 @@ private:
 // character, value Str), "string" (single-quoted literal incl. quotes,
 // value Bytes) or "json" (numbers and balanced JSON literals, value
 // Bytes). Whitespace between tokens is skipped. Exhaustion yields kind
-// "end"; a malformed token yields kind "error" with a message and the
+// "end". A malformed token yields kind "error" with a message and the
 // scan continues past it.
 const PortMeta TextScanPorts[] = {
     { "text", WireType::Str,  PortDisposition::Latch },
@@ -650,7 +650,7 @@ public:
 };
 
 // text/ToInt: parses a signed decimal integer. Emits the value on out
-// and whether the whole (trimmed) input was consumed on valid; invalid
+// and whether the whole (trimmed) input was consumed on valid. Invalid
 // input emits valid=false and no out.
 const PortMeta TextToIntPorts[] = {
     { "in",    WireType::Str,  PortDisposition::Trigger },
@@ -732,7 +732,7 @@ public:
 // text/Join: streams the separator-joined concatenation of Str packets as
 // 255-byte chunks. Filling the internal buffer emits the accumulated bytes
 // as full chunks (no done bang) and keeps appending, so arbitrarily long
-// streams pass through in order; flush emits the remainder followed by
+// streams pass through in order. flush emits the remainder followed by
 // done. Buffer capacity is MICROFLO_TEXT_JOIN_CAPACITY (2048 default;
 // host tools that assemble whole documents can raise it at compile time).
 #ifndef MICROFLO_TEXT_JOIN_CAPACITY
@@ -876,9 +876,9 @@ public:
 // text/Dispatch: matches a value against a latched prefix table and
 // routes by the first match. The table is a pipe-separated Str
 // ("p1|p2|..."), the same convention as format/* schemas. rest carries
-// the remainder after the matched prefix; on no match it carries the
+// the remainder after the matched prefix. On no match it carries the
 // original value. index is the 0-based match position (emitted only on
-// match); none fires on no match. Generic command/route dispatching.
+// match). none fires on no match. Generic command/route dispatching.
 const PortMeta DispatchPorts[] = {
     { "table", WireType::Str,  PortDisposition::Latch },
     { "value", WireType::Str,  PortDisposition::Trigger },
@@ -1019,7 +1019,7 @@ private:
 };
 
 // text/Fields: extracts the first three whitespace-delimited fields of
-// the latched text in one activation (runs of whitespace collapse; empty
+// the latched text in one activation (runs of whitespace collapse, empty
 // fields when absent). count carries the field count. Generic positional
 // access without cursor loops.
 const PortMeta FieldsPorts[] = {
@@ -1077,7 +1077,7 @@ private:
 };
 
 // text/Dequote: decodes a single-quoted literal to its content. Only
-// backslash-quote is an escape (matching the .fbp IIP convention); every
+// backslash-quote is an escape (matching the .fbp IIP convention). Every
 // other backslash sequence passes through unchanged. Emits missing when
 // the input is not a balanced single-quoted literal. A Bytes packet
 // carries its raw payload as text, so bin token values from text/Scan

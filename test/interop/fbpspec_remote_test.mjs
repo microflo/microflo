@@ -11,11 +11,11 @@
  * judges results from the runtime's telemetry stream.
  *
  * The runtime's RNS transport chunks oversized frames ([index, count,
- * bytes] envelopes); this driver reassembles them at the link boundary so
+ * bytes] envelopes). This driver reassembles them at the link boundary so
  * the unmodified reference client stack (runtime-client, runner session,
  * remote driver) sees complete frames.
  *
- * Suites come from the volvelle repo's shared spec directory; when it is
+ * Suites come from the volvelle repo's shared spec directory. When it is
  * not available the run skips gracefully (the same pattern as the
  * in-process runner).
  *
@@ -61,7 +61,7 @@ TransportCore.STAMP_PATH_REQUESTS = false;
 const RUNTIME_PORT = Number(process.env.FBP_INTEROP_PORT || 4555);
 const DRIVER_PORT = RUNTIME_PORT + 1;
 const RUNTIME_BIN = process.argv[2] || "../fbp_runtime_process";
-// Default: the pinned in-repo suite snapshot (CI-runnable); point at a
+// Default: the pinned in-repo suite snapshot (CI-runnable). Point at a
 // volvelle checkout to iterate against the live suites
 const SUITE_DIR =
   process.argv[3] ||
@@ -109,7 +109,7 @@ async function collectSuiteFiles(dir) {
       for (const name of readdirSync(entry)) {
         if (name === "node_modules" || name.startsWith(".")) continue;
         // The io/* suites address the in-process runner's TestIO fixture
-        // (scripted pins, recorded writes, a virtual clock) — they are
+        // (scripted pins, recorded writes, a virtual clock). They are
         // microflo-local and in-process-only, not part of the wire surface
         if (name === "io") continue;
         walk(join(entry, name));
@@ -124,10 +124,10 @@ async function collectSuiteFiles(dir) {
 // ---------------------------------------------------------------------------
 // Volvelle dialect alignment (volvelle platform/web/noflo test/fbp-spec.mjs):
 // the current suites use two deprecated deviations pending the suite
-// rewrite — array-valued object-form inputs post one packet per element,
+// rewrite: array-valued object-form inputs post one packet per element,
 // and array-valued `equals` asserts a packet sequence. The npm baseline
 // runner treats arrays as single array-shaped payloads. This adapter
-// implements the aligned semantics over the wire; it shrinks back to
+// implements the aligned semantics over the wire. It shrinks back to
 // `executeRemoteTestCase` when the suites are rewritten.
 
 /** Deep equality over JSON-shaped packet payloads. */
@@ -160,13 +160,13 @@ function packetsFromInput(payload) {
 
 /**
  * Evaluate one expect step with the aligned semantics: scalar `equals` is
- * exactly one packet deep-equal to the value; an array `equals` is a
- * packet sequence; `envelope` decodes the single received packet; an
+ * exactly one packet deep-equal to the value. An array `equals` is a
+ * packet sequence. `envelope` decodes the single received packet. An
  * empty list is silence.
  */
 /**
- * Chai-compatible type names (the reference `type` operator's names; arrays
- * and null keep their names; the wire value model has no date/regexp forms)
+ * Chai-compatible type names (the reference `type` operator's names. Arrays
+ * and null keep their names. The wire value model has no date/regexp forms)
  */
 function typeNameOf(v) {
   if (v === null || v === undefined) return "null";
@@ -354,7 +354,7 @@ function evaluateAlignedStep(expectStep, arrivals, legacySequence = false) {
 
 /**
  * Quiesce: wait until no new telemetry arrivals for one quiet window
- * (bounded by the case deadline) — the wire equivalent of the volvelle
+ * (bounded by the case deadline), the wire equivalent of the volvelle
  * runner's setImmediate settle before evaluation.
  */
 async function quiesceArrivals(state, quietMs, deadlineMs) {
@@ -475,16 +475,16 @@ let planeCounter = 0;
 
 // Wire-path known limitations: cases whose inputs exceed the value-model
 // bounds a mesh transport can carry (the runtime answers PAYLOAD_UNSUPPORTED
-// correctly; the case is only meaningful on the in-process path, where
+// correctly. The case is only meaningful on the in-process path, where
 // packets bypass the wire). Kept explicit so a silent regression in any
 // OTHER case cannot hide behind them.
 const KNOWN_WIRE_LIMITATIONS = new Set([
   // msg/SetField "errors when the record exceeds 512 bytes" injects a
   // 600-byte string value: over the 255-byte Str wire bound, so the value
   // model correctly answers PAYLOAD_UNSUPPORTED (the upload carriage
-  // delivers the bytes fine — the value itself is out of model). The case
+  // delivers the bytes fine. The value itself is out of model). The case
   // exercises the component's limit check, which the in-process runner
-  // covers; on the wire it needs a suite rewrite to a ≤512-byte boundary
+  // covers. On the wire it needs a suite rewrite to a ≤512-byte boundary
   "msg/SetField — errors when the record exceeds 512 bytes",
 ]);
 
@@ -506,7 +506,7 @@ async function executeAlignedRemoteCase(session, suite, testCase, timeout, optio
 
   // The datasheet step-array form: inputs is an array of port-map objects
   // with a pairwise expect array (the reference compiler's canonical shape).
-  // The object and legacy [port, value] pairs forms post in one pass; the
+  // The object and legacy [port, value] pairs forms post in one pass. The
   // step form posts per step and evaluates each expect against that step's
   // arrival window (the M1 runner's per-step window semantics).
   const inputSpec = testCase.inputs ?? {};
@@ -587,9 +587,9 @@ async function executeAlignedRemoteCase(session, suite, testCase, timeout, optio
       }
 
       // Post ALL inputs in order (the volvelle runner's single-pass
-      // semantics): object form posts in key order; the pairs form is an
-      // ordered interleave with legacy array expansion; the step-array form
-      // posts per step (an array value is one array payload — the reference
+      // semantics): object form posts in key order. The pairs form is an
+      // ordered interleave with legacy array expansion. The step-array form
+      // posts per step (an array value is one array payload, the reference
       // semantics) and evaluates each expect against that step's window.
       const postPort = async (portName, payload, singleArrayPayload) => {
         if (!fixture?.inports.has(portName)) {
@@ -671,7 +671,7 @@ async function executeAlignedRemoteCase(session, suite, testCase, timeout, optio
           try {
             await session.client.execution.closeStream({ planeId, port: portName });
           } catch {
-            // Teardown best effort; the plane drop reaps the streams
+            // Teardown best effort. The plane drop reaps the streams
           }
         }
       }
@@ -708,7 +708,7 @@ async function main() {
     const files = await collectSuiteFiles(SUITE_DIR);
     // Per-file tolerance: one suite file that fails validation must not
     // abort the run. Component suites may name the component on `component`
-    // without a `topic` (the reference runner resolves either); the vendored
+    // without a `topic` (the reference runner resolves either). The vendored
     // loader validates `topic` strictly, so normalize the alias after load.
     const loaded = await Promise.all(
       files.map(async (f) => {

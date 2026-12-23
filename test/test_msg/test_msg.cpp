@@ -1,7 +1,7 @@
 /*
- * MicroFlo 2.0 — msg/* record codec tests.
+ * msg/* record codec tests for MicroFlo 2.0.
  *
- * Core-semantics coverage per volvelle components.md §3; full conformance
+ * Core-semantics coverage per volvelle components.md §3. Full conformance
  * runs through the shared fbp-spec suites.
  */
 

@@ -3,7 +3,7 @@
  * MicroFlo may be freely distributed under the MIT license
  *
  * Routing & gating components (volvelle components.md §2, the flow group).
- * Latch inports store control values; trigger inports fire the action.
+ * Latch inports store control values. Trigger inports fire the action.
  */
 
 #ifndef MICROFLO_COMPONENTS_FLOW_H
@@ -57,7 +57,7 @@ public:
     }
 };
 
-// flow/Demux: routes in to out<index> (0..3); drops if index > 3
+// flow/Demux: routes in to out<index> (0..3). Drops if index > 3
 const PortMeta DemuxPorts[] = {
     { "index", WireType::Int, PortDisposition::Latch },
     { "in",    WireType::Any, PortDisposition::Trigger },
@@ -211,7 +211,7 @@ private:
 };
 
 // flow/Pipe: forwards any arriving packet unchanged. A pure pass-through
-// relay: it never inspects the payload, so its outport declares Any — the
+// relay: it never inspects the payload, so its outport declares Any. The
 // payload it emits is exactly the payload it received.
 const PortMeta PipePorts[] = {
     { "in",  WireType::Any, PortDisposition::Trigger },

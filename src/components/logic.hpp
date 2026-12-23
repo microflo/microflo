@@ -32,7 +32,7 @@ public:
     }
 };
 
-// logic/And: a && b; re-evaluates when b changes after a has fired once
+// logic/And: a && b. Re-evaluates when b changes after a has fired once
 const PortMeta AndPorts[] = {
     { "b",   WireType::Bool, PortDisposition::Latch },
     { "a",   WireType::Bool, PortDisposition::Trigger },
@@ -63,7 +63,7 @@ private:
     bool aHasFired_ = false;
 };
 
-// logic/Or: a || b; re-evaluates when b changes after a has fired once
+// logic/Or: a || b. Re-evaluates when b changes after a has fired once
 const PortMeta OrPorts[] = {
     { "b",   WireType::Bool, PortDisposition::Latch },
     { "a",   WireType::Bool, PortDisposition::Trigger },
@@ -148,7 +148,7 @@ private:
 };
 
 // logic/Sticky: set-once boolean with explicit clear. Fires true on any
-// true input and stays true until cleared; each input emits the current
+// true input and stays true until cleared. Each input emits the current
 // state, so downstream latches follow the accumulation.
 const PortMeta StickyPorts[] = {
     { "value", WireType::Bool, PortDisposition::Trigger },

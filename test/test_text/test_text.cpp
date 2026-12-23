@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — text component tests.
+ * Text component tests for MicroFlo 2.0.
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Covers the generic text utility group (bounded-memory text operators:
@@ -80,7 +80,7 @@ bool strEq(const Packet &p, const char *s) {
     return p.strLength() == len && memcmp(p.asStr(), s, len) == 0;
 }
 
-// Decodes a {kind, value, bin} token record; kind is copied, value
+// Decodes a {kind, value, bin} token record. kind is copied, value
 // returned as (pointer, length) for either encoding
 struct TokenOut {
     char kind[16];
@@ -133,7 +133,7 @@ bool decodeToken(const Packet &p, TokenOut &out) {
 } // namespace
 
 // text/Lines: outports line(0), done(1), error(2)
-// text/Lines: outports line(0), done(1), error(2); inports append(0), end(1), next(2)
+// text/Lines: outports line(0), done(1), error(2). inports append(0), end(1), next(2)
 void testLinesStreamsLinesAndDone(void) {
     TestHarness h;
     Capture c;
@@ -144,7 +144,7 @@ void testLinesStreamsLinesAndDone(void) {
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(lines, 2, true));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    // Chunks append to the queue; one line per next
+    // Chunks append to the queue. One line per next
     h.in(lines, 0, Packet::makeStr("a\nbb\n"));
     TEST_ASSERT_EQUAL_INT(0, c.count(0));
     h.in(lines, 2, Packet::bang());
@@ -560,7 +560,7 @@ void testJoinStreamsWhenFull(void) {
     h.in(join, 2, Packet::bang());
     TEST_ASSERT_EQUAL_INT(1, c.count(0)); // one 255-byte chunk
 
-    // 8 packets of 255 bytes fill the 2048-byte buffer; the ninth streams
+    // 8 packets of 255 bytes fill the 2048-byte buffer. The ninth streams
     // the accumulated bytes out as full chunks and keeps appending
     for (int i = 0; i < 9; i++) {
         h.in(join, 1, Packet::makeStr(big, 255));
@@ -801,7 +801,7 @@ void testDequoteDecodesSingleQuotedLiteral(void) {
     h.in(deq, 0, Packet::makeStr("'hello'"));
     TEST_ASSERT_TRUE(strEq(c.at(0, 0), "hello"));
 
-    // \' is the only escape; other backslashes pass through
+    // \' is the only escape. Other backslashes pass through
     h.in(deq, 0, Packet::makeStr("'it\\'s'"));
     TEST_ASSERT_TRUE(strEq(c.at(0, 1), "it's"));
 
@@ -830,7 +830,7 @@ void testJsonQuoteEncodesStringLiteral(void) {
     h.in(jq, 0, Packet::makeStr("hello"));
     TEST_ASSERT_TRUE(strEq(c.at(0, 0), "\"hello\""));
 
-    // apostrophes need no JSON escaping; quotes and backslashes do
+    // apostrophes need no JSON escaping. Quotes and backslashes do
     h.in(jq, 0, Packet::makeStr("it's \"quoted\"\\"));
     TEST_ASSERT_TRUE(strEq(c.at(0, 1), "\"it's \\\"quoted\\\"\\\\\""));
 

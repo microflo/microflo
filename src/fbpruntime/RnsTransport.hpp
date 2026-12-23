@@ -55,7 +55,7 @@ public:
         destination_.set_link_established_callback(onLinkEstablishedEntry);
 
         // §3: app_data = msgpack([protocol_version, destination_hash_raw16,
-        // node_name]) — receivers reject any other length
+        // node_name]). Receivers reject any other length
         uint8_t buf[128];
         MsgPack::Writer w(buf, sizeof(buf));
         w.putArrayHeader(3);
@@ -64,7 +64,7 @@ public:
         w.putStr(nodeName_, strlen(nodeName_));
         appData_ = RNS::Bytes(buf, w.size());
         instance_ = this;
-        // §7: the upload path — over-MDU client payloads ride
+        // §7: the upload path. Over-MDU client payloads ride
         // link.request(MICROFLO_UPLOAD_PATH, bytes) and buffer here
         destination_.register_request_handler(
             RNS::Bytes(MICROFLO_UPLOAD_PATH, strlen(MICROFLO_UPLOAD_PATH)),
@@ -84,7 +84,7 @@ public:
     }
 
     // §7 frame carriage: the peer's usable payload from its negotiated
-    // link MTU — the Link MDU formula, as the negotiated MTU may exceed
+    // link MTU, via the Link MDU formula, as the negotiated MTU may exceed
     // the 500-byte protocol floor. The protocol floor is the honest
     // answer when a link cannot be found
     static size_t mduFromMtu(uint16_t mtu) {
@@ -116,7 +116,7 @@ public:
         RNS::Packet(link, payload).send();
     }
 
-    // FbpTransport: baselines travel as Reticulum Resources (§5); the
+    // FbpTransport: baselines travel as Reticulum Resources (§5). The
     // Resource constructor initiates the transfer over the link
     virtual void sendResource(uintptr_t peer, const char *hash, const uint8_t *data, size_t len) {
         const RNS::Link link = findLink(peer);
@@ -127,7 +127,7 @@ public:
         // too (the requesting link may not be the one that got the 0x12)
         rememberBaseline(hash, data, len);
         // §5: the client requests the path named by the 0x12's
-        // rns_resource_hash — the SHA-256 hex string. register_request_handler
+        // rns_resource_hash, the SHA-256 hex string. register_request_handler
         // applies truncated_hash(utf8(path)) itself, which is exactly the
         // path hash the client's request carries.
         const RNS::Bytes pathBytes(hash, strlen(hash));
@@ -140,7 +140,7 @@ public:
 
     // §7: serve an over-MDU frame as a content-addressed Resource. The
     // token is the truncated SHA-256 hex of the frame bytes (the same
-    // content addressing as the 0x12 baseline); every fetch is
+    // content addressing as the 0x12 baseline). Every fetch is
     // capability-gated per the referenced command family
     virtual bool serveResource(uintptr_t peer, const uint8_t *data, size_t len,
                                uint8_t capability, char *outToken, size_t outTokenCap) {
@@ -239,7 +239,7 @@ public:
     // The shared response form: the response value is raw bytes, so per the
     // mR callback contract (byte-identical to Python RNS's
     // packb([request_id, response])), the handler returns the msgpack
-    // ENCODING of the value — a bin wrapping of the raw bytes. Encoded with
+    // ENCODING of the value, a bin wrapping of the raw bytes. Encoded with
     // the engine's bounded writer
     static RNS::Bytes binWrappedResponse(const uint8_t *data, size_t len) {
         uint8_t wrapped[MICROFLO_MAX_FRAME_BYTES];
@@ -267,8 +267,8 @@ public:
         return binWrappedResponse(instance_->lastBaseline_.data(), instance_->lastBaselineLen_);
     }
 
-    // §7: serves 0x33-carried frames — the token is addressing and
-    // integrity, not authorization; every fetch re-checks the requester's
+    // §7: serves 0x33-carried frames. The token is addressing and
+    // integrity, not authorization. Every fetch re-checks the requester's
     // capability for the referenced command family (the reference
     // suppresses the response for ungranted requesters)
     static RNS::Bytes servedResourceHandler(const RNS::Bytes &path, const RNS::Bytes &data,
@@ -303,7 +303,7 @@ public:
     }
 
     // §7: the upload path ("noflo/upload"): over-MDU client payloads ride
-    // the request body; buffered content-addressed per link, inert until a
+    // the request body. Buffered content-addressed per link, inert until a
     // referencing frame consumes them. The reply is the msgpack {token} map
     static RNS::Bytes uploadRequestHandler(const RNS::Bytes &path, const RNS::Bytes &data,
                                            const RNS::Bytes &request_id, const RNS::Bytes &link_id,
@@ -344,7 +344,7 @@ public:
         instance_->uploads_[slot].len = data.size();
         strncpy(instance_->uploads_[slot].token, token, sizeof(instance_->uploads_[slot].token) - 1);
         instance_->uploads_[slot].token[sizeof(instance_->uploads_[slot].token) - 1] = '\0';
-        // Reply: the msgpack {token} map, bin-wrapped — the reference
+        // Reply: the msgpack {token} map, bin-wrapped. The reference
         // server's packb([request_id, {token}]) carries the encoded map as
         // a bytes value, so the client's decode yields the encoded bytes
         // for its own {token} unpack
@@ -405,10 +405,10 @@ public:
         runtime_.onLinkDropped(peerIdOf(link.hash()));
     }
 
-    // §4: the handshake rides on a VERIFIED identity — reticulum-js sends
+    // §4: the handshake rides on a VERIFIED identity. reticulum-js sends
     // identify() right after the link activates, so the 0x02 frame goes out
     // when the client's identify arrives (its own listener is attached by
-    // then; the established-time send races the client's listener attach)
+    // then. The established-time send races the client's listener attach)
     void handleRemoteIdentified(RNS::Link &link) {
         const uintptr_t peer = peerIdOf(link.hash());
         runtime_.sendPendingHandshake(peer);
@@ -456,7 +456,7 @@ private:
     }
 
     uintptr_t peerForPacket(const RNS::Packet &packet) {
-        // Packets carry their link; resolve through the map
+        // Packets carry their link. Resolve through the map
         const RNS::Link link = packet.link();
         return peerIdOf(link.hash());
     }

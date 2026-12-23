@@ -1,9 +1,9 @@
 /*
- * MicroFlo 2.0 — shared fbp-spec conformance suite runner.
+ * Shared fbp-spec conformance suite runner for MicroFlo 2.0.
  *
  * Runs the volvelle platform's component suites (../volvelle by default)
  * against the compiled-in MicroFlo components. Skips gracefully when the
- * suites are not available locally; CI checks the volvelle repo out next
+ * suites are not available locally. CI checks the volvelle repo out next
  * to this one so the suites always run there.
  */
 
@@ -93,7 +93,7 @@ int main(int argc, char **argv)
     FbpSpec::Runner runner(registry);
     for (const std::string &suite : suites) {
         // Suite-level component name applies to all its cases (the JSON
-        // suites carry one; a .rec datasheet names the component on its
+        // suites carry one. A .rec datasheet names the component on its
         // Topic: line and the runner resolves it from the compiled model).
         // The runner owns the name: assigning a JsonVariant's const char*
         // would dangle once `doc` goes out of scope at the end of this

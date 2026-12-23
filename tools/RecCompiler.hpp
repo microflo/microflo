@@ -1,18 +1,18 @@
 /*
- * RecCompiler — runs the .rec datasheet compiler graph on the native host.
+ * RecCompiler runs the .rec datasheet compiler graph on the native host.
  *
  * Shared by the tools/recparse driver and the test_fbpspec runner: loads
  * the compiler's FBP JSON through GraphLoader, feeds a .rec source through
  * the graph's exported ports, and drains the network to quiescence. The
  * graph is fully self-paced: source chunks append to its line queue, `end`
- * marks end-of-file, and a single `pump` bang starts the line loop; the
+ * marks end-of-file, and a single `pump` bang starts the line loop. The
  * graph's internal feedback edges pace every line to completion.
  *
- * The compiled suite model (JSON) arrives on the `out` export; parse
+ * The compiled suite model (JSON) arrives on the `out` export. Parse
  * errors and semantic warnings arrive on `errorText` as text.
  *
  * Engine limits: 768 nodes / 1024 edges / 8192 messages (the CMake-built
- * library's PUBLIC definitions — the compiler graph is ~680 nodes).
+ * library's PUBLIC definitions. The compiler graph is ~680 nodes).
  */
 
 #ifndef MICROFLO_RECCOMPILER_H

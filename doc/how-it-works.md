@@ -41,7 +41,7 @@ Component API
 The nodes in a MicroFlo graph are instances of `Component`. Components declare their ports and implement their behavior against a small set of base classes in `src/microflo/component.hpp`. The main convenience is `TriggeredComponent<IN_PORTS>`, which implements the latch/trigger contract: latch inports store control values, and trigger inports fire the action.
 
         // flow/Pipe: forwards any arriving packet unchanged. Its outport
-        // declares Any — the payload it emits is exactly the payload it
+        // declares Any. The payload it emits is exactly the payload it
         // received. A Bang port type is only legal on inports: an outport
         // must declare the payload it emits.
         const PortMeta PipePorts[] = {

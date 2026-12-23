@@ -1,14 +1,14 @@
 /*
- * UDPInterface — vendored from microReticulum's examples/common/udp_interface
+ * UDPInterface, vendored from microReticulum's examples/common/udp_interface
  * (https://github.com/attermann/microReticulum, Apache-2.0). Vendored because
  * the interface lives in the example tree upstream, not the shipped library;
  * this belongs upstream as a proper Interface implementation. Changes here:
- * include paths adjusted for the vendored location; the WiFi path is
+ * include paths adjusted for the vendored location. The WiFi path is
  * ESP-specific (the ARDUINO guard would pull WiFi.h on any Arduino
- * platform, e.g. nRF52, which has no WiFi)
+ * platform, for example nRF52, which has no WiFi)
  *
  * Licensed under the Apache License, Version 2.0 (the upstream project's
- * license); the enclosing MicroFlo project is MIT.
+ * license). The enclosing MicroFlo project is MIT.
  */
 
 #pragma once
@@ -31,7 +31,7 @@
 #define DEFAULT_UDP_PORT		4242
 #endif
 // Separate local/remote ports are useful for point-to-point loopback on a
-// single host where broadcast doesn't reach the other process; default to
+// single host where broadcast does not reach the other process. Default to
 // the common DEFAULT_UDP_PORT for backward compatibility.
 #ifndef DEFAULT_UDP_LOCAL_PORT
 #define DEFAULT_UDP_LOCAL_PORT		DEFAULT_UDP_PORT

@@ -110,7 +110,7 @@ size_t GraphModel::canonicalJson(char *buf, size_t cap) const
             break;
         default:
             // Bytes payloads serialize as their MsgPack bytes would not be
-            // JSON; use the hex form (deterministic, loader-compatible as a
+            // JSON. Use the hex form (deterministic, loader-compatible as a
             // string marker is not needed: the loader re-derives from JSON
             // only for scalar/struct values, so IIP Bytes are emitted as
             // their hex string form)

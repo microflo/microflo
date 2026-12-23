@@ -151,7 +151,7 @@ public:
     const ExportTable &exports() const;
 
     // Port lookup against a node's component metadata. Inport indexes are
-    // global (0..inPortCount-1); outport indexes are 0-based among outports,
+    // global (0..inPortCount-1). Outport indexes are 0-based among outports,
     // as used by connect()/send(). Return -1 when node, component metadata
     // or port name is unknown.
     MicroFlo::PortId inPortIndex(MicroFlo::NodeId nodeId, const char *portName) const;
@@ -160,7 +160,7 @@ public:
 
     MicroFlo::Error setIoValue(const uint8_t *buf, uint8_t len);
 
-    // Optional per-delivery tracing (settable by embedders; nullptr disables).
+    // Optional per-delivery tracing (settable by embedders. nullptr disables).
     // Called once per edge delivery with source, target and the packet.
     static void (*deliveryTrace)(const Component *src, MicroFlo::PortId srcPort,
                                  const Component *tgt, MicroFlo::PortId tgtPort,
@@ -337,7 +337,7 @@ public:
     virtual ~Component() {}
     virtual void process(Packet in, MicroFlo::PortId port) = 0;
 
-    // The component's metadata table; null for components not declared
+    // The component's metadata table. Null for components not declared
     // through the metadata system (plain programmatic components).
     virtual const MicroFlo::ComponentMeta *meta() const { return 0; }
 

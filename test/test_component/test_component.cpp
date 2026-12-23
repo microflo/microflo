@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — component registry tests.
+ * Component registry tests for MicroFlo 2.0.
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Covers the string-id component model (doc/modernization.md §6.3):
@@ -216,7 +216,7 @@ void testRegistrySubgraphSlots(void) {
     TEST_ASSERT_TRUE(registry.addSubgraph(0) == 0);
 }
 
-// CaptureSink lives in test_network.cpp; a local copy for the registry tests
+// CaptureSink lives in test_network.cpp. A local copy for the registry tests
 namespace {
 class RecordingSink : public Component {
 public:

@@ -1,28 +1,28 @@
 #!/bin/sh
 #
-# scripts/release.sh — cut a MicroFlo release.
+# scripts/release.sh: cut a MicroFlo release.
 #
-# The one command a maintainer runs to prepare a release — everything local,
+# The one command a maintainer runs to prepare a release. Everything local,
 # with the versioned artifacts written and committed, and the (manual)
 # tag/push/publish handed back as printed follow-ups. Mirrors the
 # scripts/release.js flow of the dacar and rrcp repositories, in plain
 # POSIX sh (no JS tooling in this repo):
 #
-#   1. preflight  — semver version valid, manifests discovered and in
+#   1. preflight: semver version valid, manifests discovered and in
 #                   lockstep (library.json / CMakeLists.txt /
 #                   src/microflo/version.hpp all at one version), tag not
 #                   taken, working tree clean
-#   2. checks     — `make test` (skip with --skip-checks)
-#   3. version    — bump every manifest in lockstep (targeted text edits;
+#   2. checks: `make test` (skip with --skip-checks)
+#   3. version: bump every manifest in lockstep (targeted text edits, and
 #                   library.json keeps its tab formatting)
-#   4. changelog  — stamp the CHANGELOG.md `## [Unreleased]` heading to
+#   4. changelog: stamp the CHANGELOG.md `## [Unreleased]` heading to
 #                   `## [<version>] - <date>` (fails loudly when the heading
 #                   is missing or duplicated)
-#   5. notes      — write the release section to RELEASE_NOTES.md for
+#   5. notes: write the release section to RELEASE_NOTES.md for
 #                   pasting into the GitHub release editor
-#   6. commit     — one "Release <version>" commit (manifests + changelog;
+#   6. commit: one "Release <version>" commit (manifests + changelog.
 #                   RELEASE_NOTES.md stays uncommitted, it is a paste buffer)
-#   7. follow-ups — printed, never executed: `git tag <version>`,
+#   7. follow-ups: printed, never executed. `git tag <version>`,
 #                   `git push origin <branch> <version>`, `gh release create`
 #                   (--prerelease when the version carries a pre-release
 #                   identifier), `pio pkg publish`
@@ -65,8 +65,8 @@ die() {
 
 # --- version readers --------------------------------------------------------
 
-# The "version": "..." value from library.json (the PlatformIO manifest; the
-# first "version" key in the file, tab formatting preserved by the bump).
+# The "version": "..." value from library.json (the PlatformIO manifest. The
+# first "version" key in the file, with tab formatting preserved by the bump).
 read_libjson_version() {
     awk 'BEGIN { FS = "\"" }
          /^[[:space:]]*"version"[[:space:]]*:/ { print $4; exit }' "$1"
@@ -83,7 +83,7 @@ read_cmake_version() {
          }' "$1"
 }
 
-# The MICROFLO_VERSION define from the committed version header — the single
+# The MICROFLO_VERSION define from the committed version header. The single
 # source of truth announced by the FBP 2.0 runtime handshake, compiled into
 # both build systems.
 read_header_version() {
@@ -91,7 +91,7 @@ read_header_version() {
          /^[[:space:]]*#define MICROFLO_VERSION[[:space:]]/ { print $2; exit }' "$1"
 }
 
-# --- version bumps (targeted text edits; verified after each) ---------------
+# --- version bumps (targeted text edits, verified after each) ---------------
 
 bump_and_verify() {
     # $1 = bumped file, $2 = reader function name, $3 = expected version,
@@ -145,7 +145,7 @@ stamp_changelog() {
 
 write_release_notes() {
     # Extract the release section (its heading through the next `## ` heading
-    # or EOF) — the release-notes text.
+    # or EOF). This is the release-notes text.
     h="## [$2] - $3"
     awk -v h="$h" '
         $0 == h { on = 1; print; next }
@@ -274,7 +274,7 @@ else
     echo
 fi
 
-# 6. commit (never the notes — they are a paste buffer)
+# 6. commit (never the notes, they are a paste buffer)
 if [ "$dry_run" = 1 ]; then
     echo "Would commit: Release $version"
     echo "  $LIBJSON $CMAKELISTS $VERSION_HEADER $CHANGELOG"
@@ -285,7 +285,7 @@ else
     echo
 fi
 
-# 7. follow-ups — printed, never executed. Cutting the tag, the GitHub
+# 7. follow-ups: printed, never executed. Cutting the tag, the GitHub
 #    release, and the PlatformIO registry publish are the maintainer's act.
 branch=$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "<branch>")
 prerelease=""

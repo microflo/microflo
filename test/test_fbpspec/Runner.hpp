@@ -1,19 +1,19 @@
 /*
- * MicroFlo 2.0 — in-process fbp-spec runner (doc/modernization.md §8.2).
+ * In-process fbp-spec runner for MicroFlo 2.0 (doc/modernization.md §8.2).
  *
  * Loads the shared volvelle fbp-spec suite files (JSON form) as-is and
  * runs them against the compiled-in MicroFlo components.
  *
  * Input forms: a port-map object (single-activation semantics), the
  * legacy [port, value] pair sequence (the pinned snapshot's sequence
- * form), and the datasheet step form — an array of port-map objects with
+ * form), and the datasheet step form, an array of port-map objects with
  * a pairwise expect array, each step's expectations evaluated against the
  * packets received during that step's window (the reference runner's
  * sequence semantics, work document #56).
  *
- * Expectation vocabulary: the full datasheet operator set — equals,
- * approx, above, below, type, contains, haveKeys, includeKeys, noterror,
- * the volvelle envelope operator — evaluated per step against the
+ * Expectation vocabulary: the full datasheet operator set (equals,
+ * approx, above, below, type, contains, haveKeys, includeKeys, noterror),
+ * the volvelle envelope operator. All evaluate per step against the
  * packet's payload (Bytes packets decode their MsgPack payload), plus
  * silence ([]), AND-lists on a port (all applied to the same packet),
  * and the error-port rule: a packet on a port named 'error' fails the
@@ -23,7 +23,7 @@
  * `path` JSONPath modifier is not implemented: the shared suites do not
  * use it, and the evaluator fails loudly rather than skipping.
  *
- * Suite files are not copied; the volvelle checkout is the conformance
+ * Suite files are not copied. The volvelle checkout is the conformance
  * contract.
  */
 
@@ -48,7 +48,7 @@ namespace FbpSpec {
 
 // ---- TestIO: the deterministic fixture IO for the io/* suites ------------
 //
-// The shared volvelle suites cover the pure components; the io/* components
+// The shared volvelle suites cover the pure components. The io/* components
 // need a deterministic IO: scripted pin levels for the reads, a recorded
 // write log for the writes (observable through the suite's __io
 // expectation), and a virtual clock the runner advances for io/Timer.
@@ -156,7 +156,7 @@ Packet packetFromJson(JsonVariant v, uint8_t *scratch, size_t scratchCap)
     }
     if (v.is<const char *>()) {
         const char *s = v.as<const char *>();
-        // Port-level Str is bounded at 64 bytes; longer strings travel as
+        // Port-level Str is bounded at 64 bytes. Longer strings travel as
         // MsgPack payloads in Bytes packets (record field values)
         if (strlen(s) > MICROFLO_MAX_STR_BYTES) {
             MsgPack::Writer w(scratch, scratchCap);
@@ -293,7 +293,7 @@ bool packetMatches(const Packet &got, const Packet &expected)
 // The predicate operators evaluate against the packet's payload in the
 // shared JSON value model: scalars surface as their value (bang as null),
 // Bytes packets decode their MsgPack payload. Bin payloads decode as
-// strings — byte-transparent and predicate-compatible; the equality path
+// strings, byte-transparent and predicate-compatible. The equality path
 // above stays on the binary form. ArduinoJson 7 copies every string into
 // its pool, so the decoder's std::string temporaries are safe.
 
@@ -452,9 +452,9 @@ public:
     int failures = 0;
     int passed = 0;
 
-    // Runs one suite file; returns the number of failed cases.
+    // Runs one suite file. Returns the number of failed cases.
     // A .rec datasheet compiles in-process through the embedded recparse2
-    // compiler graph (stage 3: no compiled-JSON snapshot round trip); a
+    // compiler graph (stage 3: no compiled-JSON snapshot round trip). A
     // .json suite runs as-is (the pinned volvelle snapshot).
     int runSuiteFile(const char *path)
     {
@@ -487,7 +487,7 @@ public:
     // Compiles a .rec datasheet through the embedded compiler graph and
     // runs the compiled model. The component resolves from the compiled
     // model's topic (the recfile datasheet names the component on its
-    // Topic: line); graph-fixture datasheets are not component cases and
+    // Topic: line). Graph-fixture datasheets are not component cases and
     // fail loudly here rather than being skipped.
     int runRecSuiteFile(const char *path)
     {
@@ -584,7 +584,7 @@ private:
         }
 
         const char *componentName = caseVar["component"] | (const char *)0;
-        // Component suites name the component at the suite level; the case
+        // Component suites name the component at the suite level. The case
         // may override for shared fixtures. Resolve from the enclosing run.
         if (!componentName) {
             componentName = currentComponent();
@@ -641,9 +641,9 @@ private:
         long pendingWaitMs = 0;
 
         // Whether the case uses the legacy deviations (array input values
-        // are packet lists; array equals values are packet sequences
+        // are packet lists. Array equals values are packet sequences
         // spanning the whole case). Only the bare-object and pair-sequence
-        // input forms carry them; the datasheet step form uses the
+        // input forms carry them. The datasheet step form uses the
         // reference semantics.
         bool legacySequence = false;
 
@@ -708,8 +708,8 @@ private:
                     steps[0].expect = expect;
                 }
             } else {
-                // Legacy sequence form: [[port, value], ...] — one
-                // pseudo-step, expectations accumulate over the whole case
+                // Legacy sequence form: [[port, value], ...]. One
+                // pseudo-step. Expectations accumulate over the whole case
                 legacySequence = true;
                 StepSpec step;
                 for (JsonVariant e : inputs.as<JsonArray>()) {
@@ -800,8 +800,8 @@ private:
     }
 
     // The operator of an expectation object: the first key that is a known
-    // operator (`path` is a modifier carried alongside and is skipped —
-    // the native evaluator rejects it before operator lookup). Returns 0
+    // operator (`path` is a modifier carried alongside and is skipped.
+    // The native evaluator rejects it before operator lookup). Returns 0
     // when the object carries no known operator.
     static const char *expectOperator(JsonVariant exp)
     {
@@ -824,7 +824,7 @@ private:
     }
 
     // The chai-compatible type names the reference runner's `type` operator
-    // uses (arrays and null keep their names; the value model has no
+    // uses (arrays and null keep their names. The value model has no
     // date/regexp forms)
     static const char *typeNameOf(JsonVariant v)
     {
@@ -1014,7 +1014,7 @@ private:
         }
         if (!exp["path"].isNull()) {
             // JSONPath targeting is deliberately not in the native
-            // evaluator (the shared suites do not use it); fail loudly
+            // evaluator (the shared suites do not use it). Fail loudly
             failWith("the path operator is not supported by the native evaluator");
             return;
         }
@@ -1052,7 +1052,7 @@ private:
         }
 
         // noterror operates on the packet form (an error envelope is the
-        // error-like value); every other predicate evaluates the payload
+        // error-like value). Every other predicate evaluates the payload
         if (strcmp(op, "noterror") == 0) {
             uint8_t code = 0;
             char source[MICROFLO_MAX_STR_BYTES + 1];
@@ -1104,9 +1104,9 @@ private:
     }
 
     // One port's expectation against its step window. Shapes:
-    // - []: silence — the port must have received no packets in the window
+    // - []: silence. The port must have received no packets in the window
     // - an object: one expectation (single operator, optional path)
-    // - a non-empty array of expectation objects: the AND list — every
+    // - a non-empty array of expectation objects: the AND list. Every
     //   expectation applies to the same packet (the last received in the
     //   window, per the reference runner)
     void evaluateExpectationList(JsonVariant exp, const std::vector<Recorded> &window,
@@ -1208,7 +1208,7 @@ private:
 
 public:
     // The component under test for the current suite (suite-level "component")
-    // The suite-level component name; owned here (a suite file's JSON
+    // The suite-level component name. Owned here (a suite file's JSON
     // document dies with its scope, so a pointer into it would dangle)
     void setSuiteComponent(const char *name) { suiteComponent_ = name ? name : ""; }
     const char *currentComponent() const { return suiteComponent_.c_str(); }
@@ -1217,7 +1217,7 @@ private:
     JsonVariantConst currentIoState_;
 
     // The __io expectation: assert the TestIO's recorded writes. Shape:
-    // {"digital": [[pin, value], ...], "pwm": [[pin, duty], ...]} — the
+    // {"digital": [[pin, value], ...], "pwm": [[pin, duty], ...]}. The
     // writes of each kind, in order. An absent kind asserts none.
     void evaluateIoExpectation(JsonVariant exp, const TestIO &io, CaseResult &result)
     {

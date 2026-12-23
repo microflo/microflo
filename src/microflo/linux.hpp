@@ -3,10 +3,11 @@
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  * MicroFlo may be freely distributed under the MIT license
  *
- * I/O backend for embedded Linux boards/SOCs, like Raspberry PI, BeagleBone
- * Black etc. The legacy host transports (serial/PTY/MQTT) were removed with
- * the command stream; the FBP 2.0 runtime (doc/modernization.md M4) brings
- * the transports back over microReticulum.
+ * I/O backend for embedded Linux boards and SOCs, for example the
+ * Raspberry PI and the BeagleBone Black. The legacy host transports
+ * (serial, PTY, MQTT) were removed with the command stream. The FBP 2.0
+ * runtime (doc/modernization.md M4) brings the transports back over
+ * microReticulum.
  */
 
 #include "microflo.h"

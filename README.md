@@ -45,7 +45,7 @@ The compile chain uses plain C++ tooling:
 3. **Build** the firmware with CMake. The engine and the component library compile into a static library (`build/libMicroFlo.a`). Firmware targets link this library and register the components that they provide.
 4. **Run** the firmware. It loads the graph JSON through the GraphLoader and drives the network to quiescence (`hello`), or serves it over the FBP protocol for live programming (`test/interop/runtime_process.cpp`).
 
-To write a new program: write the `.fbp` file, use components from the stock library (or define and register your own in the firmware), compile with `fbpparse`, and load the graph in your firmware. For firmware that builds its graph in code, use the programmatic C++ API (`Network::addNode`/`connect`/`sendMessageTo`), as in `examples/embedding.cpp`.
+To write a new program, follow this procedure. Write the `.fbp` file. Use components from the stock library, or define and register your own in the firmware. Compile with `fbpparse`. Load the graph in your firmware. For firmware that builds its graph in code, use the programmatic C++ API (`Network::addNode`/`connect`/`sendMessageTo`), as in `examples/embedding.cpp`.
 
 Using
 ------

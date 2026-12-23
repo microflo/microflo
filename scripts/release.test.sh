@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# scripts/release.test.sh — smoketest for scripts/release.sh.
+# scripts/release.test.sh: smoketest for scripts/release.sh.
 #
 # Runs the release cutter against a minimal fixture repository in a temp dir
 # and asserts the pure text transformations and the git orchestration: the
@@ -119,7 +119,7 @@ EOF
 }
 
 run_release() {
-    # run_release <dir> <args...> — prints stdout+stderr, exit status in $?
+    # run_release <dir> <args...>: prints stdout+stderr, exit status in $?
     dir=$1
     shift
     sh "$RELEASE" --root "$dir" "$@" 2>&1

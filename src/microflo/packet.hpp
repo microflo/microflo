@@ -4,7 +4,7 @@
  * MicroFlo may be freely distributed under the MIT license
  *
  * 2.0 value model (doc/modernization.md §6.1, volvelle components.md §1):
- * five wire-safe payload types — bang, bool, int, str, bytes — plus bracket
+ * five wire-safe payload types: bang, bool, int, str, bytes. Plus bracket
  * framing and an internal tick. Float and pointer packets are gone.
  * The standard error envelope ([u8 code, str source, str message]) travels
  * as a Bytes packet, encoded as MsgPack, bounded to 96 bytes.
@@ -95,7 +95,7 @@ public:
     bool isTick() const { return type_ == Type::Tick; }
     bool isData() const { return type_ != Type::Void && type_ != Type::Tick; }
 
-    // Typed accessors. Callers validate with isX() first; payloads of the
+    // Typed accessors. Callers validate with isX() first. Payloads of the
     // wrong type are ERR_BAD_INPUT per the component contract.
     bool asBool() const { return payload_.b; }
     int32_t asInt() const { return payload_.i; }

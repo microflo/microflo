@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — native interop test (doc/modernization.md §9).
+ * Native interop test for MicroFlo 2.0 (doc/modernization.md §9).
  *
  * Spawns the runtime process and drives the FBP 2.0 wire from a second
  * process over UDP loopback: announce-equivalent discovery (the peer tag),
@@ -25,7 +25,7 @@
 #include <signal.h>
 
 #ifndef MICROFLO_RUNTIME_BINARY
-// PIO builds the test without the companion runtime process target; the
+// PIO builds the test without the companion runtime process target. The
 // two-process interop runs through CTest (the CMake native path)
 #define MICROFLO_RUNTIME_BINARY "./fbp_runtime_process"
 #endif
@@ -54,7 +54,7 @@ bool sendTo(int port, const uint8_t *data, size_t len) {
     return sendto(sock, tagged, copyLen + 4, 0, (struct sockaddr *)&addr, sizeof(addr)) > 0;
 }
 
-// Reads one tagged datagram; returns false on timeout
+// Reads one tagged datagram. Returns false on timeout
 bool recvFrame(std::vector<uint8_t> &out, unsigned timeoutMs) {
     fd_set fds;
     FD_ZERO(&fds);

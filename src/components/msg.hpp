@@ -3,7 +3,7 @@
  * MicroFlo may be freely distributed under the MIT license
  *
  * MsgPack record codecs (volvelle components.md §3, the msg group).
- * Records are MsgPack maps carried in Bytes packets; only the msg group (and the
+ * Records are MsgPack maps carried in Bytes packets. Only the msg group (and the
  * mailbox group in the volvelle repo) encode or decode them. Errors use
  * the standard error envelope (code 2 ERR_BAD_INPUT, code 4 ERR_LIMIT).
  */
@@ -139,7 +139,7 @@ protected:
                     }
                     // The GetStr field-value cap is 64 bytes (the
                     // component's tighter bound over the 255-byte Str
-                    // wire limit; pinned by the shared conformance suite)
+                    // wire limit. Pinned by the shared conformance suite)
                     char capped[MICROFLO_MAX_STR_BYTES + 1];
                     const size_t cut = utf8TruncateTo(capped, 65, s, slen);
                     send(Packet::makeStr(capped, cut), valuePort);
@@ -469,7 +469,7 @@ private:
 // msg/Count: per-key running counter. Each key packet increments the
 // count stored for that key and emits the new value on count (the first
 // occurrence of a key emits 1). reset clears every key. Keyed entries
-// are bounded; exceeding the table is an error envelope with code 4.
+// are bounded. Exceeding the table is an error envelope with code 4.
 const PortMeta KeyCountPorts[] = {
     { "key",   WireType::Str,   PortDisposition::Trigger },
     { "reset", WireType::Bang,  PortDisposition::Trigger },
@@ -525,8 +525,8 @@ private:
     size_t entries_ = 0;
 };
 
-// msg/Record: emits an empty MsgPack map — the assembly-message constructor
-// (the source type of the assembly-line convention): pipeline stages carry
+// msg/Record: emits an empty MsgPack map, the assembly-message constructor
+// (the source type of the assembly-line convention). Pipeline stages carry
 // the parser state in one record and mutate it with msg/SetField.
 const PortMeta MsgRecordPorts[] = {
     { "trigger", WireType::Bang,  PortDisposition::Trigger },

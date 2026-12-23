@@ -232,7 +232,7 @@ MicroFlo::Error expandSubgraph(Network &network, const ComponentRegistry &regist
     }
 
     // Resolve a def-graph endpoint to a network (node, port) pair. Instance
-    // endpoints resolve through the instance's exported ports; the wiring
+    // endpoints resolve through the instance's exported ports. The wiring
     // port table is index-parallel to the definition's interface table.
     auto resolveEndpoint = [&](const char *process, const char *port, bool wantOutport,
                                MicroFlo::NodeId &outNode, MicroFlo::PortId &outPort,
@@ -530,7 +530,7 @@ MicroFlo::Error GraphLoader::load(const char *json, size_t length, Packet &out_e
     LevelInstances instances;
 
     // --- nodes -----------------------------------------------------------
-    // Subgraph components expand recursively into the same network; edges
+    // Subgraph components expand recursively into the same network. Edges
     // and IIPs referencing the instance re-target through its exported
     // ports. Registered subgraphs are never instantiated as network nodes.
     JsonObject processes = doc["processes"].as<JsonObject>();
@@ -615,7 +615,7 @@ MicroFlo::Error GraphLoader::load(const char *json, size_t length, Packet &out_e
     };
 
     // --- connections -------------------------------------------------------
-    // Edges connect process outports to process inports; IIPs inject
+    // Edges connect process outports to process inports. IIPs inject
     // startup data into (latch) inports per the shared contract.
     JsonVariant connectionsVar = doc["connections"];
     if (!connectionsVar.isNull() && connectionsVar.is<JsonArray>()) {

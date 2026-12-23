@@ -28,9 +28,9 @@ const int MICROFLO_MAX_NODES = MICROFLO_NODE_LIMIT;
 #else
 const int MICROFLO_MAX_NODES = 64;
 #endif
-// The NodeId is a uint8_t: any loop bound by MICROFLO_MAX_NODES (e.g.
-// Network::distributePacket) wraps when the limit exceeds 255, so the
-// limit is structurally capped until NodeId widens.
+// NodeId is 16-bit, so loop bounds like Network::distributePacket cover
+// the full id range. The MICROFLO_MAX_NODES limit is a memory choice, not
+// a type cap.
 
 #ifdef MICROFLO_EDGE_LIMIT
 const int MICROFLO_MAX_EDGES = MICROFLO_EDGE_LIMIT;
@@ -45,8 +45,8 @@ const int MICROFLO_MAX_EDGES = 128;
 #define MICROFLO_MAX_EXPORTS 16
 #endif
 
-// Per-component port bound. Volvelle set maximum is under 10 ports;
-// overridable for component extensions.
+// Per-component port bound. Volvelle set maximum is under 10 ports.
+// Overridable for component extensions.
 #ifndef MICROFLO_MAX_PORTS_PER_COMPONENT
 #define MICROFLO_MAX_PORTS_PER_COMPONENT 16
 #endif

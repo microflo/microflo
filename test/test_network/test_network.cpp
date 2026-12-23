@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — Network unit tests.
+ * Network unit tests for MicroFlo 2.0.
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Smoke coverage of the legacy engine core: node lifecycle, connections,
@@ -319,7 +319,7 @@ void testDisconnectRemovesOnlyMatchingEdge(void) {
     TEST_ASSERT_EQUAL(0, h.network.connect(fwd->id(), 0, b->id(), 0));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    // Disconnect only fwd->a; b must keep receiving
+    // Disconnect only fwd->a. b must keep receiving
     TEST_ASSERT_EQUAL(0, h.network.disconnect(fwd->id(), 0, a->id(), 0));
     TEST_ASSERT_EQUAL(0, h.network.sendMessageFrom(fwd, 0, Packet::makeInt(3)));
     h.network.runTick();

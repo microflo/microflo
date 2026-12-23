@@ -4,7 +4,7 @@
  *
  * UDP transport for the FBP 2.0 runtime (native interop testing): frames
  * carry a small peer-tag header so one socket serves several links. This
- * mirrors Dacar's two-process interop pattern — a runtime process and a
+ * mirrors Dacar's two-process interop pattern, a runtime process and a
  * client driver exchanging real wire frames over loopback.
  *
  * Wire form: [uint32 peer_be][frame bytes]
@@ -90,7 +90,7 @@ public:
             const uintptr_t peer = ntohs(from.sin_port);
             if (rememberPeer(peer, from)) {
                 // First contact: synthesize link establishment (the UDP
-                // transport has no crypto handshake; Reticulum links do)
+                // transport has no crypto handshake. Reticulum links do)
                 MicroFlo::Runtime::PeerIdentity identity;
                 memset(identity.hash, (int)(peer & 0xFF), sizeof(identity.hash));
                 runtime_.onLinkEstablished(peer, identity);

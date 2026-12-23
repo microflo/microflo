@@ -99,7 +99,7 @@ namespace Kind {
     const char *const STUB = "stub";
 }
 
-// Opcodes (the surface this runtime serves; everything else answers 0x17)
+// Opcodes (the surface this runtime serves. Everything else answers 0x17)
 namespace Cmd {
     const uint8_t AUTH_RESPONSE = 0x02;
 
@@ -120,7 +120,7 @@ namespace Cmd {
     const uint8_t PUBSUB_SUB = 0x30;
     const uint8_t FLOWTRACE_CHUNK = 0x32;
     // The over-MDU reply carrier (§7 frame carriage, work document #57):
-    // [0x33, rns_resource_token] — the token names a content-addressed
+    // [0x33, rns_resource_token]. The token names a content-addressed
     // Reticulum Resource the client fetches with link.request(token)
     const uint8_t FRAME_REF = 0x33;
 
@@ -132,33 +132,33 @@ namespace Cmd {
 }
 
 // The peer identity as the transport reports it (Reticulum link identity
-// hash on the device path; arbitrary in tests)
+// hash on the device path. Arbitrary in tests)
 struct PeerIdentity {
     uint8_t hash[16];
 };
 
-// Transport boundary: the runtime pushes frames and resource payloads;
-// the transport delivers them and reports link lifecycle + inbound frames.
+// Transport boundary: the runtime pushes frames and resource payloads.
+// The transport delivers them and reports link lifecycle + inbound frames.
 class FbpTransport {
 public:
     virtual ~FbpTransport() {}
 
     // The peer link's usable payload, or 0 when the transport has no MDU
     // bound (loopback/test transports deliver whole frames): 0 = unlimited.
-    // Reticulum links report their negotiated MTU-derived MDU; the protocol
+    // Reticulum links report their negotiated MTU-derived MDU. The protocol
     // floor (§7) is 431 when nothing else is known
     virtual size_t mdu(uintptr_t peer) const { return 0; }
 
     // A protocol frame (flat MsgPack array) to the peer's link
     virtual void sendFrame(uintptr_t peer, const uint8_t *data, size_t len) = 0;
     // A baseline payload delivered out-of-band (Reticulum Resource on the
-    // device path); @hash names it (hex) for the 0x12 reference
+    // device path). @hash names it (hex) for the 0x12 reference
     virtual void sendResource(uintptr_t peer, const char *hash, const uint8_t *data, size_t len) = 0;
     // Serve an over-MDU frame as a content-addressed Resource (the 0x33
     // carriage, §7). Writes the resource token (hex, ≤ 65 bytes incl. NUL)
     // and gates every fetch on the given capability bit. Returns false when
-    // the transport cannot serve (the table is full; the caller then must
-    // not send the carrier)
+    // the transport cannot serve (the table is full). The caller must then
+    // not send the carrier
     virtual bool serveResource(uintptr_t peer, const uint8_t *data, size_t len,
                                uint8_t capability, char *outToken, size_t outTokenCap) {
         (void)peer;
@@ -172,7 +172,7 @@ public:
     // Consume one buffered upload (the "noflo/upload" path): the
     // single-use bytes a referencing frame (0x47 with the {"rns": token}
     // payload) resolves. Only uploads pushed over the same peer's link
-    // resolve — a token is not a capability, but it is not portable across
+    // resolve. A token is not a capability, but it is not portable across
     // peers either. Returns false when unknown or already consumed
     virtual bool takeUpload(uintptr_t peer, const char *token, uint8_t *out, size_t outCap, size_t &outLen) {
         (void)peer;
@@ -188,7 +188,7 @@ public:
 };
 
 // §7.3 capability plane boundary. The volvelle firmware supplies the
-// Dacar-backed evaluator; MicroFlo ships a permissive default.
+// Dacar-backed evaluator. MicroFlo ships a permissive default.
 class CapabilityEvaluator {
 public:
     virtual ~CapabilityEvaluator() {}
@@ -208,13 +208,13 @@ public:
 
 
 // Wire frame bound. Graph-state frames (registry manifests, baselines)
-// exceed the packet value bound; mesh transports segment or Resource them.
+// exceed the packet value bound. Mesh transports segment or Resource them.
 #ifndef MICROFLO_MAX_FRAME_BYTES
 #define MICROFLO_MAX_FRAME_BYTES 8192
 #endif
 
-// §7 frame carriage: the protocol MDU floor (SPEC §7 — every frame family
-// MUST be correct at this floor; a negotiated larger MTU is an optimization)
+// §7 frame carriage: the protocol MDU floor. Every frame family MUST be
+// correct at this floor per SPEC §7. A negotiated larger MTU is an optimization.
 #ifndef MICROFLO_DEFAULT_MDU
 #define MICROFLO_DEFAULT_MDU 431
 #endif
@@ -246,8 +246,8 @@ public:
 // Subgraph planes: one per live subgraph instance in any built graph
 // (main or ephemeral), registered with deterministic sg/<parent>/<node_id>
 // ids at network build. Over-budget instances still run (expansion is
-// bounded by MICROFLO_MAX_SUBGRAPH_INSTANCES); only their plane surface
-// (sync/listing/telemetry attribution) is missing.
+// bounded by MICROFLO_MAX_SUBGRAPH_INSTANCES). Only their plane surface
+// (sync, listing, telemetry attribution) is missing.
 #ifndef MICROFLO_MAX_SUBGRAPH_PLANES
 #define MICROFLO_MAX_SUBGRAPH_PLANES 8
 #endif
@@ -325,8 +325,8 @@ private:
 
     // A client stream held open on an exported inport (0x49/0x4A): the
     // reference attaches a driver socket so the network's end predicate
-    // never fires while the stream is open; this engine has no EOT-driven
-    // auto-stop, so the state is bookkeeping — the port stays connected
+    // never fires while the stream is open. This engine has no EOT-driven
+    // auto-stop, so the state is bookkeeping. The port stays connected
     // across 0x47 packets until the EOT
     struct Stream {
         bool used;
@@ -368,7 +368,7 @@ public:
     bool hasCapability(uintptr_t peer, uint8_t bit);
 private:
     // §7 frame carriage: frames over the peer's MDU ride a content-addressed
-    // Resource answered with [0x33, token]; the token's every fetch is
+    // Resource answered with [0x33, token]. The token's every fetch is
     // capability-gated on the referenced command family
     void sendCarried(uintptr_t peer, const uint8_t *data, size_t len, uint8_t capability);
     void sendHandshake(Peer &peer);

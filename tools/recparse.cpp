@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — .rec datasheet compiler driver (native host tool).
+ * .rec datasheet compiler driver for MicroFlo 2.0 (native host tool).
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Runs the datasheet compiler (graphs/recparse2.fbp) on the native build
@@ -11,8 +11,8 @@
  *
  * Host-side authoring tool: links the CMake-built library whose PUBLIC
  * engine limits (768 nodes / 1024 edges / 8192 messages) exceed the
- * firmware contract's defaults — the compiler graph is a dataflow program
- * of ~680 nodes; the embedded defaults apply to device deployments, not
+ * firmware contract's defaults. The compiler graph is a dataflow program
+ * of ~680 nodes. The embedded defaults apply to device deployments, not
  * this native utility.
  */
 

@@ -13,7 +13,7 @@
 #ifdef ARDUINO
 #include <Arduino.h>
 
-// Weak definitions: when a lib_deps dependency (e.g. microReticulum's own
+// Weak definitions: when a lib_deps dependency (for example microReticulum's own
 // LIBRARY_TEST stub) or a real firmware provides strong setup()/loop(),
 // those win. Keeps `pio run` compile checks linking without collisions.
 void setup() __attribute__((weak));

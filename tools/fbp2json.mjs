@@ -1,5 +1,5 @@
 /**
- * MicroFlo 2.0 — .fbp → FBP JSON bootstrap (dev-time tool).
+ * .fbp to FBP JSON bootstrap for MicroFlo 2.0 (dev-time tool).
  *
  * The MicroFlo-native .fbp parser (graphs/fbpparse.fbp) is itself written
  * in .fbp, so it needs its FBP JSON compiled once with the reference

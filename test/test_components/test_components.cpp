@@ -1,8 +1,8 @@
 /*
- * MicroFlo 2.0 — pure component tests (flow/*, logic/*, math/*).
+ * Pure component tests for MicroFlo 2.0 (flow/*, logic/*, math/*).
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
- * Core-semantics coverage per volvelle components.md §2; full conformance
+ * Core-semantics coverage per volvelle components.md §2. Full conformance
  * runs through the shared fbp-spec suites (the in-process runner).
  */
 
@@ -322,7 +322,7 @@ void testLogicToggleFlipsState(void) {
     h.in(toggle, 1, Packet::bang());
     TEST_ASSERT_TRUE(c.at(0, 2) == Packet::makeBool(true));
 
-    // start latch sets the current state; next trigger emits the flip
+    // start latch sets the current state. next trigger emits the flip
     h.in(toggle, 0, Packet::makeBool(true));
     h.in(toggle, 1, Packet::bang());
     TEST_ASSERT_TRUE(c.at(0, 3) == Packet::makeBool(false));
@@ -368,7 +368,7 @@ void testLogicGates(void) {
     h.in(or1, 1, Packet::makeBool(true));
     TEST_ASSERT_TRUE(cOr.at(0, 0) == Packet::makeBool(true));
 
-    // Xor: b=false, a=true -> true; b=true latch then a=true -> false
+    // Xor: b=false, a=true -> true. b=true latch then a=true -> false
     h.network.setNotificationHandler(&cXor);
     h.in(xor1, 1, Packet::makeBool(true));
     TEST_ASSERT_TRUE(cXor.at(0, 0) == Packet::makeBool(true));
@@ -442,7 +442,7 @@ void testMathArithmeticSaturates(void) {
     TEST_ASSERT_EQUAL(0, h.network.subscribeToPort(count, 0, true));
     TEST_ASSERT_EQUAL(0, h.network.start());
 
-    // Add: b latch first, then trigger a; saturates at INT32_MAX
+    // Add: b latch first, then trigger a. Saturates at INT32_MAX
     h.network.setNotificationHandler(&cAdd);
     h.in(add, 0, Packet::makeInt(1));
     h.in(add, 1, Packet::makeInt(2147483647));

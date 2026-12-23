@@ -1,7 +1,7 @@
 /*
- * MicroFlo 2.0 — format/* display formatting tests.
+ * format/* display formatting tests for MicroFlo 2.0.
  *
- * Core-semantics coverage per volvelle components.md §4; full conformance
+ * Core-semantics coverage per volvelle components.md §4. Full conformance
  * runs through the shared fbp-spec suites.
  */
 
@@ -65,7 +65,7 @@ struct TestHarness {
     }
 };
 
-// Builds a MsgPack map from (key, value) pairs; values: ints, C strings,
+// Builds a MsgPack map from (key, value) pairs. Values: ints, C strings,
 // doubles, or pre-encoded raw bytes
 class MapBuilder {
 public:

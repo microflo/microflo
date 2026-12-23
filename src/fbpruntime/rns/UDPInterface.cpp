@@ -1,12 +1,12 @@
 /*
- * UDPInterface — vendored from microReticulum's examples/common/udp_interface
+ * UDPInterface, vendored from microReticulum's examples/common/udp_interface
  * (https://github.com/attermann/microReticulum, Apache-2.0). Vendored because
  * the interface lives in the example tree upstream, not the shipped library;
  * this belongs upstream as a proper Interface implementation. Changes here:
  * include paths adjusted for the vendored location only.
  *
  * Licensed under the Apache License, Version 2.0 (the upstream project's
- * license); the enclosing MicroFlo project is MIT.
+ * license). The enclosing MicroFlo project is MIT.
  */
 
 #include "UDPInterface.h"
@@ -73,7 +73,7 @@ UDPInterface::UDPInterface(const char* name /*= "UDPInterface"*/) : RNS::Interfa
 		_local_host = local_host;
 	}
 	// _local_port / _remote_port already initialised from
-	// DEFAULT_UDP_LOCAL_PORT / DEFAULT_UDP_REMOTE_PORT — see UDPInterface.h.
+	// DEFAULT_UDP_LOCAL_PORT and DEFAULT_UDP_REMOTE_PORT. See UDPInterface.h.
 	TRACEF("UDPInterface: local host: %s", _local_host.c_str());
 	TRACEF("UDPInterface: local port: %d", _local_port);
 	TRACEF("UDPInterface: remote host: %s", _remote_host.c_str());
@@ -232,7 +232,7 @@ UDPInterface::UDPInterface(const char* name /*= "UDPInterface"*/) : RNS::Interfa
 		// ioctl(FIONREAD)+read pattern returned a stale/zero `available`
 		// count on macOS for a UDP socket carrying back-to-back datagrams,
 		// which caused larger packets (~470B resource parts) to appear
-		// "lost" — they'd sit in the kernel queue while smaller follow-up
+		// "lost". They sat in the kernel queue while smaller follow-up
 		// packets were drained instead. recvfrom() with MSG_DONTWAIT reads
 		// exactly one datagram per call, sized to fit any link-layer MTU,
 		// and lets us loop until the queue is empty.

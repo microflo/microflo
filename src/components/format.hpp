@@ -150,7 +150,7 @@ inline void formatSi(char *out, size_t cap, double value)
     }
     char mantissa[24];
     snprintf(mantissa, sizeof(mantissa), "%.3g", mag);
-    // Guard against rounding up to the next magnitude (e.g. 999.999k)
+    // Guard against rounding up to the next magnitude (for example 999.999k)
     while (mag >= 1000.0 && idx < 3) {
         mag /= 1000.0;
         idx++;
@@ -159,7 +159,7 @@ inline void formatSi(char *out, size_t cap, double value)
     snprintf(out, cap, "%s%s%s", negative ? "-" : "", mantissa, prefixes[idx]);
 }
 
-// Age cue against the latched now (unix seconds); now == 0 means no clock
+// Age cue against the latched now (unix seconds). now == 0 means no clock
 inline void formatAge(char *out, size_t cap, int32_t seconds, int32_t now)
 {
     if (now == 0) {
@@ -419,7 +419,7 @@ public:
         w.putMapHeader(3);
         w.putStr("rows", 4);
 
-        // Page through the rows; first pass sizes the page, then each row
+        // Page through the rows. The first pass sizes the page, then each row
         // is rendered. Page row count needs to be known for the array header.
         size_t pageStart = offset > 0 ? (size_t)offset : 0;
         if (pageStart > total) {

@@ -219,7 +219,7 @@ public:
         if (portIdx < 0) {
             return OpError::UnknownPort;
         }
-        // IIPs target (latch) inports per the shared contract; data must
+        // IIPs target (latch) inports per the shared contract. Data must
         // be a value-model packet (never Void)
         if (meta->ports[portIdx].disposition != PortDisposition::Latch) {
             return OpError::BadPayload;
@@ -283,7 +283,7 @@ public:
         return OpError::Ok;
     }
 
-    // Removals share the tombstone; kind resolved from the registration
+    // Removals share the tombstone. The kind is resolved from the registration
     OpError tombstone(const char *id) {
         for (int i = 0; i < MODEL_MAX_NODES; i++) {
             if (nodes_[i].used && !nodes_[i].tombstoned && strcmp(nodes_[i].id, id) == 0) {

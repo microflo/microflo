@@ -221,7 +221,7 @@ MicroFlo::Error Network::addNode(const char *componentName, MicroFlo::NodeId *ou
     const MicroFlo::ComponentMeta *meta = registry_->find(componentName);
     MICROFLO_RETURN_VAL_IF_FAIL(meta, MicroFlo::ErrorUnknownComponent);
     // Subgraph components are expanded by the graph loader (graphs as
-    // components); they have no runtime instance to add directly
+    // components). They have no runtime instance to add directly
     MICROFLO_RETURN_VAL_IF_FAIL(!registry_->findSubgraph(componentName), MicroFlo::ErrorInvalidArgument);
     ComponentFactory factory = 0;
     for (int i = 0; i < registry_->count(); i++) {

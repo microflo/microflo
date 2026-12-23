@@ -4,9 +4,9 @@
  *
  * Bounded MsgPack subset codec (header-only, no heap, bounded recursion).
  * Covers the value-model vocabulary the engine carries in Bytes packets:
- * nil, bool, integers, strings, binary, arrays, maps — plus float32/64
- * INSIDE record payloads (e.g. the format si fields); floats are never
- * port-level packet values.
+ * nil, bool, integers, strings, binary, arrays, maps. Plus float32/64
+ * INSIDE record payloads (for example the format si fields). Floats are
+ * never port-level packet values.
  *
  * Wire formats handled:
  *   nil 0xC0, false 0xC2, true 0xC3
@@ -141,7 +141,7 @@ public:
         return fail();
     }
 
-    // Escapes an inner payload (e.g. a sub-encode) into this writer
+    // Escapes an inner payload (for example a sub-encode) into this writer
     bool putRaw(const uint8_t *d, size_t len) { return raw(d, len); }
 
     bool putFloat(double v) {
@@ -190,7 +190,7 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// Reader: walks a buffer; zero-copy string/binary access
+// Reader: walks a buffer. Zero-copy string/binary access
 // ---------------------------------------------------------------------------
 class Reader {
 public:
@@ -315,8 +315,8 @@ public:
         }
     }
 
-    // Floats live inside record payloads (e.g. format/* si fields); they
-    // are never port-level packet values.
+    // Floats live inside record payloads (for example format/* si fields).
+    // They are never port-level packet values.
     bool readFloat(double &v) {
         if (!ok_ || pos_ >= len_) {
             return fail();

@@ -6,7 +6,7 @@
  * Frames are flat positional MsgPack arrays (§1), decoded defensively:
  * malformed frames answer 0x17 MALFORMED, never decoded speculatively
  * past the value boundary, never crash. Unknown opcodes answer 0x17
- * UNKNOWN_COMMAND; known-but-unserved commands answer 0x17 UNSUPPORTED.
+ * UNKNOWN_COMMAND. Known-but-unserved commands answer 0x17 UNSUPPORTED.
  * Silence never carries semantics.
  *
  * Frame encoding uses the engine's bounded MsgPack subset codec rather
@@ -31,7 +31,7 @@
 namespace MicroFlo {
 namespace Runtime {
 
-// Bounded telemetry event buffer; DATA events are stored structured and
+// Bounded telemetry event buffer. DATA events are stored structured and
 // encoded at flush (§7: cadence is runtime policy)
 #ifndef MICROFLO_TELEMETRY_EVENTS
 #define MICROFLO_TELEMETRY_EVENTS 16
@@ -388,7 +388,7 @@ bool FbpRuntime::loadMainGraph(const char *json, size_t len)
     }
     // Adopt the loaded graph into the model: the loader's JSON is the
     // canonical shape the model serializes to. Subgraph components are
-    // model entities like any other; rebuildPlane expands them.
+    // model entities like any other. rebuildPlane expands them.
     if (!adoptModelFromJson(*main.model, json, len)) {
         return false;
     }
@@ -432,7 +432,7 @@ void FbpRuntime::sendCarried(uintptr_t peer, const uint8_t *data, size_t len, ui
     char token[65];
     if (!transport_->serveResource(peer, data, len, capability, token, sizeof(token))) {
         // Cannot serve: the resource table is full. A rejection beats a
-        // truncated frame — the client re-requests after a flush
+        // truncated frame. The client re-requests after a flush
         sendRejected(peer, 0, 0, Reason::LINK_SATURATED, "resource table full");
         return;
     }
@@ -541,7 +541,7 @@ void FbpRuntime::sendHandshake(Peer &peer)
 void FbpRuntime::sendRejected(uintptr_t peer, uint8_t rejectedCmd, const char *planeId,
                               uint8_t reason, const char *message)
 {
-    // [0x17, rejected_cmd, plane_id, detail] — detail {reason, message?}
+    // [0x17, rejected_cmd, plane_id, detail]. Detail is {reason, message?}
     uint8_t buf[MICROFLO_MAX_PACKET_BYTES];
     MsgPack::Writer w(buf, sizeof(buf));
     w.putArrayHeader(4);
@@ -873,7 +873,7 @@ void FbpRuntime::reconcileSubgraphPlanes(Plane &parent, const SubgraphWiringTabl
     const int rootIdx = (int)(&parent - planes_);
     const bool parentIsMain = (rootIdx == 0);
 
-    // Register or refresh one plane per expanded instance; the wiring table
+    // Register or refresh one plane per expanded instance. The wiring table
     // lists owners before their descendants, so nested ids chain up through
     // the already-registered owner planes.
     for (int i = 0; i < wirings.count(); i++) {
@@ -927,7 +927,7 @@ void FbpRuntime::reconcileSubgraphPlanes(Plane &parent, const SubgraphWiringTabl
         }
     }
 
-    // Instances that disappeared drop their planes; descendant planes of a
+    // Instances that disappeared drop their planes. Descendant planes of a
     // dropped instance drop with it (their paths are absent from the
     // rebuilt wiring table too, so one pass over this root suffices)
     for (int i = firstSubgraphPlaneIdx(); i < planeCount_; i++) {
@@ -964,7 +964,7 @@ const char *FbpRuntime::modelIdOf(const Plane &plane, MicroFlo::NodeId nodeId) c
 // Rebuild the plane's network from the canonical model (§7.5:
 // stop -> mutate -> rebuild -> start, returning to the pre-op run state).
 // Subgraph model nodes expand recursively into the same network (graphs as
-// components); parent-graph ports touching an instance re-target through
+// components). Parent-graph ports touching an instance re-target through
 // the instance's exported ports. Afterwards the subgraph plane tree is
 // reconciled to follow the component's presence in the built graph (§5).
 void FbpRuntime::rebuildPlane(Plane &plane)
@@ -1002,7 +1002,7 @@ void FbpRuntime::rebuildPlane(Plane &plane)
     }
 
     // Endpoint resolution: model id + port name -> network (node, port).
-    // Plain nodes resolve through the plane's node id mapping; subgraph
+    // Plain nodes resolve through the plane's node id mapping. Subgraph
     // instances through this rebuild's wiring table.
     auto resolveEndpoint = [&](const char *modelId, const char *port, bool wantOutport,
                                MicroFlo::NodeId &outNode, MicroFlo::PortId &outPort) -> bool {
@@ -1188,7 +1188,7 @@ void FbpRuntime::handleSyncReq(Peer &peer, MsgPack::Reader &args)
             return;
         }
     }
-    // epoch_id: string (the client's known epoch); empty/nil = unknown
+    // epoch_id: string (the client's known epoch). Empty or nil means unknown
     char clientEpoch[65];
     clientEpoch[0] = '\0';
     {
@@ -1314,7 +1314,7 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
             return;
         }
     }
-    // client_id (string, up to 64 — the reference client uses a full
+    // client_id (string, up to 64. The reference client uses a full
     // identity-hash hex), logical_clock (uint): echoed on rejection
     char clientId[65];
     clientId[0] = '\0';
@@ -1403,7 +1403,7 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
     Packet dataPacket;
     bool sawAny = false;
 
-    // The payload map is walked twice (validation pass + value copy); the
+    // The payload map is walked twice (validation pass + value copy). The
     // reader position is saved for the second pass.
     const size_t payloadStart = args.position();
 
@@ -1503,7 +1503,7 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
             const char *s = 0;
             size_t len = 0;
             if (args.peek() == MsgPack::Type::Str && args.readStr(s, len)) {
-                // The fbp graph vocabulary is inport/outport; the compact
+                // The fbp graph vocabulary is inport/outport. The compact
                 // in/out forms are accepted too
                 directionOut = (len == 7 && memcmp(s, "outport", 7) == 0)
                     || (len == 3 && memcmp(s, "out", 3) == 0);
@@ -1577,7 +1577,7 @@ void FbpRuntime::handleUpdate(Peer &peer, MsgPack::Reader &args)
         memcpy(n, toNode, toNodeLen); n[toNodeLen] = '\0';
         memcpy(p, toPort, toPortLen); p[toPortLen] = '\0';
         // Exports may arrive with a nil entity_id (the reference runner's
-        // fixture ops): mint a unique id — the public name collides when a
+        // fixture ops): mint a unique id. The public name collides when a
         // component exports an inport and outport under the same name
         char minted[16];
         snprintf(minted, sizeof(minted), "x%d", ++plane->mintCount);
@@ -1780,7 +1780,7 @@ void FbpRuntime::handlePlaneList(Peer &peer)
 // by the interop suite (doc/modernization.md §9). Keys sorted: in, out, type.
 const char *kindOf(const ComponentRegistry &registry, const MicroFlo::ComponentMeta &meta)
 {
-    // Subgraphs are graphs wired as components (FBP 2.0 catalog §6); the
+    // Subgraphs are graphs wired as components (FBP 2.0 catalog §6). The
     // built-in pure set is elementary. Identity check against the def's
     // meta: ids are unique in the registry.
     const MicroFlo::SubgraphDef *def = registry.findSubgraph(meta.name);
@@ -1894,7 +1894,7 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
     }
 
     // registry_hash: SHA-256 over the canonical sorted-key JSON manifest
-    // (§6 canonical manifest serialization; byte stability pinned by the
+    // (§6 canonical manifest serialization. Byte stability is pinned by the
     // interop suite)
     static char canonical[MICROFLO_MAX_FRAME_BYTES];
     size_t cpos = 0;
@@ -1941,7 +1941,7 @@ void FbpRuntime::handleCompSyncReq(Peer &peer, MsgPack::Reader &args)
         }
         return;
     }
-    // [0x22, registry_hash, {name: [sig_hash, kind]}] — the manifest map
+    // [0x22, registry_hash, {name: [sig_hash, kind]}]. The manifest map
     // rides as MsgPack, not JSON text
     uint8_t buf[MICROFLO_MAX_FRAME_BYTES];
     MsgPack::Writer w(buf, sizeof(buf));
@@ -1981,9 +1981,9 @@ void FbpRuntime::handleCompDetailReq(Peer &peer, MsgPack::Reader &args)
         return;
     }
     // [0x24, {name: {type, in: [...], out: [...]}}]
-    // Collect the requested names (bounded; the full detail response frame
-    // is oversized and the mesh transport chunks it), then emit details for
-    // the resolvable ones
+    // Collect the requested names (bounded), then emit details for
+    // the resolvable ones. The full detail response frame is oversized, and
+    // the mesh transport chunks it
     char wanted[64][MICROFLO_MAX_COMPONENT_NAME + 1];
     int wantedCount = 0;
     for (size_t i = 0; i < names && wantedCount < 64; i++) {
@@ -2064,8 +2064,8 @@ void FbpRuntime::handlePubsubSub(Peer &peer, MsgPack::Reader &args)
             args.readInt(subId);
             subIdUsed = (uint32_t)subId;
         } else if (t == MsgPack::Type::Str) {
-            // The reference client uses string sub ids (e.g.
-            // "fbp-spec-runner"); hash them into the uint32 sub id space
+            // The reference client uses string sub ids (for example
+            // "fbp-spec-runner"). Hash them into the uint32 sub id space
             const char *s = 0;
             size_t len = 0;
             if (!args.readStr(s, len) || len > 64) {
@@ -2149,7 +2149,7 @@ void FbpRuntime::handleRunCtrl(Peer &peer, MsgPack::Reader &args)
         return;
     }
     if (plane->subgraph) {
-        // Lifecycle never targets subgraph planes — it follows the parent (§5)
+        // Lifecycle never targets subgraph planes. It follows the parent (§5)
         sendRejected(peer.id, Cmd::RUN_CTRL, planeId, Reason::UNSUPPORTED, 0);
         return;
     }
@@ -2227,7 +2227,7 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
     port[portLen] = '\0';
 
     // §7 upload-referenced payloads: the single-key map {"rns": token}
-    // resolves against the sending link's buffered uploads; unresolved
+    // resolves against the sending link's buffered uploads. Unresolved
     // references are rejected, never silently dropped. The wire type is
     // the discrimination: a string/map/binary value is inline, the map with
     // exactly one string key `rns` is an upload reference
@@ -2287,7 +2287,7 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
     }
     if (plane->subgraph) {
         // Remote-subgraph packets are a deliberate protocol omission (§12,
-        // follow-on to 0x47); parent-plane injection rides the parent's
+        // follow-on to 0x47). Parent-plane injection rides the parent's
         // exports, which re-target through instance boundaries
         sendRejected(peer.id, Cmd::PACKET_SEND, planeId, Reason::UNSUPPORTED, 0);
         return;
@@ -2308,7 +2308,7 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
         return;
     }
 
-    // Resolve the export to node+port and inject; exports targeting a
+    // Resolve the export to node+port and inject. Exports targeting a
     // subgraph instance re-target through the instance boundary
     MicroFlo::NodeId tgt = 0;
     MicroFlo::PortId portIdx = 0;
@@ -2324,11 +2324,11 @@ void FbpRuntime::handlePacketSend(Peer &peer, MsgPack::Reader &args)
 // client streams (0x49/0x4A)
 //
 // A stream holds an exported inport open across many 0x47 packets until
-// the EOT — the remote fbp-spec runner's case flow requires it. This
+// the EOT. The remote fbp-spec runner's case flow requires it. This
 // engine has no EOT-driven auto-stop, so the open state is bookkeeping:
 // the port stays connected, packets enqueue as usual, and the EOT just
 // closes the stream. No success reply matches the reference's
-// fire-and-forget pattern; failures answer 0x17.
+// fire-and-forget pattern. Failures answer 0x17.
 
 void FbpRuntime::clearStreamsForPlane(int planeIdx)
 {
@@ -2514,7 +2514,7 @@ void FbpRuntime::handleGetStatus(Peer &peer)
 // ---------------------------------------------------------------------------
 // telemetry plumbing
 
-// One DATA event per model edge from this outport; a send with no model
+// One DATA event per model edge from this outport. A send with no model
 // edges (unconnected, or crossing the instance boundary outward) emits once
 // with a nil target on the owning plane
 void FbpRuntime::emitDataEvents(Plane &plane, const char *modelId, const char *portName,
@@ -2686,14 +2686,14 @@ void FbpRuntime::flushTelemetry()
         for (int g = 0; g < groupCount; g++) {
             Plane &plane = groups[g] ? *groups[g] : *mainPlane();
             // §7 chunk-split carriage: each flush emits as many chunks as
-            // the peer MDU requires, split chronologically; each chunk's
-            // deltas are relative to its own base timestamp; a single event
+            // the peer MDU requires, split chronologically. Each chunk's
+            // deltas are relative to its own base timestamp. A single event
             // whose own chunk would still overflow rides the 0x33 carriage
             const size_t bound = transport_->mdu(subs_[s].peer);
             const size_t mdu = bound == 0 ? MICROFLO_MAX_FRAME_BYTES : bound;
 
             // Encode each of this plane's events standalone (bounded), then
-            // compose chunks that fit exactly — no header patching
+            // compose chunks that fit exactly, with no header patching
             struct EncEvent {
                 Plane *plane;
                 uint8_t bytes[512];

@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — MsgPack subset codec tests.
+ * MsgPack subset codec tests for MicroFlo 2.0.
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Round-trips and malformed-input handling for the bounded MsgPack codec
@@ -156,7 +156,7 @@ void testTruncatedInputFailsCleanly(void) {
 }
 
 void testFloatPayloadRoundTrip(void) {
-	// Floats live inside record payloads; encode/decode as doubles
+	// Floats live inside record payloads. Encode/decode as doubles
 	uint8_t buf[16];
 	MsgPack::Writer w(buf, sizeof(buf));
 	TEST_ASSERT_TRUE(w.putFloat(-9.8));
@@ -165,7 +165,7 @@ void testFloatPayloadRoundTrip(void) {
 	TEST_ASSERT_EQUAL(MsgPack::Type::Float, r.peek());
 	double v = 0;
 	TEST_ASSERT_TRUE(r.readFloat(v));
-	// Unity double precision needs UNITY_INCLUDE_DOUBLE; compare via the
+	// Unity double precision needs UNITY_INCLUDE_DOUBLE. Compare via the
 	// encoded bit pattern instead
 	double expected = -9.8;
 	TEST_ASSERT_TRUE(memcmp(&v, &expected, sizeof(double)) == 0);

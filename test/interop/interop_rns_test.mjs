@@ -57,14 +57,14 @@ import {
   REASON,
 } from "@noflo/fbp-protocol";
 
-// reticulum-js stamps announces/path-requests by default; mining a
+// reticulum-js stamps announces/path-requests by default. Mining a
 // value-25.0 stamp takes ~90 s. Peers accept unstamped traffic (stamp
 // enforcement is off everywhere by default), so the test transport
-// broadcasts without stamps — same knobs the @noflo/runtime E2E sets.
+// broadcasts without stamps, the same knobs the @noflo/runtime E2E sets.
 TransportCore.STAMP_DESTINATIONS = false;
 TransportCore.STAMP_PATH_REQUESTS = false;
 
-// The runtime process binds this port; the driver listens on port+1 and
+// The runtime process binds this port. The driver listens on port+1 and
 // forwards to the runtime (point-to-point loopback: broadcast does not
 // reach the other process on a single host)
 const RUNTIME_PORT = Number(process.env.FBP_INTEROP_PORT || 4555);
@@ -126,7 +126,7 @@ async function waitForFrame(link, frames, opcode, timeoutMs, what) {
       try {
         const decoded = MicroMsgPack.decode(p);
         if (Array.isArray(decoded) && decoded[0] === opcode) return true;
-        // A 0x33 carrier may carry the frame being waited for; resolve
+        // A 0x33 carrier may carry the frame being waited for. Resolve
         // via resolveCarried after the match
         if (Array.isArray(decoded) && decoded[0] === CMD_FRAME_REF) return true;
         return false;
@@ -209,7 +209,7 @@ async function main() {
           };
         }
       } catch {
-        // Not an FBP announce; ignore.
+        // Not an FBP announce. Ignore.
       }
     });
     await waitFor(

@@ -4,7 +4,7 @@
  *
  * FBP Protocol 2.0 runtime process for native testing (§9): serves the
  * opcode surface over Reticulum, with the UDP interface that
- * @reticulum/node clients (e.g. fbp-spec-runner 2.0.0-alpha.15) speak.
+ * @reticulum/node clients (for example fbp-spec-runner 2.0.0-alpha.15) speak.
  * The raw-tagged-UDP harness mode is kept for C++-only wire tests that
  * do not need a full RNS stack in the loop.
  *
@@ -101,8 +101,8 @@ int main(int argc, char **argv)
         static std::string transportName(nodeName);
         static MicroFlo::Runtime::RnsTransport transport(runtime, transportName.c_str());
 
-        // A filesystem is required by Reticulum; RNS_PERSIST_* are off in
-        // the build, so known destinations don't persist (stale announces
+        // A filesystem is required by Reticulum. RNS_PERSIST_* are off in
+        // the build, so known destinations do not persist (stale announces
         // from storage would confuse discovery)
         // Isolated storage: fresh per process run, so stale persisted
         // destinations never re-announce

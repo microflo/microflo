@@ -1,7 +1,7 @@
 /*
- * MicroFlo 2.0 — io/* component tests with a mock IO backend.
+ * io/* component tests for MicroFlo 2.0, with a mock IO backend.
  *
- * The I/O components are the engine's hardware surface; a controllable
+ * The I/O components are the engine's hardware surface. A controllable
  * mock keeps the tests deterministic (doc/modernization.md §9).
  */
 

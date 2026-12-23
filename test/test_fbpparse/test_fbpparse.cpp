@@ -1,5 +1,5 @@
 /*
- * MicroFlo 2.0 — .fbp parser graph tests.
+ * .fbp parser graph tests for MicroFlo 2.0.
  * Copyright (c) 2026 Henri Bergius <henri.bergius@iki.fi>
  *
  * Runs the .fbp parser graph (graphs/fbpparse.fbp) in-process: loads its

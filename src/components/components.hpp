@@ -4,7 +4,7 @@
  *
  * Built-in pure component set registration (doc/modernization.md §8.1):
  * flow, logic, math, msg, format and io groups. Components are declared
- * in their group headers; this unit is the compiled-in static table.
+ * in their group headers. This unit is the compiled-in static table.
  */
 
 #ifndef MICROFLO_COMPONENTS_H

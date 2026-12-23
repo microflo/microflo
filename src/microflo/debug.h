@@ -4,7 +4,7 @@
  * MicroFlo may be freely distributed under the MIT license
  *
  * Debug event vocabulary. The codes below are the engine/IO set that
- * remains after the legacy command stream was removed; the FBP 2.0
+ * remains after the legacy command stream was removed. The FBP 2.0
  * runtime (doc/modernization.md M4) replaces this path with telemetry.
  */
 
